@@ -41,6 +41,7 @@
     'modal-add-response',
     'modal-checkpoint',
     'modal-confirm',
+    'modal-onboarding',
     'help-drawer',
   ];
 
@@ -123,6 +124,13 @@
       colorblindMode: false,
       tourShown: false,
       seenTooltips: [],
+      onboarded: false,
+      defaultTaskType: 'coding',
+      defaultRole: 'executor',
+      notifSound: true,
+      language: 'en',
+      startScreen: 'dashboard',
+      compactMode: false,
     },
   };
 
@@ -145,6 +153,8 @@
   let tickIntervalId = null;
   let modalTriggerStack = [];
   let lastSrAnnounceMs = 0;
+  let expandedSlotIds = new Set();
+  let openSwipeWrap = null;
 
   /* ------------------------------------------------------------------------ */
   /* DOM Helpers                                                              */
@@ -475,6 +485,8 @@
       switchReason: typeof raw.switchReason === 'string' ? raw.switchReason.slice(0, 200) : '',
       createdAt: typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt) ? Math.floor(raw.createdAt) : nowMs,
       updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? Math.floor(raw.updatedAt) : nowMs,
+      completedAt:
+        typeof raw.completedAt === 'number' && Number.isFinite(raw.completedAt) ? Math.floor(raw.completedAt) : null,
     };
   }
 
@@ -554,6 +566,26 @@
       raw.settings && Array.isArray(raw.settings.seenTooltips)
         ? [...new Set(raw.settings.seenTooltips.map((t) => String(t).trim()).filter(Boolean))]
         : [];
+    const onboarded = Boolean(raw.settings && raw.settings.onboarded);
+    const validPrefTaskTypes = ['coding', 'writing', 'reasoning', 'review', 'prompt'];
+    const defaultTaskType =
+      raw.settings && validPrefTaskTypes.includes(raw.settings.defaultTaskType)
+        ? raw.settings.defaultTaskType
+        : 'coding';
+    const validPrefRoles = ['prompt_writer', 'executor', 'reviewer'];
+    const defaultRole =
+      raw.settings && validPrefRoles.includes(raw.settings.defaultRole) ? raw.settings.defaultRole : 'executor';
+    const notifSound =
+      raw.settings && typeof raw.settings.notifSound === 'boolean' ? raw.settings.notifSound : true;
+    const language =
+      raw.settings && (raw.settings.language === 'en' || raw.settings.language === 'hinglish')
+        ? raw.settings.language
+        : 'en';
+    const startScreen =
+      raw.settings && (raw.settings.startScreen === 'dashboard' || raw.settings.startScreen === 'tasks')
+        ? raw.settings.startScreen
+        : 'dashboard';
+    const compactMode = Boolean(raw.settings && raw.settings.compactMode);
 
     return {
       version: 3,
@@ -576,6 +608,13 @@
         colorblindMode,
         tourShown,
         seenTooltips,
+        onboarded,
+        defaultTaskType,
+        defaultRole,
+        notifSound,
+        language,
+        startScreen,
+        compactMode,
       },
     };
   }
@@ -960,8 +999,11 @@
         ? `${slot.name} is ready — ${queueLen} queued ${queueLen === 1 ? 'prompt' : 'prompts'} waiting.`
         : `${slot.name} cooldown finished and is ready to use.`;
 
-    // Always show non-blocking in-app toast
+    // Always show non-blocking in-app toast & optional chime
     showToast(`${slot.emoji} ${slot.name} is ready!`, 'success');
+    if (window.UXModule && typeof window.UXModule.playChime === 'function') {
+      window.UXModule.playChime();
+    }
 
     // Optional Telegram reminder (handles errors silently)
     sendTelegramMessage(`⏰ ${slot.name} is ready`, { silent: true });
@@ -1085,21 +1127,156 @@
     });
   }
 
+  function closeOpenSwipe() {
+    if (!openSwipeWrap) return;
+    const fg = openSwipeWrap.querySelector('.slot-card-foreground');
+    if (fg) {
+      fg.style.transition = 'transform 160ms ease';
+      fg.style.transform = 'translateX(0px)';
+    }
+    openSwipeWrap = null;
+  }
+
+  function deleteSlotWithUndo(slot) {
+    const idx = state.slots.findIndex((s) => s.id === slot.id);
+    if (idx === -1) return;
+    const snapshot = structuredCloneSafe(slot);
+    state.slots.splice(idx, 1);
+    expandedSlotIds.delete(slot.id);
+    saveState();
+    renderGrid();
+    if (window.UXModule && typeof window.UXModule.showUndoToast === 'function') {
+      window.UXModule.showUndoToast(`Deleted ${snapshot.name}`, () => {
+        if (!findSlot(snapshot.id)) {
+          state.slots.splice(Math.min(idx, state.slots.length), 0, snapshot);
+          saveState();
+          renderGrid();
+          showToast(`Restored ${snapshot.name}`, 'success');
+        }
+      });
+    } else {
+      showToast(`${snapshot.name} deleted`);
+    }
+  }
+
+  function openSlotQuickMenu(slot) {
+    const existing = $('slot-quick-menu-overlay');
+    if (existing) existing.remove();
+    if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(12);
+
+    const overlay = createEl(
+      'div',
+      'fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-4'
+    );
+    overlay.id = 'slot-quick-menu-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', `${slot.name} quick actions`);
+
+    const sheet = createEl(
+      'div',
+      'ux-enter w-full max-w-xs rounded-2xl bg-surface border border-borderSubtle p-3 shadow-2xl space-y-1.5'
+    );
+    const header = createEl(
+      'div',
+      'px-2 py-1.5 flex items-center justify-between border-b border-borderSubtle mb-1'
+    );
+    header.appendChild(createEl('span', 'text-sm font-semibold text-slate-100 truncate', `${slot.emoji} ${slot.name}`));
+    const closeBtn = createEl('button', 'min-h-[36px] min-w-[36px] rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas text-base inline-flex items-center justify-center', '×');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close menu');
+    closeBtn.addEventListener('click', () => overlay.remove());
+    header.appendChild(closeBtn);
+    sheet.appendChild(header);
+
+    const addAction = (label, cls, fn) => {
+      const btn = createEl(
+        'button',
+        `w-full min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors ${cls}`,
+        label
+      );
+      btn.type = 'button';
+      btn.addEventListener('click', () => {
+        overlay.remove();
+        fn();
+      });
+      sheet.appendChild(btn);
+    };
+
+    if (slot.queuedTasks.length > 0) {
+      addAction(`Copy prompt queue (${slot.queuedTasks.length})`, 'bg-canvas hover:bg-surfaceHover text-emerald-300', () => {
+        copyText(slot.queuedTasks.join('\n\n---\n\n'), `Copied ${slot.queuedTasks.length} queued prompts`);
+      });
+    }
+    addAction('Mark ready now', 'bg-canvas hover:bg-surfaceHover text-slate-100', () => {
+      slot.status = 'ready';
+      slot.resetAt = null;
+      slot.startedAt = null;
+      slot.pendingVerify = false;
+      saveState();
+      renderGrid();
+      showToast(`${slot.name} marked Ready`, 'success');
+    });
+    addAction('Reset timer (Hit Limit)', 'bg-canvas hover:bg-surfaceHover text-amber-300', () => openHitLimitModal(slot.id));
+    addAction('Edit slot', 'bg-canvas hover:bg-surfaceHover text-slate-200', () => openSlotFormModal(slot.id));
+    addAction('Delete slot', 'bg-canvas hover:bg-red-500/15 text-red-300', () => deleteSlotWithUndo(slot));
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) overlay.remove();
+    });
+    overlay.appendChild(sheet);
+    document.body.appendChild(overlay);
+  }
+
   function buildSlotCard(slot, nowMs) {
     const info = getStatusDisplay(slot);
     const isCooling = slot.status !== 'ready' && slot.resetAt;
     const remaining = isCooling ? Math.max(0, slot.resetAt - nowMs) : 0;
     const queueLen = slot.queuedTasks.length;
+    const isExpanded = expandedSlotIds.has(slot.id);
+
+    const swipeWrap = createEl('div', 'slot-swipe-wrap');
+
+    // Revealed swipe-left quick actions (Edit / Delete / Hit Limit)
+    const swipeActions = createEl('div', 'slot-swipe-actions');
+    const swHit = createEl('button', 'bg-amber-600 hover:bg-amber-500', 'Hit');
+    swHit.type = 'button';
+    swHit.setAttribute('aria-label', `Hit limit on ${slot.name}`);
+    swHit.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeOpenSwipe();
+      openHitLimitModal(slot.id);
+    });
+    const swEdit = createEl('button', 'bg-sky-600 hover:bg-sky-500', 'Edit');
+    swEdit.type = 'button';
+    swEdit.setAttribute('aria-label', `Edit ${slot.name}`);
+    swEdit.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeOpenSwipe();
+      openSlotFormModal(slot.id);
+    });
+    const swDel = createEl('button', 'bg-red-600 hover:bg-red-500', 'Delete');
+    swDel.type = 'button';
+    swDel.setAttribute('aria-label', `Delete ${slot.name}`);
+    swDel.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeOpenSwipe();
+      deleteSlotWithUndo(slot);
+    });
+    swipeActions.appendChild(swHit);
+    swipeActions.appendChild(swEdit);
+    swipeActions.appendChild(swDel);
+    swipeWrap.appendChild(swipeActions);
 
     const card = createEl(
       'article',
-      `slot-card group relative rounded-2xl bg-surface border ${info.cardBorder} p-4 sm:p-5 flex flex-col gap-4 transition-colors hover:bg-surfaceHover cursor-pointer overflow-hidden`
+      `slot-card slot-card-foreground group relative rounded-2xl bg-surface border ${info.cardBorder} p-4 sm:p-5 flex flex-col gap-4 transition-colors hover:bg-surfaceHover cursor-pointer overflow-hidden`
     );
     card.dataset.slotId = slot.id;
     card.dataset.status = slot.status;
     card.setAttribute('tabindex', '0');
     card.setAttribute('role', 'button');
-    card.setAttribute('aria-label', `${slot.name}, ${info.label}. Tap for details and queue.`);
+    card.setAttribute('aria-label', `${slot.name}, ${info.label}. Tap for details and queue, or hold for quick menu.`);
 
     // Subtle top progress bar for active cooldowns
     const progressWrap = createEl(
@@ -1116,7 +1293,7 @@
     // Card header: emoji + name + status text
     const topRow = createEl('div', 'flex items-start justify-between gap-3');
     const identity = createEl('div', 'flex items-center gap-3 min-w-0');
-    const emojiEl = createEl('span', 'text-2xl leading-none shrink-0', slot.emoji);
+    const emojiEl = createEl('span', 'ux-emoji text-2xl leading-none shrink-0', slot.emoji);
     emojiEl.setAttribute('aria-hidden', 'true');
 
     const nameBlock = createEl('div', 'min-w-0');
@@ -1173,8 +1350,9 @@
     topRow.appendChild(statusWrap);
     card.appendChild(topRow);
 
-    // Center readout: Countdown if cooling, Ready state summary otherwise
-    const center = createEl('div', 'min-h-[54px] flex flex-col justify-center');
+    // Center readout: tap toggles inline queued tasks preview
+    const center = createEl('div', 'min-h-[54px] flex flex-col justify-center rounded-lg px-1 -mx-1 hover:bg-canvas/40 transition-colors');
+    center.setAttribute('title', queueLen > 0 ? 'Tap to expand queued prompts' : 'Tap to preview queue');
     const timerEl = createEl(
       'p',
       `font-mono tabular-nums text-2xl sm:text-[26px] font-semibold leading-tight tracking-tight ${
@@ -1190,13 +1368,62 @@
       isCooling
         ? `${formatClockTime(slot.resetAt)}${queueLen > 0 ? ` · ${queueLen} queued` : ''}`
         : queueLen > 0
-          ? `${queueLen} ${queueLen === 1 ? 'prompt' : 'prompts'} ready to send`
+          ? `${queueLen} ${queueLen === 1 ? 'prompt' : 'prompts'} ready to send · tap to ${isExpanded ? 'hide' : 'peek'}`
           : 'No queued tasks'
     );
     subEl.dataset.role = 'sub';
     center.appendChild(timerEl);
     center.appendChild(subEl);
+    center.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (openSwipeWrap === swipeWrap) {
+        closeOpenSwipe();
+        return;
+      }
+      if (expandedSlotIds.has(slot.id)) expandedSlotIds.delete(slot.id);
+      else expandedSlotIds.add(slot.id);
+      renderGrid();
+    });
     card.appendChild(center);
+
+    // Inline expandable queued prompt list
+    if (isExpanded) {
+      const expandBox = createEl(
+        'div',
+        'slot-inline-expand rounded-xl bg-canvas border border-borderSubtle p-3 space-y-2'
+      );
+      expandBox.addEventListener('click', (e) => e.stopPropagation());
+      if (queueLen === 0) {
+        const emptyRow = createEl('div', 'flex items-center justify-between gap-2');
+        emptyRow.appendChild(createEl('span', 'text-xs text-slate-400', 'Queue is empty.'));
+        const addBtn = createEl('button', 'min-h-[36px] px-3 rounded-lg bg-surface hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-emerald-300', '+ Add Prompt');
+        addBtn.type = 'button';
+        addBtn.addEventListener('click', () => openDetailModal(slot.id));
+        emptyRow.appendChild(addBtn);
+        expandBox.appendChild(emptyRow);
+      } else {
+        slot.queuedTasks.slice(0, 4).forEach((txt, i) => {
+          const item = createEl('div', 'flex items-start justify-between gap-2 rounded-lg bg-surface border border-borderSubtle p-2');
+          item.appendChild(createEl('p', 'text-xs text-slate-200 line-clamp-2 flex-1 break-words', `${i + 1}. ${txt}`));
+          const cBtn = createEl('button', 'min-h-[36px] px-2.5 rounded-md bg-canvas hover:bg-surfaceHover border border-borderSubtle text-[11px] font-medium text-emerald-300 shrink-0', 'Copy');
+          cBtn.type = 'button';
+          cBtn.setAttribute('aria-label', `Copy queued prompt ${i + 1} for ${slot.name}`);
+          cBtn.addEventListener('click', () => {
+            if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(8);
+            copyText(txt);
+          });
+          item.appendChild(cBtn);
+          expandBox.appendChild(item);
+        });
+        if (queueLen > 4) {
+          const moreBtn = createEl('button', 'w-full min-h-[36px] text-xs font-medium text-slate-300 hover:text-emerald-300 underline', `View all ${queueLen} queued prompts`);
+          moreBtn.type = 'button';
+          moreBtn.addEventListener('click', () => openDetailModal(slot.id));
+          expandBox.appendChild(moreBtn);
+        }
+      }
+      card.appendChild(expandBox);
+    }
 
     // Inline reset verification prompt when a countdown finishes
     if (slot.pendingVerify && slot.status === 'ready') {
@@ -1218,6 +1445,7 @@
       yesBtn.setAttribute('aria-label', `Confirm ${slot.name} reset on time`);
       yesBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(10);
         slot.verifiedCount = (slot.verifiedCount || 0) + 1;
         slot.pendingVerify = false;
         saveState();
@@ -1270,6 +1498,7 @@
     hitBtn.setAttribute('aria-label', `Hit limit on ${slot.name}`);
     hitBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(10);
       openHitLimitModal(slot.id);
     });
 
@@ -1282,6 +1511,7 @@
     openBtn.setAttribute('aria-label', `Open ${slot.name} in new tab`);
     openBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(8);
       openToolUrl(slot);
     });
 
@@ -1300,6 +1530,7 @@
         '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
       copyBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(8);
         copyText(slot.queuedTasks[0], `Copied next prompt for ${slot.name}`);
       });
       actions.appendChild(copyBtn);
@@ -1307,8 +1538,88 @@
 
     card.appendChild(actions);
 
+    // Swipe-left touch gesture to reveal Edit / Delete / Hit Limit
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let swiping = false;
+    let longPressTimer = null;
+    let longPressTriggered = false;
+
+    const clearLP = () => {
+      if (longPressTimer) {
+        window.clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    };
+
+    card.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      longPressTriggered = false;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      swiping = false;
+      if (e.target.closest('button')) return;
+      longPressTimer = window.setTimeout(() => {
+        longPressTriggered = true;
+        openSlotQuickMenu(slot);
+      }, 550);
+    }, { passive: true });
+
+    card.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = e.touches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearLP();
+      if (Math.abs(dx) > Math.abs(dy) && dx < -12) {
+        swiping = true;
+        if (openSwipeWrap && openSwipeWrap !== swipeWrap) closeOpenSwipe();
+        const clamped = Math.max(-204, dx);
+        card.style.transition = 'none';
+        card.style.transform = `translateX(${clamped}px)`;
+      }
+    }, { passive: true });
+
+    card.addEventListener('touchend', (e) => {
+      clearLP();
+      if (!swiping) return;
+      const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : touchStartX;
+      const dx = endX - touchStartX;
+      card.style.transition = 'transform 160ms ease';
+      if (dx < -72) {
+        card.style.transform = 'translateX(-204px)';
+        openSwipeWrap = swipeWrap;
+      } else {
+        card.style.transform = 'translateX(0px)';
+        if (openSwipeWrap === swipeWrap) openSwipeWrap = null;
+      }
+    }, { passive: true });
+
+    // Desktop long-press (pointerdown) fallback for quick menu
+    card.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      if (e.target.closest('button')) return;
+      longPressTriggered = false;
+      longPressTimer = window.setTimeout(() => {
+        longPressTriggered = true;
+        openSlotQuickMenu(slot);
+      }, 550);
+    });
+    card.addEventListener('pointerup', clearLP);
+    card.addEventListener('pointerleave', clearLP);
+    card.addEventListener('pointermove', clearLP);
+
     // Open detail modal on card tap or Enter/Space
-    card.addEventListener('click', () => openDetailModal(slot.id));
+    card.addEventListener('click', () => {
+      if (longPressTriggered) {
+        longPressTriggered = false;
+        return;
+      }
+      if (openSwipeWrap === swipeWrap) {
+        closeOpenSwipe();
+        return;
+      }
+      openDetailModal(slot.id);
+    });
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -1316,7 +1627,8 @@
       }
     });
 
-    return card;
+    swipeWrap.appendChild(card);
+    return swipeWrap;
   }
 
   function renderGrid() {
@@ -1449,6 +1761,7 @@
 
   const MODAL_TOP_ORDER = [
     'modal-confirm',
+    'modal-onboarding',
     'help-drawer',
     'modal-handoff',
     'modal-checkpoint',
@@ -1633,6 +1946,15 @@
         'div',
         'rounded-xl bg-canvas border border-borderSubtle p-3 flex flex-col gap-2.5'
       );
+      if (window.UXModule && typeof window.UXModule.bindReorderable === 'function' && slot.queuedTasks.length > 1) {
+        window.UXModule.bindReorderable(row, idx, `slot-queue-${slot.id}`, (from, to) => {
+          const [moved] = slot.queuedTasks.splice(from, 1);
+          slot.queuedTasks.splice(to, 0, moved);
+          saveState();
+          renderDetailModalContent(slot.id);
+          renderGrid();
+        });
+      }
       const textEl = createEl(
         'p',
         'text-sm text-slate-200 whitespace-pre-wrap break-words leading-relaxed',
@@ -1641,7 +1963,13 @@
       row.appendChild(textEl);
 
       const rowActions = createEl('div', 'flex items-center justify-between gap-2 pt-1');
-      const idxLabel = createEl('span', 'text-xs text-slate-500 tabular-nums', `#${idx + 1}`);
+      const idxWrap = createEl('div', 'flex items-center gap-1.5');
+      if (slot.queuedTasks.length > 1) {
+        const handle = createEl('span', 'dnd-handle', '⋮⋮');
+        handle.setAttribute('aria-hidden', 'true');
+        idxWrap.appendChild(handle);
+      }
+      idxWrap.appendChild(createEl('span', 'text-xs text-slate-500 tabular-nums', `#${idx + 1}`));
 
       const btns = createEl('div', 'flex items-center gap-2');
       const copyBtn = createEl(
@@ -1659,16 +1987,28 @@
       );
       removeBtn.type = 'button';
       removeBtn.addEventListener('click', () => {
+        const removed = slot.queuedTasks[idx];
         slot.queuedTasks.splice(idx, 1);
         saveState();
         renderDetailModalContent(slot.id);
         renderGrid();
-        showToast('Task removed');
+        if (window.UXModule && typeof window.UXModule.showUndoToast === 'function') {
+          window.UXModule.showUndoToast('Queued prompt removed', () => {
+            slot.queuedTasks.splice(Math.min(idx, slot.queuedTasks.length), 0, removed);
+            saveState();
+            if (activeDetailSlotId === slot.id && isVisible($('modal-detail'))) {
+              renderDetailModalContent(slot.id);
+            }
+            renderGrid();
+          });
+        } else {
+          showToast('Task removed');
+        }
       });
 
       btns.appendChild(copyBtn);
       btns.appendChild(removeBtn);
-      rowActions.appendChild(idxLabel);
+      rowActions.appendChild(idxWrap);
       rowActions.appendChild(btns);
       row.appendChild(rowActions);
       list.appendChild(row);
@@ -1956,6 +2296,33 @@
     setSwitchUI('toggle-colorblind', 'toggle-colorblind-knob', cfg.colorblindMode);
   }
 
+  /* ------------------------------------------------------------------------ */
+  /* Personalization Preferences (v3.2)                                       */
+  /* ------------------------------------------------------------------------ */
+
+  function applyPreferences() {
+    const cfg = state.settings || {};
+    document.body.classList.toggle('compact-mode', Boolean(cfg.compactMode));
+    if (window.I18nModule && typeof window.I18nModule.applyStaticTranslations === 'function') {
+      window.I18nModule.applyStaticTranslations();
+    }
+    updatePreferencesUI();
+  }
+
+  function updatePreferencesUI() {
+    const cfg = state.settings || {};
+    const dtSel = $('pref-default-task-type');
+    if (dtSel) dtSel.value = cfg.defaultTaskType || 'coding';
+    const drSel = $('pref-default-role');
+    if (drSel) drSel.value = cfg.defaultRole || 'executor';
+    const langSel = $('pref-language');
+    if (langSel) langSel.value = cfg.language === 'hinglish' ? 'hinglish' : 'en';
+    const startSel = $('pref-start-screen');
+    if (startSel) startSel.value = cfg.startScreen === 'tasks' ? 'tasks' : 'dashboard';
+    setSwitchUI('toggle-notif-sound', 'toggle-notif-sound-knob', cfg.notifSound !== false);
+    setSwitchUI('toggle-compact-mode', 'toggle-compact-mode-knob', cfg.compactMode);
+  }
+
   function clearAllData() {
     openConfirm({
       title: 'Clear all dashboard data?',
@@ -1971,6 +2338,7 @@
         }
         saveState(structuredCloneSafe(DEFAULT_STATE));
         applyAccessibilitySettings();
+        applyPreferences();
         notifyDataChanged();
         updateNotificationSettingsUI();
         updateWorkflowSettingsUI();
@@ -2011,6 +2379,7 @@
       updateNotificationSettingsUI();
       updateWorkflowSettingsUI();
       updateAccessibilitySettingsUI();
+      updatePreferencesUI();
       updateInstallUI();
       updateBackupStats();
     }
@@ -2042,6 +2411,13 @@
       btn.classList.toggle('border-transparent', !isSelected);
       btn.classList.toggle('text-slate-400', !isSelected);
     });
+
+    if (window.UXModule && typeof window.UXModule.updateNavIndicator === 'function') {
+      window.requestAnimationFrame(() => window.UXModule.updateNavIndicator());
+    }
+    if (updateHash && window.UXModule && typeof window.UXModule.haptic === 'function') {
+      window.UXModule.haptic(6);
+    }
 
     updateHeaderActionForTab(next);
     renderActiveView();
@@ -2080,6 +2456,10 @@
     }
     if (activeDetailSlotId && isVisible($('modal-detail'))) {
       renderDetailModalContent(activeDetailSlotId);
+    }
+    if (window.UXModule) {
+      if (typeof window.UXModule.renderSuggestions === 'function') window.UXModule.renderSuggestions();
+      if (typeof window.UXModule.updateLastUpdatedLabel === 'function') window.UXModule.updateLastUpdatedLabel();
     }
     updateBackupStats();
   }
@@ -2151,9 +2531,25 @@
       });
     });
 
+    // Close open card swipe drawer when tapping outside
+    document.addEventListener('click', (e) => {
+      if (openSwipeWrap && !openSwipeWrap.contains(e.target)) {
+        closeOpenSwipe();
+      }
+    });
+
     // Global keyboard handling: Escape, modal focus trap, and shortcuts (N, 1-7, /, ?)
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        const quickMenu = $('slot-quick-menu-overlay');
+        if (quickMenu) {
+          quickMenu.remove();
+          return;
+        }
+        if (window.UXModule && typeof window.UXModule.isWizardOpen === 'function' && window.UXModule.isWizardOpen()) {
+          window.UXModule.finishWizard('dashboard');
+          return;
+        }
         if (window.HelpModule && typeof window.HelpModule.isTourOpen === 'function' && window.HelpModule.isTourOpen()) {
           window.HelpModule.finishTour(true);
           return;
@@ -2307,18 +2703,8 @@
     $('btn-detail-delete').addEventListener('click', () => {
       const slot = findSlot(activeDetailSlotId);
       if (!slot) return;
-      openConfirm({
-        title: `Delete ${slot.name}?`,
-        message: 'This removes the slot, its active timer, and any queued prompts from this browser.',
-        confirmLabel: 'Delete Slot',
-        onConfirm: () => {
-          state.slots = state.slots.filter((s) => s.id !== slot.id);
-          saveState();
-          closeModal('modal-detail');
-          renderGrid();
-          showToast(`${slot.name} deleted`);
-        },
-      });
+      closeModal('modal-detail');
+      deleteSlotWithUndo(slot);
     });
 
     // Hit Limit modal interactions
@@ -2347,6 +2733,7 @@
       const customMins = Number($('input-hit-custom-minutes').value);
       if (hitLimitPreset === 'custom' && (!Number.isFinite(customMins) || customMins <= 0)) {
         showToast('Enter a valid number of minutes (at least 1)', 'warning');
+        if (window.UXModule && window.UXModule.shakeEl) window.UXModule.shakeEl($('input-hit-custom-minutes'));
         $('input-hit-custom-minutes').focus();
         return;
       }
@@ -2402,15 +2789,18 @@
 
       if (!name) {
         showToast('Please enter a name for the slot', 'warning');
+        if (window.UXModule && window.UXModule.shakeEl) window.UXModule.shakeEl($('input-slot-name'));
         return;
       }
       if (launchUrl && !getSafeUrl(launchUrl)) {
         showToast('Launch URL must start with http:// or https://', 'warning');
+        if (window.UXModule && window.UXModule.shakeEl) window.UXModule.shakeEl($('input-slot-url'));
         $('input-slot-url').focus();
         return;
       }
       if (resetRule === 'custom_minutes' && (!Number.isFinite(customMinutes) || customMinutes <= 0)) {
         showToast('Enter default cooldown minutes (at least 1)', 'warning');
+        if (window.UXModule && window.UXModule.shakeEl) window.UXModule.shakeEl($('input-slot-custom-minutes'));
         $('input-slot-custom-minutes').focus();
         return;
       }
@@ -2569,6 +2959,7 @@
           onConfirm: () => {
             saveState(sanitized);
             applyAccessibilitySettings();
+            applyPreferences();
             notifyDataChanged();
             updateNotificationSettingsUI();
             updateAccessibilitySettingsUI();
@@ -2588,6 +2979,7 @@
         onConfirm: () => {
           saveState(structuredCloneSafe(DEFAULT_STATE));
           applyAccessibilitySettings();
+          applyPreferences();
           notifyDataChanged();
           updateNotificationSettingsUI();
           updateWorkflowSettingsUI();
@@ -2719,6 +3111,68 @@
       });
     }
 
+    // Personalization Preferences (v3.2)
+    const replayWizardBtn = $('btn-replay-onboarding');
+    if (replayWizardBtn) {
+      replayWizardBtn.addEventListener('click', () => {
+        if (window.UXModule && typeof window.UXModule.openWizard === 'function') {
+          window.UXModule.openWizard(true);
+        }
+      });
+    }
+    const prefTaskType = $('pref-default-task-type');
+    if (prefTaskType) {
+      prefTaskType.addEventListener('change', () => {
+        state.settings.defaultTaskType = prefTaskType.value;
+        saveState();
+      });
+    }
+    const prefRole = $('pref-default-role');
+    if (prefRole) {
+      prefRole.addEventListener('change', () => {
+        state.settings.defaultRole = prefRole.value;
+        saveState();
+      });
+    }
+    const prefLang = $('pref-language');
+    if (prefLang) {
+      prefLang.addEventListener('change', () => {
+        state.settings.language = prefLang.value === 'hinglish' ? 'hinglish' : 'en';
+        saveState();
+        applyPreferences();
+        notifyDataChanged();
+      });
+    }
+    const prefStart = $('pref-start-screen');
+    if (prefStart) {
+      prefStart.addEventListener('change', () => {
+        state.settings.startScreen = prefStart.value === 'tasks' ? 'tasks' : 'dashboard';
+        saveState();
+      });
+    }
+    const soundToggle = $('toggle-notif-sound');
+    if (soundToggle) {
+      soundToggle.addEventListener('click', () => {
+        state.settings.notifSound = !(state.settings.notifSound !== false);
+        saveState();
+        updatePreferencesUI();
+        if (state.settings.notifSound && window.UXModule && window.UXModule.playChime) {
+          window.UXModule.playChime();
+        }
+      });
+    }
+    const compactToggle = $('toggle-compact-mode');
+    if (compactToggle) {
+      compactToggle.addEventListener('click', () => {
+        state.settings.compactMode = !state.settings.compactMode;
+        saveState();
+        applyPreferences();
+        if (window.UXModule && window.UXModule.updateNavIndicator) {
+          window.requestAnimationFrame(() => window.UXModule.updateNavIndicator());
+        }
+      });
+    }
+
     // Confirm dialog actions
     $('btn-confirm-cancel').addEventListener('click', () => closeModal('modal-confirm'));
     $('btn-confirm-ok').addEventListener('click', () => {
@@ -2734,6 +3188,7 @@
         const next = e.newValue ? sanitizeState(JSON.parse(e.newValue)) : structuredCloneSafe(DEFAULT_STATE);
         state = next;
         applyAccessibilitySettings();
+        applyPreferences();
         notifyDataChanged();
         updateNotificationSettingsUI();
         updateAccessibilitySettingsUI();
@@ -2855,14 +3310,21 @@
     }
 
     applyAccessibilitySettings();
+    applyPreferences();
     updateNotificationSettingsUI();
     updateWorkflowSettingsUI();
     updateAccessibilitySettingsUI();
     updateInstallUI();
     updateBackupStats();
 
-    // Activate initial tab from URL hash (without pushing extra history entry)
-    switchTab(activeTab, false);
+    // Respect user's preferred start screen when URL hash is empty
+    const rawHash = window.location.hash.replace('#', '').trim().toLowerCase();
+    const initialTab = rawHash ? activeTab : state.settings.startScreen === 'tasks' ? 'tasks' : 'dashboard';
+    switchTab(initialTab, false);
+
+    if (window.UXModule && typeof window.UXModule.init === 'function') {
+      window.UXModule.init();
+    }
 
     if (migratedFrom === 'v2') {
       showToast('Migrated v2 data to v3 workflow model', 'success');
@@ -2873,8 +3335,14 @@
     if (tickIntervalId) clearInterval(tickIntervalId);
     tickIntervalId = window.setInterval(tick, 1000);
 
-    // Auto-start 5-step guided tour once on first run
-    if (!state.settings.tourShown && window.HelpModule && typeof window.HelpModule.startTour === 'function') {
+    // First-launch 4-step Onboarding Wizard (replaces stacked initial tour)
+    if (!state.settings.onboarded && window.UXModule && typeof window.UXModule.openWizard === 'function') {
+      window.setTimeout(() => {
+        if (!getTopmostOpenModal()) {
+          window.UXModule.openWizard(false);
+        }
+      }, 250);
+    } else if (!state.settings.tourShown && window.HelpModule && typeof window.HelpModule.startTour === 'function') {
       window.setTimeout(() => {
         if (!getTopmostOpenModal()) {
           window.HelpModule.startTour(false);

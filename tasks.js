@@ -34,6 +34,9 @@
   const HISTORY_PAGE_SIZE = 100;
 
   let taskFilter = 'active'; // 'active' | 'attention' | 'complete' | 'all'
+  let taskSearch = '';
+  let taskTypeFilter = 'all';
+  let taskRoleFilter = 'all';
   let openTaskId = null; // null = list view, string = detail view
   let editingTaskId = null;
   let draftRoleOverrides = { prompt_writer: [], executor: [], reviewer: [] };
@@ -43,6 +46,47 @@
   let checkpointTaskId = null;
   let autosaveTimer = null;
   let initialized = false;
+
+  function makeInlineTitleEdit(el, task) {
+    el.classList.add('inline-editable');
+    el.setAttribute('title', 'Tap to rename task');
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'inline-edit-input';
+      input.setAttribute('aria-label', 'Edit task title');
+      input.maxLength = 80;
+      input.value = task.title;
+      el.replaceWith(input);
+      input.focus();
+      input.select();
+
+      let done = false;
+      const finish = (commit) => {
+        if (done) return;
+        done = true;
+        const nextVal = input.value.trim();
+        if (commit && nextVal && nextVal !== task.title) {
+          task.title = nextVal.slice(0, 80);
+          task.updatedAt = Date.now();
+          API().saveState();
+          API().showToast('Task renamed', 'success');
+        }
+        API().notifyDataChanged();
+      };
+      input.addEventListener('blur', () => finish(true));
+      input.addEventListener('keydown', (ke) => {
+        if (ke.key === 'Enter') {
+          ke.preventDefault();
+          finish(true);
+        } else if (ke.key === 'Escape') {
+          ke.preventDefault();
+          finish(false);
+        }
+      });
+    });
+  }
 
   /* ------------------------------------------------------------------------ */
   /* Helpers                                                                  */
@@ -598,11 +642,73 @@
     });
     view.appendChild(filterBar);
 
+    // Search + Type/Role filter bar (appears when >5 tasks exist)
+    if (allTasks.length > 5) {
+      const sBar = api.createEl('div', 'mb-4 grid grid-cols-1 sm:grid-cols-3 gap-2');
+      const sIn = api.createEl(
+        'input',
+        'min-h-[44px] rounded-xl bg-surface border border-borderSubtle px-3.5 text-sm text-slate-100 placeholder:text-slate-500'
+      );
+      sIn.id = 'task-search-input';
+      sIn.type = 'search';
+      sIn.placeholder = 'Search task title…';
+      sIn.setAttribute('aria-label', 'Search tasks by title');
+      sIn.value = taskSearch;
+      sIn.addEventListener('input', () => {
+        taskSearch = sIn.value;
+        renderListView(view);
+        const next = api.$('task-search-input');
+        if (next) {
+          next.focus();
+          next.setSelectionRange(taskSearch.length, taskSearch.length);
+        }
+      });
+      sBar.appendChild(sIn);
+
+      const tSel = api.createEl('select', 'min-h-[44px] rounded-xl bg-surface border border-borderSubtle px-3 text-xs text-slate-200');
+      tSel.setAttribute('aria-label', 'Filter by task type');
+      [['all', 'All types'], ...WORKFLOW_TASK_TYPES.map((t) => [t, WORKFLOW_TYPE_LABELS[t]])].forEach(([val, lbl]) => {
+        const opt = api.createEl('option', '', lbl);
+        opt.value = val;
+        if (taskTypeFilter === val) opt.selected = true;
+        tSel.appendChild(opt);
+      });
+      tSel.addEventListener('change', () => {
+        taskTypeFilter = tSel.value;
+        renderListView(view);
+      });
+      sBar.appendChild(tSel);
+
+      const rSel = api.createEl('select', 'min-h-[44px] rounded-xl bg-surface border border-borderSubtle px-3 text-xs text-slate-200');
+      rSel.setAttribute('aria-label', 'Filter by role');
+      const roleOpts = [['all', 'All roles']];
+      if (roles) roles.ROLE_KEYS.forEach((rk) => roleOpts.push([rk, roles.ROLE_LABELS[rk]]));
+      roleOpts.forEach(([val, lbl]) => {
+        const opt = api.createEl('option', '', lbl);
+        opt.value = val;
+        if (taskRoleFilter === val) opt.selected = true;
+        rSel.appendChild(opt);
+      });
+      rSel.addEventListener('change', () => {
+        taskRoleFilter = rSel.value;
+        renderListView(view);
+      });
+      sBar.appendChild(rSel);
+
+      view.appendChild(sBar);
+    }
+
+    const q = taskSearch.trim().toLowerCase();
     const filtered = allTasks
       .filter((t) => {
-        if (taskFilter === 'active') return t.status === 'active' || t.status === 'paused';
-        if (taskFilter === 'attention') return t.needsSwitch || t.status === 'waiting' || t.status === 'blocked';
-        if (taskFilter === 'complete') return t.status === 'complete';
+        if (taskFilter === 'active' && !(t.status === 'active' || t.status === 'paused')) return false;
+        if (taskFilter === 'attention' && !(t.needsSwitch || t.status === 'waiting' || t.status === 'blocked')) return false;
+        if (taskFilter === 'complete' && t.status !== 'complete') return false;
+        if (allTasks.length > 5) {
+          if (q && !t.title.toLowerCase().includes(q)) return false;
+          if (taskTypeFilter !== 'all' && t.type !== taskTypeFilter) return false;
+          if (taskRoleFilter !== 'all' && t.currentRole !== taskRoleFilter) return false;
+        }
         return true;
       })
       .sort((a, b) => (b.needsSwitch ? 1 : 0) - (a.needsSwitch ? 1 : 0) || (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -610,7 +716,7 @@
     if (filtered.length === 0) {
       const empty = api.createEl(
         'div',
-        'py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center'
+        'py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
       );
       empty.appendChild(
         api.createEl('p', 'text-base font-semibold text-slate-200', allTasks.length === 0 ? 'No tasks yet' : 'No tasks in this view')
@@ -618,7 +724,7 @@
       empty.appendChild(
         api.createEl(
           'p',
-          'mt-1.5 text-sm text-slate-400',
+          'text-sm text-slate-400',
           allTasks.length === 0
             ? 'No tasks yet. Create one to track your work across AIs.'
             : 'Switch filters above or create a new task.'
@@ -626,7 +732,7 @@
       );
       const cta = api.createEl(
         'button',
-        'mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
+        'min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
         allTasks.length === 0 ? '+ New Task' : 'Show All Tasks'
       );
       cta.type = 'button';
@@ -634,20 +740,44 @@
         if (allTasks.length === 0) openTaskFormModal(null);
         else {
           taskFilter = 'all';
+          taskSearch = '';
+          taskTypeFilter = 'all';
+          taskRoleFilter = 'all';
           renderListView(view);
         }
       });
       empty.appendChild(cta);
+
+      if (allTasks.length === 0) {
+        const exCard = api.createEl(
+          'button',
+          'mx-auto max-w-md w-full min-h-[44px] px-4 py-3 rounded-xl border border-emerald-500/35 bg-canvas hover:bg-surfaceHover text-xs text-slate-200 flex items-center justify-between gap-2 transition-colors'
+        );
+        exCard.type = 'button';
+        exCard.appendChild(api.createEl('span', 'text-left', "Try: 'Build a login form' — tap to use"));
+        exCard.appendChild(api.createEl('span', 'font-semibold text-emerald-300 shrink-0', 'Use →'));
+        exCard.addEventListener('click', () => {
+          openTaskFormModal(null);
+          window.requestAnimationFrame(() => {
+            const titleIn = api.$('tf-title');
+            const goalIn = api.$('tf-goal');
+            if (titleIn) titleIn.value = 'Build a login form';
+            if (goalIn) goalIn.value = 'Create a responsive email + password login form with validation and error states.';
+          });
+        });
+        empty.appendChild(exCard);
+      }
+
       view.appendChild(empty);
       return;
     }
 
     const grid = api.createEl('div', 'grid grid-cols-1 lg:grid-cols-2 gap-3.5');
-    filtered.forEach((task) => grid.appendChild(buildTaskCard(task, nowMs)));
+    filtered.forEach((task, idx) => grid.appendChild(buildTaskCard(task, nowMs, idx === 0)));
     view.appendChild(grid);
   }
 
-  function buildTaskCard(task, nowMs) {
+  function buildTaskCard(task, nowMs, isFirst = false) {
     const api = API();
     const roles = Roles();
     const statusMeta = STATUS_META[task.status] || STATUS_META.active;
@@ -659,7 +789,7 @@
 
     const card = api.createEl(
       'article',
-      `rounded-2xl bg-surface border ${
+      `task-card ${isFirst ? 'ux-enter' : ''} rounded-2xl bg-surface border ${
         task.needsSwitch
           ? 'border-amber-500/50'
           : task.status === 'blocked'
@@ -668,10 +798,12 @@
       } p-4 flex flex-col gap-3 transition-colors hover:bg-surfaceHover cursor-pointer`
     );
 
-    // Header row
+    // Header row (inline-editable title)
     const top = api.createEl('div', 'flex items-start justify-between gap-2');
-    const titleBlock = api.createEl('div', 'min-w-0');
-    titleBlock.appendChild(api.createEl('h3', 'text-base font-semibold text-slate-100 truncate', task.title));
+    const titleBlock = api.createEl('div', 'min-w-0 flex-1');
+    const h3 = api.createEl('h3', 'text-base font-semibold text-slate-100 truncate px-1 -mx-1', task.title);
+    makeInlineTitleEdit(h3, task);
+    titleBlock.appendChild(h3);
     titleBlock.appendChild(
       api.createEl(
         'p',
@@ -828,13 +960,22 @@
     );
     completeBtn.type = 'button';
     completeBtn.addEventListener('click', () => {
-      task.status = task.status === 'complete' ? 'active' : 'complete';
+      const becomingComplete = task.status !== 'complete';
+      task.status = becomingComplete ? 'complete' : 'active';
+      task.completedAt = becomingComplete ? Date.now() : null;
       task.needsSwitch = false;
       appendHistory(task, { action: 'status', text: `Status changed to ${task.status}` });
       addCheckpoint(task, `Marked ${task.status}`);
       api.saveState();
       api.notifyDataChanged();
-      api.showToast(task.status === 'complete' ? 'Task completed!' : 'Task reopened', 'success');
+      if (becomingComplete) {
+        if (window.UXModule && typeof window.UXModule.celebrateTaskComplete === 'function') {
+          window.UXModule.celebrateTaskComplete();
+        }
+        api.showToast('🎉 Task completed!', 'success');
+      } else {
+        api.showToast('Task reopened', 'success');
+      }
     });
 
     const delBtn = api.createEl(
@@ -844,19 +985,28 @@
     );
     delBtn.type = 'button';
     delBtn.addEventListener('click', () => {
-      api.openConfirm({
-        title: `Delete "${task.title}"?`,
-        message: 'Removes this task, its context, history, and checkpoints.',
-        confirmLabel: 'Delete Task',
-        onConfirm: () => {
-          state.tasks = state.tasks.filter((t) => t.id !== task.id);
-          if (state.activeTaskId === task.id) state.activeTaskId = null;
-          openTaskId = null;
-          api.saveState();
-          api.notifyDataChanged();
-          api.showToast('Task deleted');
-        },
-      });
+      const idx = state.tasks.findIndex((t) => t.id === task.id);
+      if (idx === -1) return;
+      const snapshot = JSON.parse(JSON.stringify(task));
+      const wasActive = state.activeTaskId === task.id;
+      state.tasks.splice(idx, 1);
+      if (wasActive) state.activeTaskId = null;
+      openTaskId = null;
+      api.saveState();
+      api.notifyDataChanged();
+      if (window.UXModule && typeof window.UXModule.showUndoToast === 'function') {
+        window.UXModule.showUndoToast(`Deleted "${snapshot.title}"`, () => {
+          if (!findTask(snapshot.id)) {
+            state.tasks.splice(Math.min(idx, state.tasks.length), 0, snapshot);
+            if (wasActive) state.activeTaskId = snapshot.id;
+            api.saveState();
+            api.notifyDataChanged();
+            api.showToast('Task restored', 'success');
+          }
+        });
+      } else {
+        api.showToast('Task deleted');
+      }
     });
 
     topBtns.appendChild(editBtn);
@@ -865,11 +1015,13 @@
     topBar.appendChild(topBtns);
     view.appendChild(topBar);
 
-    // Goal & header card
+    // Goal & header card (inline-editable title)
     const statusMeta = STATUS_META[task.status] || STATUS_META.active;
     const goalCard = api.createEl('section', 'rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 mb-4 space-y-2.5');
     const titleRow = api.createEl('div', 'flex flex-wrap items-center justify-between gap-2');
-    titleRow.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', task.title));
+    const h2 = api.createEl('h2', 'text-xl font-semibold text-slate-100 px-1 -mx-1', task.title);
+    makeInlineTitleEdit(h2, task);
+    titleRow.appendChild(h2);
     titleRow.appendChild(api.createEl('span', `px-2.5 py-0.5 rounded-md border text-xs font-medium ${statusMeta.cls}`, statusMeta.label));
     goalCard.appendChild(titleRow);
     goalCard.appendChild(
@@ -1439,10 +1591,12 @@
     tyLbl.setAttribute('for', 'tf-type');
     const tySel = api.createEl('select', 'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100');
     tySel.id = 'tf-type';
+    const defaultType = (state.settings && state.settings.defaultTaskType) || 'coding';
+    const defaultRole = (state.settings && state.settings.defaultRole) || 'executor';
     WORKFLOW_TASK_TYPES.forEach((tt) => {
       const opt = api.createEl('option', '', WORKFLOW_TYPE_LABELS[tt]);
       opt.value = tt;
-      if ((task ? task.type : 'coding') === tt) opt.selected = true;
+      if ((task ? task.type : defaultType) === tt) opt.selected = true;
       tySel.appendChild(opt);
     });
     tyWrap.appendChild(tyLbl);
@@ -1456,7 +1610,7 @@
     (roles ? roles.ROLE_KEYS : ['executor']).forEach((rk) => {
       const opt = api.createEl('option', '', roles ? roles.ROLE_LABELS[rk] : rk);
       opt.value = rk;
-      if ((task ? task.currentRole : 'executor') === rk) opt.selected = true;
+      if ((task ? task.currentRole : defaultRole) === rk) opt.selected = true;
       rlSel.appendChild(opt);
     });
     rlWrap.appendChild(rlLbl);
@@ -1599,6 +1753,7 @@
         switchReason: '',
         createdAt: nowMs,
         updatedAt: nowMs,
+        completedAt: null,
       };
       const best = roles ? roles.findNextAvailableForRole(newTask, role, null, nowMs) : null;
       newTask.currentPoolId = best ? best.id : (state.pools[0] ? state.pools[0].id : '');

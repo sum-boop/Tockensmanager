@@ -12,6 +12,8 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_FILES = new Map([
   ['/index.html', 'index.html'],
   ['/a11y.css', 'a11y.css'],
+  ['/styles-ux.css', 'styles-ux.css'],
+  ['/i18n.js', 'i18n.js'],
   ['/app.js', 'app.js'],
   ['/pools.js', 'pools.js'],
   ['/log.js', 'log.js'],
@@ -20,6 +22,7 @@ const PUBLIC_FILES = new Map([
   ['/radar.js', 'radar.js'],
   ['/tasks.js', 'tasks.js'],
   ['/help.js', 'help.js'],
+  ['/ux.js', 'ux.js'],
   ['/manifest.json', 'manifest.json'],
   ['/sw.js', 'sw.js'],
 ]);

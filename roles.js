@@ -307,9 +307,23 @@
             'div',
             'px-3 py-1.5 rounded-lg bg-surface border border-borderSubtle flex items-center justify-between gap-2'
           );
-          row.appendChild(
+          if (window.UXModule && typeof window.UXModule.bindReorderable === 'function' && list.length > 1) {
+            window.UXModule.bindReorderable(row, idx, `role-${role}`, (from, to) => {
+              const [moved] = list.splice(from, 1);
+              list.splice(to, 0, moved);
+              renderDefaultRolesBody();
+            });
+          }
+          const leftWrap = api.createEl('div', 'flex items-center gap-1.5 min-w-0');
+          if (list.length > 1) {
+            const handle = api.createEl('span', 'dnd-handle', '⋮⋮');
+            handle.setAttribute('aria-hidden', 'true');
+            leftWrap.appendChild(handle);
+          }
+          leftWrap.appendChild(
             api.createEl('span', 'text-xs font-medium text-slate-100 truncate', `${idx + 1}. ${slot ? `${slot.emoji} ` : ''}${pool.label}`)
           );
+          row.appendChild(leftWrap);
           const btns = api.createEl('div', 'flex items-center gap-1 shrink-0');
 
           const up = api.createEl(

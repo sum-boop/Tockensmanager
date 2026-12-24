@@ -24,7 +24,8 @@
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./a11y.css?v=3.1.0" />
+    <link rel="stylesheet" href="./a11y.css?v=3.2.0" />
+    <link rel="stylesheet" href="./styles-ux.css?v=3.2.0" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -197,6 +198,7 @@
       <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <h1
+            data-i18n="appTitle"
             class="text-base sm:text-lg font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0 truncate"
           >
             AI Master Dashboard
@@ -311,14 +313,28 @@
 
       <!-- TAB 1: Dashboard (existing MVP + Burn-Rate Forecast widget) -->
       <div id="view-dashboard" class="tab-view" role="tabpanel" aria-label="Dashboard">
+        <!-- Pull-to-refresh indicator (mobile) -->
+        <div id="ptr-indicator" aria-live="polite">
+          <span class="ptr-spinner" aria-hidden="true"></span>
+          <span id="ptr-text">Pull to refresh</span>
+        </div>
+
+        <!-- Smart Suggestions Rotating Widget -->
+        <div id="smart-suggestions-widget" class="is-hidden mb-4" aria-label="Smart suggestions"></div>
+
         <!-- Summary + Interactive Segmented Filter Bar -->
         <section
           class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
           aria-label="Dashboard summary and filters"
         >
-          <p id="summary-line" class="text-sm text-slate-400 tabular-nums">
-            4 tools · 4 ready · 0 cooling · 0 queued
-          </p>
+          <div>
+            <p id="summary-line" class="text-sm text-slate-400 tabular-nums">
+              4 tools · 4 ready · 0 cooling · 0 queued
+            </p>
+            <p id="last-updated-label" class="text-[11px] text-slate-500 tabular-nums mt-0.5">
+              Last updated: just now
+            </p>
+          </div>
 
           <div
             id="filter-bar"
@@ -329,6 +345,7 @@
             <button
               type="button"
               data-filter="all"
+              data-i18n="filterAll"
               role="tab"
               aria-selected="true"
               class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 bg-canvas text-slate-100"
@@ -338,6 +355,7 @@
             <button
               type="button"
               data-filter="ready"
+              data-i18n="filterReady"
               role="tab"
               aria-selected="false"
               class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
@@ -347,6 +365,7 @@
             <button
               type="button"
               data-filter="cooldown"
+              data-i18n="filterCooldown"
               role="tab"
               aria-selected="false"
               class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
@@ -356,6 +375,7 @@
             <button
               type="button"
               data-filter="queued"
+              data-i18n="filterQueued"
               role="tab"
               aria-selected="false"
               class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
@@ -788,9 +808,142 @@
               </div>
             </details>
           </section>
+
+          <!-- Personalization Preferences (v3.2) -->
+          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-4 lg:col-span-2">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 data-i18n="preferencesTitle" class="text-sm font-semibold text-slate-100">Preferences</h3>
+                <p data-i18n="preferencesDesc" class="text-xs text-slate-400 mt-0.5">
+                  Defaults for new tasks, sounds, language, start screen, and compact density.
+                </p>
+              </div>
+              <button
+                id="btn-replay-onboarding"
+                type="button"
+                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
+              >
+                Replay Welcome Wizard
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label for="pref-default-task-type" data-i18n="defaultTaskType" class="block text-xs font-medium text-slate-300 mb-1">Default task type</label>
+                <select id="pref-default-task-type" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                  <option value="coding">Coding</option>
+                  <option value="writing">Writing</option>
+                  <option value="reasoning">Reasoning</option>
+                  <option value="review">Review</option>
+                  <option value="prompt">Prompting</option>
+                </select>
+              </div>
+              <div>
+                <label for="pref-default-role" data-i18n="defaultRole" class="block text-xs font-medium text-slate-300 mb-1">Default starting role</label>
+                <select id="pref-default-role" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                  <option value="executor">Executor</option>
+                  <option value="prompt_writer">Prompt Writer</option>
+                  <option value="reviewer">Reviewer</option>
+                </select>
+              </div>
+              <div>
+                <label for="pref-language" data-i18n="language" class="block text-xs font-medium text-slate-300 mb-1">Language</label>
+                <select id="pref-language" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                  <option value="en">English</option>
+                  <option value="hinglish">Hinglish</option>
+                </select>
+              </div>
+              <div>
+                <label for="pref-start-screen" data-i18n="startScreen" class="block text-xs font-medium text-slate-300 mb-1">Start screen</label>
+                <select id="pref-start-screen" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                  <option value="dashboard">Dashboard</option>
+                  <option value="tasks">Tasks</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-borderSubtle">
+              <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
+                <div class="min-w-0">
+                  <p data-i18n="notifSound" class="text-xs font-semibold text-slate-100">Notification sound</p>
+                  <p class="text-[11px] text-slate-400">Gentle chime on timer reset &amp; completion</p>
+                </div>
+                <button
+                  id="toggle-notif-sound"
+                  type="button"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label="Toggle notification sound"
+                  class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
+                >
+                  <span id="toggle-notif-sound-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
+                <div class="min-w-0">
+                  <p data-i18n="compactMode" class="text-xs font-semibold text-slate-100">Compact mode</p>
+                  <p data-i18n="compactModeDesc" class="text-[11px] text-slate-400">Denser cards, hide decorative emojis</p>
+                </div>
+                <button
+                  id="toggle-compact-mode"
+                  type="button"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label="Toggle compact mode"
+                  class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
+                >
+                  <span id="toggle-compact-mode-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </main>
+
+    <!-- Global Quick Actions Bar (sticky above bottom nav, dismissible per session) -->
+    <div
+      id="quick-actions-bar"
+      class="is-hidden rounded-2xl border border-borderSubtle bg-surface/95 backdrop-blur-md shadow-2xl px-2 py-1.5 flex items-center justify-between gap-1.5"
+      role="region"
+      aria-label="Quick actions"
+    >
+      <button
+        id="qa-btn-task"
+        type="button"
+        data-i18n="qaTask"
+        class="flex-1 min-h-[44px] px-2.5 rounded-xl bg-canvas hover:bg-surfaceHover text-xs font-semibold text-emerald-300 whitespace-nowrap"
+      >
+        + Task
+      </button>
+      <button
+        id="qa-btn-log"
+        type="button"
+        aria-label="Log usage"
+        class="flex-1 min-h-[44px] px-2.5 rounded-xl bg-canvas hover:bg-surfaceHover text-xs font-semibold text-slate-200 whitespace-nowrap inline-flex items-center justify-center gap-1"
+      >
+        <span aria-hidden="true" class="ux-emoji">⏱</span>
+        <span data-i18n="qaLog">Log usage</span>
+      </button>
+      <button
+        id="qa-btn-launch"
+        type="button"
+        aria-label="Launch ready AI"
+        class="flex-1 min-h-[44px] px-2.5 rounded-xl bg-accent hover:bg-accentHover text-xs font-semibold text-slate-950 whitespace-nowrap inline-flex items-center justify-center gap-1"
+      >
+        <span aria-hidden="true" class="ux-emoji">🚀</span>
+        <span data-i18n="qaLaunch">Launch ready AI</span>
+      </button>
+      <button
+        id="qa-btn-dismiss"
+        type="button"
+        aria-label="Dismiss quick actions bar"
+        class="min-h-[44px] min-w-[44px] rounded-xl text-slate-400 hover:text-slate-100 hover:bg-canvas text-base inline-flex items-center justify-center shrink-0"
+      >
+        ×
+      </button>
+    </div>
 
     <!-- Fixed Mobile-First Bottom Tab Bar (7 compact tabs) -->
     <nav
@@ -798,6 +951,7 @@
       aria-label="Primary navigation"
       class="fixed bottom-0 left-0 right-0 z-40 border-t border-borderSubtle bg-canvas/95 backdrop-blur-md nav-pb-safe"
     >
+      <div id="nav-tab-indicator" aria-hidden="true"></div>
       <div class="max-w-6xl mx-auto grid grid-cols-7 h-[60px]">
         <button
           type="button"
@@ -812,7 +966,7 @@
             <rect x="3" y="14" width="7" height="7" rx="1.5" />
             <rect x="14" y="14" width="7" height="7" rx="1.5" />
           </svg>
-          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Home</span>
+          <span data-i18n="navHome" class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Home</span>
         </button>
 
         <button
@@ -1832,7 +1986,39 @@
       </div>
     </div>
 
-    <!-- Toast Container (positioned above fixed bottom tab bar) -->
+    <!-- ================================================================ -->
+    <!-- ONBOARDING WIZARD (4 Steps, First Launch Only)                   -->
+    <!-- ================================================================ -->
+    <div
+      id="modal-onboarding"
+      class="is-hidden fixed inset-0 z-[80] flex items-center justify-center bg-canvas/95 backdrop-blur-md p-4 modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Welcome onboarding wizard"
+    >
+      <div class="modal-panel w-full max-w-lg rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div class="h-1 bg-canvas w-full">
+          <div id="onboarding-progress" class="h-full bg-accent transition-[width] duration-200" style="width: 25%"></div>
+        </div>
+        <div class="px-5 pt-4 pb-2 flex items-center justify-between gap-2">
+          <p id="onboarding-step-label" class="text-xs font-mono font-semibold text-emerald-400">Step 1 of 4</p>
+          <button
+            type="button"
+            data-close-modal="modal-onboarding"
+            aria-label="Close onboarding wizard"
+            class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas inline-flex items-center justify-center"
+          >
+            ×
+          </button>
+        </div>
+        <div id="onboarding-body" class="px-5 pb-5 space-y-4 overflow-y-auto"></div>
+      </div>
+    </div>
+
+    <!-- Confetti Burst Canvas -->
+    <canvas id="confetti-canvas" class="is-hidden" aria-hidden="true"></canvas>
+
+    <!-- Toast Container (positioned above fixed quick bar & bottom tab bar) -->
     <div
       id="toast-container"
       class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] pointer-events-none flex flex-col items-center gap-2 w-[90vw] max-w-sm"
@@ -1840,13 +2026,15 @@
     ></div>
 
     <!-- Modular vanilla JS (classic defer scripts so file:// works without CORS errors) -->
-    <script src="./app.js?v=3.1.0" defer></script>
-    <script src="./pools.js?v=3.1.0" defer></script>
-    <script src="./log.js?v=3.1.0" defer></script>
-    <script src="./router.js?v=3.1.0" defer></script>
-    <script src="./roles.js?v=3.1.0" defer></script>
-    <script src="./radar.js?v=3.1.0" defer></script>
-    <script src="./tasks.js?v=3.1.0" defer></script>
-    <script src="./help.js?v=3.1.0" defer></script>
+    <script src="./i18n.js?v=3.2.0" defer></script>
+    <script src="./app.js?v=3.2.0" defer></script>
+    <script src="./pools.js?v=3.2.0" defer></script>
+    <script src="./log.js?v=3.2.0" defer></script>
+    <script src="./router.js?v=3.2.0" defer></script>
+    <script src="./roles.js?v=3.2.0" defer></script>
+    <script src="./radar.js?v=3.2.0" defer></script>
+    <script src="./tasks.js?v=3.2.0" defer></script>
+    <script src="./help.js?v=3.2.0" defer></script>
+    <script src="./ux.js?v=3.2.0" defer></script>
   </body>
 </html>

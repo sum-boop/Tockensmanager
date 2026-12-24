@@ -4,12 +4,14 @@
  * (e.g. https://username.github.io/repo-name/).
  */
 
-const CACHE_NAME = 'ai-master-dashboard-v7';
+const CACHE_NAME = 'ai-master-dashboard-v8';
 
 const APP_SHELL = [
   './',
   './index.html',
   './a11y.css',
+  './styles-ux.css',
+  './i18n.js',
   './app.js',
   './pools.js',
   './log.js',
@@ -18,6 +20,7 @@ const APP_SHELL = [
   './radar.js',
   './tasks.js',
   './help.js',
+  './ux.js',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',

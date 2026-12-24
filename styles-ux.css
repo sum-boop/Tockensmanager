@@ -1,0 +1,396 @@
+/**
+ * AI Master Dashboard — Delight & Interactive UX Styles (styles-ux.css)
+ * Respects body.reduce-motion and prefers-reduced-motion everywhere.
+ */
+
+/* ======================================================================== */
+/* Micro-Interactions (press, lift, shake, slide-in, tab underline)         */
+/* ======================================================================== */
+
+button:active:not(:disabled),
+[role='button']:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+button,
+[role='button'] {
+  transition: transform 90ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 160ms ease;
+}
+
+.slot-card,
+.pool-card,
+.task-card {
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+@media (hover: hover) {
+  .slot-card:hover,
+  .pool-card:hover,
+  .task-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
+  }
+}
+
+@keyframes uxSlideDownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ux-enter {
+  animation: uxSlideDownIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes uxShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.ux-shake {
+  animation: uxShake 280ms ease;
+  border-color: #ef4444 !important;
+}
+
+/* Smooth sliding underline indicator on bottom nav */
+#bottom-nav {
+  position: fixed;
+}
+
+#nav-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2.5px;
+  background: #22c55e;
+  border-radius: 9999px;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 2;
+}
+
+body.hc-mode #nav-tab-indicator {
+  background: #00ff88;
+  height: 3px;
+}
+
+/* Disable duplicate static border-top when indicator slides */
+#bottom-nav .nav-tab {
+  border-top-color: transparent !important;
+}
+
+/* ======================================================================== */
+/* Global Quick Actions Bar (above bottom tab bar)                          */
+/* ======================================================================== */
+
+#quick-actions-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  z-index: 38;
+  width: min(calc(100vw - 24px), 520px);
+  animation: uxSlideDownIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.compact-mode #quick-actions-bar {
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+.main-pb-nav {
+  padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* ======================================================================== */
+/* Dashboard Card Swipe Reveal & Inline Expand                              */
+/* ======================================================================== */
+
+.slot-swipe-wrap {
+  position: relative;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.slot-swipe-actions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  z-index: 1;
+}
+
+.slot-swipe-actions button {
+  width: 68px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f8fafc;
+  border: 0;
+}
+
+.slot-card-foreground {
+  position: relative;
+  z-index: 2;
+  touch-action: pan-y;
+  will-change: transform;
+}
+
+.slot-inline-expand {
+  animation: uxSlideDownIn 160ms ease;
+}
+
+/* ======================================================================== */
+/* Pull-to-Refresh Indicator                                                */
+/* ======================================================================== */
+
+#ptr-indicator {
+  height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #94a3b8;
+  font-size: 12px;
+  transition: height 140ms ease;
+}
+
+#ptr-indicator.is-visible {
+  height: 44px;
+}
+
+.ptr-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 2px solid #262b36;
+  border-top-color: #22c55e;
+  animation: uxSpin 700ms linear infinite;
+}
+
+@keyframes uxSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ======================================================================== */
+/* SVG Progress Rings (Pool Cards)                                          */
+/* ======================================================================== */
+
+.pool-ring-btn {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.pool-ring-svg {
+  width: 52px;
+  height: 52px;
+  transform: rotate(-90deg);
+}
+
+.pool-ring-track {
+  fill: none;
+  stroke: #262b36;
+  stroke-width: 4;
+}
+
+.pool-ring-fill {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1), stroke 180ms ease;
+}
+
+.pool-ring-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+}
+
+body.hc-mode .pool-ring-track {
+  stroke: #404040;
+}
+
+/* ======================================================================== */
+/* Inline Editing                                                           */
+/* ======================================================================== */
+
+.inline-editable {
+  cursor: text;
+  border-radius: 6px;
+  transition: background-color 120ms ease;
+}
+
+.inline-editable:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.inline-edit-input {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1.5px solid #22c55e;
+  background: #0f1115;
+  color: #f1f5f9;
+  font: inherit;
+}
+
+/* ======================================================================== */
+/* Drag & Drop / Long-Press Reorder                                         */
+/* ======================================================================== */
+
+.dnd-item {
+  cursor: grab;
+  user-select: none;
+}
+
+.dnd-item.is-dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.dnd-item.is-drag-over {
+  border-color: #22c55e !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+}
+
+.dnd-handle {
+  color: #64748b;
+  font-size: 13px;
+  letter-spacing: -1px;
+  cursor: grab;
+  padding: 0 4px;
+  user-select: none;
+}
+
+/* ======================================================================== */
+/* Onboarding Wizard                                                        */
+/* ======================================================================== */
+
+#modal-onboarding .wizard-chip {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  border: 1px solid #262b36;
+  background: #0f1115;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#modal-onboarding .wizard-chip.is-selected {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.16);
+  color: #bbf7d0;
+}
+
+/* ======================================================================== */
+/* Toast with Undo Action                                                   */
+/* ======================================================================== */
+
+#toast-container {
+  bottom: calc(122px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.toast-item {
+  animation: uxToastUp 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes uxToastUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ======================================================================== */
+/* Confetti Canvas                                                          */
+/* ======================================================================== */
+
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 110;
+}
+
+/* ======================================================================== */
+/* Compact Mode (denser cards, hide decorative emojis)                      */
+/* ======================================================================== */
+
+body.compact-mode .slot-card,
+body.compact-mode .pool-card,
+body.compact-mode .task-card {
+  padding: 0.75rem !important;
+  gap: 0.5rem !important;
+}
+
+body.compact-mode .ux-emoji {
+  display: none !important;
+}
+
+body.compact-mode .pool-ring-icon {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ======================================================================== */
+/* Reduce Motion Override                                                   */
+/* ======================================================================== */
+
+body.reduce-motion .ux-enter,
+body.reduce-motion .ux-shake,
+body.reduce-motion .slot-inline-expand,
+body.reduce-motion .ptr-spinner,
+body.reduce-motion #nav-tab-indicator,
+body.reduce-motion .pool-ring-fill,
+body.reduce-motion .slot-card,
+body.reduce-motion .pool-card,
+body.reduce-motion .task-card {
+  animation: none !important;
+  transition: none !important;
+}
+
+body.reduce-motion button:active:not(:disabled),
+body.reduce-motion [role='button']:active:not(:disabled) {
+  transform: none !important;
+}

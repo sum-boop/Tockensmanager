@@ -455,24 +455,92 @@
     if (state.fallbackChains.length === 0) {
       const empty = api.createEl(
         'div',
-        'py-14 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center'
+        'py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
       );
       empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No fallback chains yet'));
       empty.appendChild(
         api.createEl(
           'p',
-          'mt-1.5 text-sm text-slate-400',
+          'text-sm text-slate-400',
           'No fallback chains yet. Create one to auto-pick ready AIs.'
         )
       );
       const cta = api.createEl(
         'button',
-        'mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
+        'min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
         '+ New Chain'
       );
       cta.type = 'button';
       cta.addEventListener('click', () => openChainForm(null));
       empty.appendChild(cta);
+
+      const tplBtn = api.createEl(
+        'button',
+        'mx-auto max-w-md w-full min-h-[44px] px-4 py-3 rounded-xl border border-emerald-500/35 bg-canvas hover:bg-surfaceHover text-xs text-slate-200 flex items-center justify-between gap-2 transition-colors'
+      );
+      tplBtn.type = 'button';
+      tplBtn.appendChild(api.createEl('span', 'text-left', 'Try: Coding = Groq → Gemini → Claude'));
+      tplBtn.appendChild(api.createEl('span', 'font-semibold text-emerald-300 whitespace-nowrap shrink-0', 'Use template'));
+      tplBtn.addEventListener('click', () => {
+        const st = api.getState();
+        const ensureSlotAndPool = (id, name, emoji, url, rule) => {
+          let slot = api.findSlot(id);
+          if (!slot) {
+            slot = {
+              id,
+              name,
+              emoji,
+              launchUrl: url,
+              resetRule: rule,
+              status: 'ready',
+              resetAt: null,
+              startedAt: null,
+              queuedTasks: [],
+              verifiedCount: 0,
+              pendingVerify: false,
+            };
+            st.slots.push(slot);
+          }
+          let pool = st.pools.find((p) => p.slotId === id);
+          if (!pool) {
+            pool = {
+              id: api.generateId(`pool-${id}`),
+              slotId: id,
+              label: `${name} Free #1`,
+              keyHint: '',
+              taskTypes: ['coding', 'fast_chat'],
+              quotaTotal: 0,
+              quotaUsed: 0,
+              quotaUnit: 'tokens',
+              resetRule: rule,
+              resetAt: null,
+              rpmLimit: 0,
+              rpdLimit: 0,
+              notes: 'Created from Coding chain template',
+              starred: false,
+            };
+            st.pools.push(pool);
+          }
+          return pool.id;
+        };
+
+        const order = [
+          ensureSlotAndPool('groq', 'Groq', '🚀', 'https://console.groq.com', 'daily_utc'),
+          ensureSlotAndPool('gemini', 'Gemini', '✨', 'https://gemini.google.com', 'rolling_5h'),
+          ensureSlotAndPool('claude', 'Claude', '🧠', 'https://claude.ai', 'rolling_5h'),
+        ];
+        st.fallbackChains.push({
+          id: api.generateId('chain-coding'),
+          name: 'Coding Fallback',
+          taskType: 'coding',
+          order,
+        });
+        api.saveState();
+        api.notifyDataChanged();
+        api.showToast('Created Coding = Groq → Gemini → Claude', 'success');
+      });
+      empty.appendChild(tplBtn);
+
       view.appendChild(empty);
       return;
     }
@@ -551,8 +619,21 @@
               isNext ? 'border-emerald-500/45' : 'border-borderSubtle'
             } px-3 py-2 flex items-center justify-between gap-2`
           );
+          if (window.UXModule && typeof window.UXModule.bindReorderable === 'function' && pools.length > 1) {
+            window.UXModule.bindReorderable(row, idx, `chain-${chain.id}`, (from, to) => {
+              const [moved] = chain.order.splice(from, 1);
+              chain.order.splice(to, 0, moved);
+              api.saveState();
+              renderChains();
+            });
+          }
 
-          const info = api.createEl('div', 'min-w-0 flex items-center gap-2.5');
+          const info = api.createEl('div', 'min-w-0 flex items-center gap-2');
+          if (pools.length > 1) {
+            const handle = api.createEl('span', 'dnd-handle', '⋮⋮');
+            handle.setAttribute('aria-hidden', 'true');
+            info.appendChild(handle);
+          }
           info.appendChild(
             api.createEl('span', 'font-mono text-xs text-slate-500 w-5 shrink-0', `${idx + 1}.`)
           );

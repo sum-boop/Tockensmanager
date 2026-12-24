@@ -51,6 +51,18 @@ A lightweight, mobile-first Progressive Web App (PWA) for tracking AI tool coold
   - **First-Run 5-Step Guided Tour**: Highlights Dashboard, Slot card / Hit Limit, Tasks tab, Window Radar tab, and Help `?` icon (`settings.tourShown`, replayable from Settings).
   - **Contextual Tooltips**: Info `?` buttons with unseen dots next to Burn-Rate Forecast, Quota Unit, and Role Chains (`settings.seenTooltips`).
 
+## Delight & Interactive UX (`v3.2`)
+
+- **4-Step Onboarding Wizard (`ux.js`)**: First-launch skippable setup (pick 2+ AI tools, choose primary coding & prompt-writing AIs to pre-fill role chains, optional browser/Telegram reminders, quick-start buttons). Replayable from **Settings → Preferences**.
+- **Global Quick Actions Bar**: Sticky dismissible bar above the bottom tab bar (`+ Task`, `⏱ Log usage`, `🚀 Launch ready AI`).
+- **Interactive Dashboard Cards**: Swipe left to reveal `Hit` / `Edit` / `Delete`, long-press (touch or desktop) for quick menu (`Copy prompt queue`, `Mark ready now`, `Reset timer`), and tap the center timer area to expand queued prompts inline.
+- **Smart Suggestions & Pull-to-Refresh**: Rotating dismissible Dashboard suggestions (closing windows, ≥85% quota, unassigned tasks, idle ready tools) plus mobile pull-to-refresh with `"Last updated"` timestamp.
+- **Progress Rings, Inline Editing & Search**: SVG circular quota rings on pool cards (green → amber → red, tap for details), inline editing for task titles / pool labels / quota numbers, and live search + filter bars appearing automatically when Tasks or Pools exceed 5 items.
+- **Drag-and-Drop Reorder**: Reorder fallback chain pools, role chain pools, and slot queued prompts via drag-and-drop (with accessible `↑`/`↓` fallbacks).
+- **Live Feedback & Celebrations**: Undo toasts (`Undo (5s)`) on destructive deletes, subtle haptics (`navigator.vibrate`), error shake micro-interactions, sliding bottom nav underline, canvas confetti burst on task completion, and weekly 10-task milestone toast (all respecting `reduce-motion`).
+- **Smart Empty States**: Clickable example cards (`Try: 'Build a login form'`, `Quick-add Claude`, `Coding = Groq → Gemini → Claude`).
+- **Personalization Preferences (`i18n.js`, Settings → Preferences)**: Default task type, default starting role, notification sound toggle, English / Hinglish language switch, start screen (`Dashboard` / `Tasks`), and Compact Mode (denser cards, hides decorative emojis).
+
 ## Automatic Data Migration (`v1 / v2 → v3`)
 
 - Active state is stored under **`localStorage` key `ai_dashboard_v3`**.
@@ -69,16 +81,19 @@ Bottom tab bar (7 thumb-friendly tabs, URL hash synced):
 /
 ├── index.html      # Layout, bottom tab bar, views, modals, Help drawer & tour
 ├── a11y.css        # Font scale, high-contrast, colorblind, reduce-motion, tour/tooltip CSS
-├── app.js          # Core state, v1/v2→v3 migration, a11y, focus trap, shortcuts, API
-├── pools.js        # Quota pools CRUD, auto-reset, >80% warning, burn-rate widget
+├── styles-ux.css   # Micro-interactions, rings, quick bar, swipe actions, confetti, compact mode
+├── i18n.js         # Lightweight English / Hinglish dictionary & DOM translator
+├── app.js          # Core state, v1/v2→v3 migration, a11y, prefs, gestures, shortcuts, API
+├── pools.js        # Quota pools CRUD, SVG progress rings, inline edits, search, burn-rate
 ├── log.js          # Live token estimator, usage logging, filters, CSV export
-├── router.js       # Best-Free-App Router + Fallback Chains (sub-nav switcher)
-├── roles.js        # Role chains (prompt_writer/executor/reviewer) & resolver
+├── router.js       # Best-Free-App Router + Fallback Chains (template + drag-drop reorder)
+├── roles.js        # Role chains (prompt_writer/executor/reviewer) & drag-drop resolver
 ├── radar.js        # Urgency-sorted Window Radar & closing-window alert banner
-├── tasks.js        # Task Workspace, handoffs, smart switching, checkpoints
+├── tasks.js        # Task Workspace, handoffs, inline edits, search, confetti, checkpoints
 ├── help.js         # Help drawer, 10-item FAQ, 5-step guided tour, contextual tooltips
+├── ux.js           # Onboarding wizard, quick actions bar, suggestions, PTR, undo toast, DnD
 ├── manifest.json   # PWA manifest (relative paths)
-├── sw.js           # Network-first code / cache-first media service worker (v7)
+├── sw.js           # Network-first code / cache-first media service worker (v8)
 ├── README.md
 └── icons/
     ├── icon.svg
@@ -149,7 +164,14 @@ Extends `v2` with `tasks`, `roles`, `windowAlerts`, `activeTaskId`, and `setting
     "reduceMotion": false,
     "colorblindMode": false,
     "tourShown": false,
-    "seenTooltips": []
+    "seenTooltips": [],
+    "onboarded": false,
+    "defaultTaskType": "coding",
+    "defaultRole": "executor",
+    "notifSound": true,
+    "language": "en",
+    "startScreen": "dashboard",
+    "compactMode": false
   }
 }
 ```

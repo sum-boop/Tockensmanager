@@ -13,6 +13,174 @@
 
   let editingPoolId = null;
   let initialized = false;
+  let poolSearch = '';
+  let poolFilter = 'all'; // 'all' | 'ready' | 'cooldown'
+
+  function isReducedMotion() {
+    return (
+      document.body.classList.contains('reduce-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    );
+  }
+
+  function makeInlineEdit(displayEl, initialValue, { numeric = false, label = 'Edit value', onSave }) {
+    displayEl.classList.add('inline-editable');
+    displayEl.setAttribute('title', `Tap to edit ${label}`);
+    displayEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const input = document.createElement('input');
+      input.type = numeric ? 'text' : 'text';
+      if (numeric) input.inputMode = 'numeric';
+      input.className = 'inline-edit-input';
+      input.setAttribute('aria-label', label);
+      input.value = String(initialValue);
+      displayEl.replaceWith(input);
+      input.focus();
+      input.select();
+
+      let done = false;
+      const finish = (commit) => {
+        if (done) return;
+        done = true;
+        if (commit) {
+          onSave(input.value.trim());
+        } else {
+          render();
+        }
+      };
+      input.addEventListener('blur', () => finish(true));
+      input.addEventListener('keydown', (ke) => {
+        if (ke.key === 'Enter') {
+          ke.preventDefault();
+          finish(true);
+        } else if (ke.key === 'Escape') {
+          ke.preventDefault();
+          finish(false);
+        }
+      });
+    });
+  }
+
+  function createPoolRing(pool, slot, pct, nowMs) {
+    const api = API();
+    const isUnlimited = pct === null;
+    const clampedPct = isUnlimited ? 0 : Math.max(0, Math.min(100, pct));
+    const r = 21;
+    const circ = 2 * Math.PI * r;
+    const targetOffset = circ * (1 - clampedPct / 100);
+    const strokeColor = clampedPct >= 90 ? '#ef4444' : clampedPct >= 70 ? '#f59e0b' : '#22c55e';
+
+    const btn = api.createEl('button', 'pool-ring-btn');
+    btn.type = 'button';
+    btn.setAttribute(
+      'aria-label',
+      isUnlimited
+        ? `${pool.label} unlimited quota. Tap for details.`
+        : `${pool.label} ${clampedPct}% used. Tap for details.`
+    );
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 52 52');
+    svg.setAttribute('class', 'pool-ring-svg');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const track = document.createElementNS(svgNS, 'circle');
+    track.setAttribute('cx', '26');
+    track.setAttribute('cy', '26');
+    track.setAttribute('r', String(r));
+    track.setAttribute('class', 'pool-ring-track');
+
+    const fill = document.createElementNS(svgNS, 'circle');
+    fill.setAttribute('cx', '26');
+    fill.setAttribute('cy', '26');
+    fill.setAttribute('r', String(r));
+    fill.setAttribute('class', 'pool-ring-fill');
+    fill.setAttribute('stroke', strokeColor);
+    fill.setAttribute('stroke-dasharray', String(circ));
+    fill.setAttribute('stroke-dashoffset', isReducedMotion() ? String(targetOffset) : String(circ));
+
+    svg.appendChild(track);
+    svg.appendChild(fill);
+    btn.appendChild(svg);
+
+    const initials = (pool.label || 'AI').slice(0, 2).toUpperCase();
+    const icon = api.createEl('span', 'pool-ring-icon', slot ? slot.emoji : initials);
+    icon.setAttribute('aria-hidden', 'true');
+    if (document.body.classList.contains('compact-mode')) icon.textContent = initials;
+    btn.appendChild(icon);
+
+    if (!isReducedMotion()) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          fill.setAttribute('stroke-dashoffset', String(targetOffset));
+        });
+      });
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(8);
+      const unitLabel = pool.quotaUnit === 'requests' ? 'req' : '';
+      const usedTxt = api.formatCompactNumber(pool.quotaUsed);
+      const totalTxt = isUnlimited ? 'Unlimited' : api.formatCompactNumber(pool.quotaTotal);
+      let resetTxt = 'no reset timer';
+      if (pool.resetAt && pool.resetAt > nowMs) {
+        const diffMins = Math.max(0, Math.round((pool.resetAt - nowMs) / 60000));
+        const h = Math.floor(diffMins / 60);
+        const m = diffMins % 60;
+        resetTxt = `resets in ${h > 0 ? `${h}h ` : ''}${m}m`;
+      }
+      const msg = isUnlimited
+        ? `${usedTxt}${unitLabel ? ' ' + unitLabel : ''} used · Unlimited · ${resetTxt}`
+        : `${usedTxt} / ${totalTxt}${unitLabel ? ' ' + unitLabel : ''} used · ${resetTxt}`;
+      api.showToast(msg, clampedPct >= 90 ? 'error' : clampedPct >= 70 ? 'warning' : 'success');
+    });
+
+    return btn;
+  }
+
+  function quickAddClaudePool() {
+    const api = API();
+    const state = api.getState();
+    let claude = api.findSlot('claude');
+    if (!claude) {
+      claude = {
+        id: 'claude',
+        name: 'Claude',
+        emoji: '🧠',
+        launchUrl: 'https://claude.ai',
+        resetRule: 'rolling_5h',
+        status: 'ready',
+        resetAt: null,
+        startedAt: null,
+        queuedTasks: [],
+        verifiedCount: 0,
+        pendingVerify: false,
+      };
+      state.slots.push(claude);
+    }
+    const pool = {
+      id: api.generateId('pool-claude'),
+      slotId: claude.id,
+      label: 'Claude Free #1',
+      keyHint: '',
+      taskTypes: ['coding', 'writing', 'reasoning'],
+      quotaTotal: 100000,
+      quotaUsed: 0,
+      quotaUnit: 'tokens',
+      resetRule: 'rolling_5h',
+      resetAt: null,
+      rpmLimit: 0,
+      rpdLimit: 0,
+      notes: 'Quick-added example pool',
+      starred: true,
+    };
+    state.pools.push(pool);
+    api.saveState();
+    api.notifyDataChanged();
+    api.showToast('Added Claude Free #1 pool', 'success');
+  }
 
   /* ------------------------------------------------------------------------ */
   /* Burn-Rate & Quota Helpers                                                */
@@ -271,32 +439,105 @@
       view.appendChild(banner);
     }
 
-    // Empty state
+    // Smart empty state with quick-add Claude example
     if (state.pools.length === 0) {
       const empty = api.createEl(
         'div',
-        'mt-4 py-14 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center'
+        'mt-4 py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
       );
       empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No pools yet'));
       empty.appendChild(
-        api.createEl('p', 'mt-1.5 text-sm text-slate-400', 'No pools yet. Add your first AI account to start tracking.')
+        api.createEl('p', 'text-sm text-slate-400', 'No pools yet. Add your first AI account to start tracking.')
       );
+      const btnRow = api.createEl('div', 'flex flex-wrap items-center justify-center gap-2.5 pt-1');
       const cta = api.createEl(
         'button',
-        'mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
+        'min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
         '+ Add Pool'
       );
       cta.type = 'button';
       cta.addEventListener('click', () => openForm(null));
-      empty.appendChild(cta);
+      btnRow.appendChild(cta);
+      empty.appendChild(btnRow);
+
+      const exBtn = api.createEl(
+        'button',
+        'mx-auto max-w-sm w-full min-h-[44px] px-4 py-3 rounded-xl border border-emerald-500/35 bg-canvas hover:bg-surfaceHover text-xs text-slate-200 flex items-center justify-between gap-2 transition-colors'
+      );
+      exBtn.type = 'button';
+      exBtn.appendChild(api.createEl('span', 'text-left', 'Try adding Claude →'));
+      exBtn.appendChild(api.createEl('span', 'font-semibold text-emerald-300 whitespace-nowrap', 'Quick-add Claude'));
+      exBtn.addEventListener('click', quickAddClaudePool);
+      empty.appendChild(exBtn);
+
       view.appendChild(empty);
       return;
     }
 
+    // Search + Filter bar (appears when >5 pools exist)
+    if (state.pools.length > 5) {
+      const bar = api.createEl('div', 'mb-4 flex flex-col sm:flex-row sm:items-center gap-2.5');
+      const search = api.createEl(
+        'input',
+        'flex-1 min-h-[44px] rounded-xl bg-surface border border-borderSubtle px-3.5 text-sm text-slate-100 placeholder:text-slate-500'
+      );
+      search.type = 'search';
+      search.placeholder = 'Search pools by label…';
+      search.setAttribute('aria-label', 'Search pools');
+      search.value = poolSearch;
+      search.addEventListener('input', () => {
+        poolSearch = search.value;
+        render();
+        const nextInput = api.$('pool-search-input');
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.setSelectionRange(poolSearch.length, poolSearch.length);
+        }
+      });
+      search.id = 'pool-search-input';
+      bar.appendChild(search);
+
+      const chips = api.createEl('div', 'inline-flex items-center p-1 rounded-xl bg-surface border border-borderSubtle shrink-0');
+      [
+        ['all', 'All'],
+        ['ready', 'Ready'],
+        ['cooldown', 'Cooldown'],
+      ].forEach(([k, lbl]) => {
+        const active = poolFilter === k;
+        const b = api.createEl(
+          'button',
+          `min-h-[38px] px-3 rounded-lg text-xs font-medium whitespace-nowrap ${
+            active ? 'bg-canvas text-slate-100' : 'text-slate-400 hover:text-slate-100'
+          }`,
+          lbl
+        );
+        b.type = 'button';
+        b.addEventListener('click', () => {
+          poolFilter = k;
+          render();
+        });
+        chips.appendChild(b);
+      });
+      bar.appendChild(chips);
+      view.appendChild(bar);
+    }
+
+    const q = poolSearch.trim().toLowerCase();
+    const visiblePools = state.pools.filter((p) => {
+      if (state.pools.length > 5 && q && !p.label.toLowerCase().includes(q)) return false;
+      if (state.pools.length > 5 && poolFilter !== 'all') {
+        const s = api.findSlot(p.slotId);
+        const ready = Boolean(s && s.status === 'ready') && !(p.quotaTotal > 0 && p.quotaUsed >= p.quotaTotal);
+        if (poolFilter === 'ready' && !ready) return false;
+        if (poolFilter === 'cooldown' && ready) return false;
+      }
+      return true;
+    });
+
     // Pool cards grid
     const grid = api.createEl('div', 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4');
 
-    state.pools.forEach((pool) => {
+    visiblePools.forEach((pool, pIdx) => {
       const slot = api.findSlot(pool.slotId);
       const isUnlimited = !pool.quotaTotal || pool.quotaTotal <= 0;
       const pct = getPercentUsed(pool);
@@ -307,28 +548,39 @@
 
       const card = api.createEl(
         'article',
-        `pool-card rounded-2xl bg-surface border ${
+        `pool-card ${pIdx === 0 ? 'ux-enter' : ''} rounded-2xl bg-surface border ${
           isExhausted ? 'border-red-500/40' : isHigh ? 'border-amber-500/40' : 'border-borderSubtle'
         } p-4 sm:p-5 flex flex-col gap-3.5`
       );
       card.dataset.poolId = pool.id;
 
-      // Top row: label + keyHint + star button
-      const top = api.createEl('div', 'flex items-start justify-between gap-2');
-      const idBlock = api.createEl('div', 'min-w-0');
-      const titleRow = api.createEl('div', 'flex items-center gap-2 min-w-0');
-      if (slot) {
-        const em = api.createEl('span', 'text-xl leading-none shrink-0', slot.emoji);
-        em.setAttribute('aria-hidden', 'true');
-        titleRow.appendChild(em);
-      }
-      titleRow.appendChild(api.createEl('h3', 'text-base font-semibold text-slate-100 truncate', pool.label));
-      idBlock.appendChild(titleRow);
+      // Top row: SVG progress ring + inline-editable label + star button
+      const top = api.createEl('div', 'flex items-start justify-between gap-2.5');
+      const leftId = api.createEl('div', 'flex items-center gap-3 min-w-0 flex-1');
+      leftId.appendChild(createPoolRing(pool, slot, pct, nowMs));
+
+      const idBlock = api.createEl('div', 'min-w-0 flex-1');
+      const titleEl = api.createEl('h3', 'text-base font-semibold text-slate-100 truncate px-1 -mx-1', pool.label);
+      makeInlineEdit(titleEl, pool.label, {
+        label: 'pool label',
+        onSave: (val) => {
+          if (val && val !== pool.label) {
+            pool.label = val.slice(0, 50);
+            api.saveState();
+            api.notifyDataChanged();
+            api.showToast('Pool renamed', 'success');
+          } else {
+            render();
+          }
+        },
+      });
+      idBlock.appendChild(titleEl);
 
       const metaParts = [slot ? slot.name : 'Unlinked slot'];
       if (pool.keyHint) metaParts.push(`Key ${pool.keyHint}`);
       metaParts.push(api.getResetRuleLabel(pool));
       idBlock.appendChild(api.createEl('p', 'text-xs text-slate-400 truncate mt-0.5', metaParts.join(' · ')));
+      leftId.appendChild(idBlock);
 
       const starBtn = api.createEl(
         'button',
@@ -348,7 +600,7 @@
         render();
       });
 
-      top.appendChild(idBlock);
+      top.appendChild(leftId);
       top.appendChild(starBtn);
       card.appendChild(top);
 
@@ -371,13 +623,26 @@
       const unitLabel = pool.quotaUnit === 'requests' ? 'req' : 'tokens';
       const quotaBlock = api.createEl('div', 'space-y-1.5');
       if (isUnlimited) {
-        quotaBlock.appendChild(
-          api.createEl(
-            'p',
-            'font-mono tabular-nums text-sm font-semibold text-emerald-400',
-            `Unlimited · ${api.formatCompactNumber(pool.quotaUsed)} ${unitLabel} used`
-          )
+        const unlEl = api.createEl(
+          'p',
+          'font-mono tabular-nums text-sm font-semibold text-emerald-400 px-1 -mx-1',
+          `Unlimited · ${api.formatCompactNumber(pool.quotaUsed)} ${unitLabel} used`
         );
+        makeInlineEdit(unlEl, pool.quotaUsed, {
+          numeric: true,
+          label: 'quota used',
+          onSave: (val) => {
+            const n = Math.max(0, Math.round(Number(val.replace(/[^\d.]/g, ''))));
+            if (Number.isFinite(n)) {
+              pool.quotaUsed = n;
+              api.saveState();
+              api.notifyDataChanged();
+            } else {
+              render();
+            }
+          },
+        });
+        quotaBlock.appendChild(unlEl);
       } else {
         const statsRow = api.createEl('div', 'flex items-baseline justify-between gap-2');
         statsRow.appendChild(
@@ -387,25 +652,47 @@
             `${api.formatCompactNumber(remaining)} ${unitLabel} left`
           )
         );
-        statsRow.appendChild(
-          api.createEl(
-            'span',
-            `font-mono tabular-nums text-xs ${isExhausted ? 'text-red-400' : isHigh ? 'text-amber-400' : 'text-slate-400'}`,
-            `${pct}% used (${api.formatCompactNumber(pool.quotaUsed)}/${api.formatCompactNumber(pool.quotaTotal)})`
-          )
+        const rightStats = api.createEl(
+          'span',
+          `font-mono tabular-nums text-xs inline-flex items-center gap-0.5 ${isExhausted ? 'text-red-400' : isHigh ? 'text-amber-400' : 'text-slate-400'}`
         );
+        rightStats.appendChild(api.createEl('span', '', `${pct}% (`));
+        const usedSpan = api.createEl('span', 'px-1 underline decoration-dotted', api.formatCompactNumber(pool.quotaUsed));
+        makeInlineEdit(usedSpan, pool.quotaUsed, {
+          numeric: true,
+          label: 'quota used',
+          onSave: (val) => {
+            const n = Math.max(0, Math.round(Number(val.replace(/[^\d.]/g, ''))));
+            if (Number.isFinite(n)) {
+              pool.quotaUsed = n;
+              api.saveState();
+              api.notifyDataChanged();
+            } else {
+              render();
+            }
+          },
+        });
+        rightStats.appendChild(usedSpan);
+        rightStats.appendChild(api.createEl('span', '', '/'));
+        const totSpan = api.createEl('span', 'px-1 underline decoration-dotted', api.formatCompactNumber(pool.quotaTotal));
+        makeInlineEdit(totSpan, pool.quotaTotal, {
+          numeric: true,
+          label: 'quota total',
+          onSave: (val) => {
+            const n = Math.max(0, Math.round(Number(val.replace(/[^\d.]/g, ''))));
+            if (Number.isFinite(n)) {
+              pool.quotaTotal = n;
+              api.saveState();
+              api.notifyDataChanged();
+            } else {
+              render();
+            }
+          },
+        });
+        rightStats.appendChild(totSpan);
+        rightStats.appendChild(api.createEl('span', '', ')'));
+        statsRow.appendChild(rightStats);
         quotaBlock.appendChild(statsRow);
-
-        const track = api.createEl('div', 'h-2 rounded-full bg-canvas overflow-hidden');
-        const fill = api.createEl(
-          'div',
-          `h-full rounded-full transition-[width] duration-300 ${
-            isExhausted ? 'bg-red-500' : isHigh ? 'bg-amber-500' : 'bg-accent'
-          }`
-        );
-        fill.style.width = `${pct}%`;
-        track.appendChild(fill);
-        quotaBlock.appendChild(track);
       }
       card.appendChild(quotaBlock);
 
@@ -474,21 +761,39 @@
       );
       delBtn.type = 'button';
       delBtn.addEventListener('click', () => {
-        api.openConfirm({
-          title: `Delete pool "${pool.label}"?`,
-          message: 'This removes the pool and strips it from fallback chains. Log history is kept; any tasks referencing this pool will show a reassignment notice.',
-          confirmLabel: 'Delete Pool',
-          onConfirm: () => {
-            const st = api.getState();
-            st.pools = st.pools.filter((p) => p.id !== pool.id);
-            st.fallbackChains.forEach((c) => {
-              c.order = c.order.filter((id) => id !== pool.id);
-            });
-            api.saveState();
-            api.notifyDataChanged();
-            api.showToast(`Deleted ${pool.label}`);
-          },
+        const st = api.getState();
+        const idx = st.pools.findIndex((p) => p.id === pool.id);
+        if (idx === -1) return;
+        const snapshot = JSON.parse(JSON.stringify(pool));
+        const chainPositions = st.fallbackChains
+          .map((c) => ({ chainId: c.id, pos: c.order.indexOf(pool.id) }))
+          .filter((x) => x.pos >= 0);
+
+        st.pools.splice(idx, 1);
+        st.fallbackChains.forEach((c) => {
+          c.order = c.order.filter((id) => id !== pool.id);
         });
+        api.saveState();
+        api.notifyDataChanged();
+
+        if (window.UXModule && typeof window.UXModule.showUndoToast === 'function') {
+          window.UXModule.showUndoToast(`Deleted ${snapshot.label}`, () => {
+            if (!api.findPool(snapshot.id)) {
+              st.pools.splice(Math.min(idx, st.pools.length), 0, snapshot);
+              chainPositions.forEach(({ chainId, pos }) => {
+                const c = st.fallbackChains.find((ch) => ch.id === chainId);
+                if (c && !c.order.includes(snapshot.id)) {
+                  c.order.splice(Math.min(pos, c.order.length), 0, snapshot.id);
+                }
+              });
+              api.saveState();
+              api.notifyDataChanged();
+              api.showToast(`Restored ${snapshot.label}`, 'success');
+            }
+          });
+        } else {
+          api.showToast(`Deleted ${snapshot.label}`);
+        }
       });
 
       actions.appendChild(resetBtn);
