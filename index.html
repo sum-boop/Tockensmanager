@@ -168,6 +168,21 @@
       .is-hidden {
         display: none !important;
       }
+
+      /* Bottom nav safe-area padding */
+      .nav-pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+
+      /* Smooth bottom nav & view spacing */
+      .main-pb-nav {
+        padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+      }
+
+      /* Active tab indicator */
+      .nav-tab[aria-selected='true'] {
+        color: #22c55e;
+      }
     </style>
   </head>
   <body class="bg-canvas text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30">
@@ -229,103 +244,405 @@
     </header>
 
     <!-- Main Workspace -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-20 pb-safe">
-      <!-- Non-blocking notices (offline / storage fallback / install bar) -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 main-pb-nav">
+      <!-- Non-blocking notices (offline / storage fallback) -->
       <div
         id="offline-banner"
         class="is-hidden mb-4 px-4 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-sm flex items-center justify-between gap-3"
         role="status"
       >
-        <span>Offline mode — local timers and prompt queues continue working normally.</span>
+        <span>Offline mode — local timers, pools, and prompt queues continue working normally.</span>
       </div>
 
       <div
         id="storage-warning"
-        class="is-hidden mb-4 px-4 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-sm"
+        class="is-hidden mb-4 px-4 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-sm flex flex-wrap items-center justify-between gap-3"
         role="status"
       >
-        Browser storage is unavailable. Changes will stay in memory for this session only.
-      </div>
-
-      <!-- Summary + Interactive Segmented Filter Bar -->
-      <section
-        class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-        aria-label="Dashboard summary and filters"
-      >
-        <p id="summary-line" class="text-sm text-slate-400 tabular-nums">
-          4 tools · 4 ready · 0 cooling · 0 queued
-        </p>
-
-        <div
-          id="filter-bar"
-          class="inline-flex items-center p-1 rounded-xl bg-surface border border-borderSubtle self-start sm:self-auto overflow-x-auto max-w-full"
-          role="tablist"
-          aria-label="Filter slots"
-        >
-          <button
-            type="button"
-            data-filter="all"
-            role="tab"
-            aria-selected="true"
-            class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 bg-canvas text-slate-100"
-          >
-            All
-          </button>
-          <button
-            type="button"
-            data-filter="ready"
-            role="tab"
-            aria-selected="false"
-            class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
-          >
-            Ready
-          </button>
-          <button
-            type="button"
-            data-filter="cooldown"
-            role="tab"
-            aria-selected="false"
-            class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
-          >
-            Cooldown
-          </button>
-          <button
-            type="button"
-            data-filter="queued"
-            role="tab"
-            aria-selected="false"
-            class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
-          >
-            Queued
-          </button>
-        </div>
-      </section>
-
-      <!-- Responsive AI Slot Cards Grid (1 col phone, 2 col tablet, 3 col desktop) -->
-      <section
-        id="slots-grid"
-        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-        aria-label="AI tool slots"
-      ></section>
-
-      <!-- Empty State -->
-      <div
-        id="empty-state"
-        class="is-hidden mt-8 py-14 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center"
-      >
-        <p id="empty-state-title" class="text-base font-semibold text-slate-200">No slots match</p>
-        <p id="empty-state-subtitle" class="mt-1.5 text-sm text-slate-400">
-          Add an AI tool slot or switch filters to see everything.
-        </p>
+        <span>Browser storage is full or unavailable. Export a backup so you don't lose changes.</span>
         <button
-          id="empty-state-action"
+          id="btn-storage-export"
           type="button"
-          class="mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors"
+          class="min-h-[36px] px-3 rounded-lg border border-amber-400/40 bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
         >
-          Show All Slots
+          Export JSON
         </button>
       </div>
+
+      <!-- TAB 1: Dashboard (existing MVP + Burn-Rate Forecast widget) -->
+      <div id="view-dashboard" class="tab-view" role="tabpanel" aria-label="Dashboard">
+        <!-- Summary + Interactive Segmented Filter Bar -->
+        <section
+          class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          aria-label="Dashboard summary and filters"
+        >
+          <p id="summary-line" class="text-sm text-slate-400 tabular-nums">
+            4 tools · 4 ready · 0 cooling · 0 queued
+          </p>
+
+          <div
+            id="filter-bar"
+            class="inline-flex items-center p-1 rounded-xl bg-surface border border-borderSubtle self-start sm:self-auto overflow-x-auto max-w-full"
+            role="tablist"
+            aria-label="Filter slots"
+          >
+            <button
+              type="button"
+              data-filter="all"
+              role="tab"
+              aria-selected="true"
+              class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 bg-canvas text-slate-100"
+            >
+              All
+            </button>
+            <button
+              type="button"
+              data-filter="ready"
+              role="tab"
+              aria-selected="false"
+              class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
+            >
+              Ready
+            </button>
+            <button
+              type="button"
+              data-filter="cooldown"
+              role="tab"
+              aria-selected="false"
+              class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
+            >
+              Cooldown
+            </button>
+            <button
+              type="button"
+              data-filter="queued"
+              role="tab"
+              aria-selected="false"
+              class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
+            >
+              Queued
+            </button>
+          </div>
+        </section>
+
+        <!-- Responsive AI Slot Cards Grid (1 col phone, 2 col tablet, 3 col desktop) -->
+        <section
+          id="slots-grid"
+          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+          aria-label="AI tool slots"
+        ></section>
+
+        <!-- Empty State -->
+        <div
+          id="empty-state"
+          class="is-hidden mt-8 py-14 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center"
+        >
+          <p id="empty-state-title" class="text-base font-semibold text-slate-200">No slots match</p>
+          <p id="empty-state-subtitle" class="mt-1.5 text-sm text-slate-400">
+            Add an AI tool slot or switch filters to see everything.
+          </p>
+          <button
+            id="empty-state-action"
+            type="button"
+            class="mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors"
+          >
+            Show All Slots
+          </button>
+        </div>
+
+        <!-- Burn-Rate Forecast Dashboard Widget (rendered by pools.js) -->
+        <section
+          id="burn-rate-widget"
+          class="mt-8"
+          aria-label="Quota burn-rate forecast"
+        ></section>
+      </div>
+
+      <!-- TAB 2: Pools / Quota Ledger (rendered by pools.js) -->
+      <div id="view-pools" class="tab-view is-hidden" role="tabpanel" aria-label="Pools"></div>
+
+      <!-- TAB 3: Usage Log + Token Estimator (rendered by log.js) -->
+      <div id="view-log" class="tab-view is-hidden" role="tabpanel" aria-label="Usage Log"></div>
+
+      <!-- TAB 4: Best-Free-App Router (rendered by router.js) -->
+      <div id="view-router" class="tab-view is-hidden" role="tabpanel" aria-label="Router"></div>
+
+      <!-- TAB 5: Fallback Chains (rendered by router.js) -->
+      <div id="view-chains" class="tab-view is-hidden" role="tabpanel" aria-label="Fallback Chains"></div>
+
+      <!-- TAB 6: Settings (full mobile-friendly tab view) -->
+      <div id="view-settings" class="tab-view is-hidden" role="tabpanel" aria-label="Settings">
+        <div class="mb-5">
+          <h2 class="text-xl font-semibold text-slate-100">Settings</h2>
+          <p class="text-sm text-slate-400 mt-1">
+            Notifications, reminders, app install, and local data backup.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Browser notifications -->
+          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-100">Reset Notifications</h3>
+                <p id="notif-status-text" class="text-xs text-slate-400 mt-0.5"></p>
+              </div>
+              <button
+                id="toggle-notifications"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                aria-label="Toggle reset notifications"
+                class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-accent shrink-0"
+              >
+                <span
+                  id="toggle-notifications-knob"
+                  class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-6"
+                ></span>
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button
+                id="btn-request-notif"
+                type="button"
+                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+              >
+                Enable Browser Alerts
+              </button>
+              <button
+                id="btn-test-notif"
+                type="button"
+                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+              >
+                Send Test Alert
+              </button>
+            </div>
+          </section>
+
+          <!-- Telegram reminder (optional, client-side only) -->
+          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-100">Telegram Reminder (Optional)</h3>
+              <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                Stored locally in this browser only. Sends a message when a timer hits 00:00:00.
+              </p>
+            </div>
+            <div>
+              <label for="input-telegram-token" class="block text-xs font-medium text-slate-300 mb-1">
+                Bot Token
+              </label>
+              <div class="flex gap-2">
+                <input
+                  id="input-telegram-token"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="123456789:ABCdef..."
+                  class="flex-1 min-w-0 min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
+                />
+                <button
+                  id="btn-toggle-telegram-token"
+                  type="button"
+                  aria-label="Show or hide bot token"
+                  class="min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300 transition-colors whitespace-nowrap shrink-0"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+            <div>
+              <label for="input-telegram-chat-id" class="block text-xs font-medium text-slate-300 mb-1">
+                Chat ID
+              </label>
+              <input
+                id="input-telegram-chat-id"
+                type="text"
+                inputmode="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="e.g. 987654321 or -100..."
+                class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
+              />
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button
+                id="btn-test-telegram"
+                type="button"
+                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
+              >
+                Send Test Message
+              </button>
+              <span id="telegram-status-text" class="text-xs text-slate-400 truncate"></span>
+            </div>
+          </section>
+
+          <!-- PWA Install section -->
+          <section id="install-section" class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-2.5">
+            <h3 class="text-sm font-semibold text-slate-100">Install App</h3>
+            <p id="install-hint" class="text-xs text-slate-400 leading-relaxed">
+              Add AI Master Dashboard to your home screen for quick, offline access.
+            </p>
+            <button
+              id="btn-install-pwa"
+              type="button"
+              class="is-hidden min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors inline-flex items-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+              </svg>
+              <span>Install App</span>
+            </button>
+            <p id="ios-install-guide" class="is-hidden text-xs text-slate-300 leading-relaxed">
+              On iPhone or iPad: tap the <strong>Share</strong> icon in Safari, then choose
+              <strong>Add to Home Screen</strong>.
+            </p>
+          </section>
+
+          <!-- Data backup (v2 JSON + Usage Log CSV) -->
+          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-100">Local Backup &amp; Export</h3>
+              <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                Saved locally under <code class="font-mono text-slate-300">ai_dashboard_v2</code>.
+                Any previous <code class="font-mono text-slate-300">ai_dashboard_v1</code> data is kept intact as a backup.
+              </p>
+            </div>
+            <p id="backup-stats" class="text-xs text-slate-400 tabular-nums"></p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                id="btn-export-data"
+                type="button"
+                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+              >
+                Export JSON (v2)
+              </button>
+              <button
+                id="btn-export-csv"
+                type="button"
+                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+              >
+                Export Logs CSV
+              </button>
+              <label
+                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors inline-flex items-center cursor-pointer"
+              >
+                <span>Import JSON</span>
+                <input id="input-import-data" type="file" accept="application/json" class="hidden" />
+              </label>
+              <button
+                id="btn-reset-defaults"
+                type="button"
+                class="min-h-[44px] px-3.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-xs font-medium text-red-300 transition-colors"
+              >
+                Restore Defaults
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
     </main>
+
+    <!-- Fixed Mobile-First Bottom Tab Bar -->
+    <nav
+      id="bottom-nav"
+      aria-label="Primary navigation"
+      class="fixed bottom-0 left-0 right-0 z-40 border-t border-borderSubtle bg-canvas/95 backdrop-blur-md nav-pb-safe"
+    >
+      <div class="max-w-6xl mx-auto grid grid-cols-6 h-[60px]">
+        <button
+          type="button"
+          data-tab="dashboard"
+          role="tab"
+          aria-selected="true"
+          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-accent"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Dashboard</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="pools"
+          role="tab"
+          aria-selected="false"
+          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7c0-1.66 3.58-3 8-3s8 1.34 8 3-3.58 3-8 3-8-1.34-8-3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 1.66 3.58 3 8 3s8-1.34 8-3V7" />
+          </svg>
+          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Pools</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="log"
+          role="tab"
+          aria-selected="false"
+          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <path stroke-linecap="round" d="M9 12h6M9 16h4" />
+          </svg>
+          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Log</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="router"
+          role="tab"
+          aria-selected="false"
+          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="6" cy="18" r="2.5" />
+            <circle cx="18" cy="6" r="2.5" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 18H11a2 2 0 002-2V8a2 2 0 012-2h.5" />
+          </svg>
+          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Router</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="chains"
+          role="tab"
+          aria-selected="false"
+          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 007.54.54l2.5-2.5a5 5 0 00-7.07-7.07l-1.43 1.42" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 11a5 5 0 00-7.54-.54l-2.5 2.5a5 5 0 007.07 7.07l1.42-1.42" />
+          </svg>
+          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Chains</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="settings"
+          role="tab"
+          aria-selected="false"
+          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+            />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Settings</span>
+        </button>
+      </div>
+    </nav>
 
     <!-- ================================================================ -->
     <!-- MODAL 1: Slot Detail / Queue / Actions                           -->
@@ -757,28 +1074,28 @@
     </div>
 
     <!-- ================================================================ -->
-    <!-- MODAL 4: Settings                                                -->
+    <!-- MODAL 4: Add / Edit Pool                                         -->
     <!-- ================================================================ -->
     <div
-      id="modal-settings"
+      id="modal-pool-form"
       class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="settings-title"
+      aria-labelledby="pool-form-title"
     >
-      <div
-        class="modal-panel w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+      <form
+        id="form-pool"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
       >
         <div class="sm:hidden pt-2.5 flex justify-center shrink-0">
           <div class="w-10 h-1 rounded-full bg-slate-600"></div>
         </div>
-
-        <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3">
-          <h2 id="settings-title" class="text-lg font-semibold text-slate-100">Settings</h2>
+        <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
+          <h2 id="pool-form-title" class="text-lg font-semibold text-slate-100">Add Pool</h2>
           <button
             type="button"
-            data-close-modal="modal-settings"
-            aria-label="Close settings"
+            data-close-modal="modal-pool-form"
+            aria-label="Close pool form"
             class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas transition-colors inline-flex items-center justify-center shrink-0"
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -787,171 +1104,81 @@
           </button>
         </div>
 
-        <div class="p-5 overflow-y-auto space-y-5">
-          <!-- Browser notifications -->
-          <div class="space-y-3 pb-4 border-b border-borderSubtle">
-            <div class="flex items-center justify-between gap-3">
-              <div>
-                <p class="text-sm font-semibold text-slate-100">Reset Notifications</p>
-                <p id="notif-status-text" class="text-xs text-slate-400 mt-0.5"></p>
-              </div>
-              <button
-                id="toggle-notifications"
-                type="button"
-                role="switch"
-                aria-checked="true"
-                aria-label="Toggle reset notifications"
-                class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-accent shrink-0"
-              >
-                <span
-                  id="toggle-notifications-knob"
-                  class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-6"
-                ></span>
-              </button>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button
-                id="btn-request-notif"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-              >
-                Enable Browser Alerts
-              </button>
-              <button
-                id="btn-test-notif"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-              >
-                Send Test Alert
-              </button>
-            </div>
-          </div>
+        <div id="pool-form-fields" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
 
-          <!-- Telegram reminder (optional, client-side only) -->
-          <div class="space-y-3 pb-4 border-b border-borderSubtle">
-            <div>
-              <p class="text-sm font-semibold text-slate-100">Telegram Reminder (Optional)</p>
-              <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                Stored locally in this browser only. Sends a message when a timer hits 00:00:00.
-              </p>
-            </div>
-            <div>
-              <label for="input-telegram-token" class="block text-xs font-medium text-slate-300 mb-1">
-                Bot Token
-              </label>
-              <div class="flex gap-2">
-                <input
-                  id="input-telegram-token"
-                  type="password"
-                  autocomplete="off"
-                  spellcheck="false"
-                  placeholder="123456789:ABCdef..."
-                  class="flex-1 min-w-0 min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
-                />
-                <button
-                  id="btn-toggle-telegram-token"
-                  type="button"
-                  aria-label="Show or hide bot token"
-                  class="min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300 transition-colors whitespace-nowrap shrink-0"
-                >
-                  Show
-                </button>
-              </div>
-            </div>
-            <div>
-              <label for="input-telegram-chat-id" class="block text-xs font-medium text-slate-300 mb-1">
-                Chat ID
-              </label>
-              <input
-                id="input-telegram-chat-id"
-                type="text"
-                inputmode="text"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="e.g. 987654321 or -100..."
-                class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
-              />
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <button
-                id="btn-test-telegram"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
-              >
-                Send Test Message
-              </button>
-              <span id="telegram-status-text" class="text-xs text-slate-400 truncate"></span>
-            </div>
-          </div>
-
-          <!-- PWA Install section -->
-          <div id="install-section" class="space-y-2.5 pb-4 border-b border-borderSubtle">
-            <p class="text-sm font-semibold text-slate-100">Install App</p>
-            <p id="install-hint" class="text-xs text-slate-400 leading-relaxed">
-              Add AI Master Dashboard to your home screen for quick, offline access.
-            </p>
-            <button
-              id="btn-install-pwa"
-              type="button"
-              class="is-hidden min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors inline-flex items-center gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-              </svg>
-              <span>Install App</span>
-            </button>
-            <p id="ios-install-guide" class="is-hidden text-xs text-slate-300 leading-relaxed">
-              On iPhone or iPad: tap the <strong>Share</strong> icon in Safari, then choose
-              <strong>Add to Home Screen</strong>.
-            </p>
-          </div>
-
-          <!-- Data backup -->
-          <div class="space-y-2.5">
-            <p class="text-sm font-semibold text-slate-100">Local Backup</p>
-            <p class="text-xs text-slate-400">
-              All slots and queues are stored locally in this browser under
-              <code class="font-mono text-slate-300">ai_dashboard_v1</code>.
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                id="btn-export-data"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-              >
-                Export JSON
-              </button>
-              <label
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors inline-flex items-center cursor-pointer"
-              >
-                <span>Import JSON</span>
-                <input id="input-import-data" type="file" accept="application/json" class="hidden" />
-              </label>
-              <button
-                id="btn-reset-defaults"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-xs font-medium text-red-300 transition-colors"
-              >
-                Restore Defaults
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="px-5 py-3 pb-safe sm:py-3.5 border-t border-borderSubtle bg-canvas/40 flex justify-end">
+        <div class="px-5 py-3 pb-safe sm:py-3.5 border-t border-borderSubtle bg-canvas/40 flex items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
-            data-close-modal="modal-settings"
-            class="min-h-[44px] px-5 rounded-lg bg-canvas border border-borderSubtle hover:bg-surfaceHover text-slate-100 text-sm font-medium transition-colors"
+            data-close-modal="modal-pool-form"
+            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-200 text-sm font-medium transition-colors"
           >
-            Done
+            Cancel
+          </button>
+          <button
+            id="btn-pool-submit"
+            type="submit"
+            class="min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors"
+          >
+            Save Pool
           </button>
         </div>
-      </div>
+      </form>
     </div>
 
     <!-- ================================================================ -->
-    <!-- MODAL 5: In-App Confirmation Dialog                              -->
+    <!-- MODAL 5: Add / Edit Fallback Chain                               -->
+    <!-- ================================================================ -->
+    <div
+      id="modal-chain-form"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="chain-form-title"
+    >
+      <form
+        id="form-chain"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+      >
+        <div class="sm:hidden pt-2.5 flex justify-center shrink-0">
+          <div class="w-10 h-1 rounded-full bg-slate-600"></div>
+        </div>
+        <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
+          <h2 id="chain-form-title" class="text-lg font-semibold text-slate-100">Add Chain</h2>
+          <button
+            type="button"
+            data-close-modal="modal-chain-form"
+            aria-label="Close chain form"
+            class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas transition-colors inline-flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="chain-form-fields" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+
+        <div class="px-5 py-3 pb-safe sm:py-3.5 border-t border-borderSubtle bg-canvas/40 flex items-center justify-end gap-2.5 shrink-0">
+          <button
+            type="button"
+            data-close-modal="modal-chain-form"
+            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-200 text-sm font-medium transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            id="btn-chain-submit"
+            type="submit"
+            class="min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors"
+          >
+            Save Chain
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODAL 6: In-App Confirmation Dialog                              -->
     <!-- ================================================================ -->
     <div
       id="modal-confirm"
@@ -983,13 +1210,17 @@
       </div>
     </div>
 
-    <!-- Toast Container -->
+    <!-- Toast Container (positioned above fixed bottom tab bar) -->
     <div
       id="toast-container"
-      class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] pointer-events-none flex flex-col items-center gap-2 w-[90vw] max-w-sm"
+      class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] pointer-events-none flex flex-col items-center gap-2 w-[90vw] max-w-sm"
       aria-live="polite"
     ></div>
 
+    <!-- Modular vanilla JS (classic defer scripts so file:// works without CORS errors) -->
     <script src="./app.js" defer></script>
+    <script src="./pools.js" defer></script>
+    <script src="./log.js" defer></script>
+    <script src="./router.js" defer></script>
   </body>
 </html>

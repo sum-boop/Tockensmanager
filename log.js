@@ -1,0 +1,538 @@
+/**
+ * AI Master Dashboard — Usage Log & Token Estimator Module (log.js)
+ * Provides live approximate token estimation, usage logging tied to pools,
+ * filtering, pagination (100 rows at a time), safe deletion, and CSV export.
+ */
+
+(() => {
+  'use strict';
+
+  const API = () => window.AIDashboard;
+  const PAGE_SIZE = 100;
+
+  let draftPrompt = '';
+  let draftPoolId = '';
+  let draftTaskType = 'coding';
+  let draftNote = '';
+  let filterPoolId = 'all';
+  let filterTaskType = 'all';
+  let filterRange = 'all'; // 'all' | '24h' | '7d' | '30d'
+  let visibleCount = PAGE_SIZE;
+
+  /* ------------------------------------------------------------------------ */
+  /* Token Estimator & Shared Logging Helper                                  */
+  /* ------------------------------------------------------------------------ */
+
+  /**
+   * Approximate token count heuristic for English text (~1 token per 4 chars).
+   * Returns { estimate, min, max, chars }.
+   */
+  function estimateTokens(text) {
+    const chars = String(text || '').length;
+    if (chars === 0) return { estimate: 0, min: 0, max: 0, chars: 0 };
+    return {
+      estimate: Math.ceil(chars / 4),
+      min: Math.ceil(chars / 4),
+      max: Math.ceil(chars / 3),
+      chars,
+    };
+  }
+
+  /**
+   * Appends a usage log entry and increments the pool's quotaUsed.
+   * Reused by both Log tab and Router "Use This Pool" action.
+   */
+  function recordUsage({ poolId, taskType, tokensEstimated, note = '' }) {
+    const api = API();
+    const state = api.getState();
+    const pool = api.findPool(poolId);
+    const tokens = Math.max(0, Math.round(Number(tokensEstimated) || 0));
+
+    const entry = {
+      id: api.generateId('log'),
+      ts: Date.now(),
+      poolId: poolId || '',
+      taskType: api.TASK_TYPES.includes(taskType) ? taskType : 'fast_chat',
+      tokensEstimated: tokens,
+      note: String(note || '').trim().slice(0, 300),
+    };
+
+    state.usageLog.unshift(entry);
+    if (pool) {
+      pool.quotaUsed = Math.max(0, (pool.quotaUsed || 0) + tokens);
+      if (!pool.resetAt) {
+        pool.resetAt = api.calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, entry.ts);
+      }
+    }
+
+    api.saveState();
+    return entry;
+  }
+
+  function getFilteredLogs() {
+    const api = API();
+    const state = api.getState();
+    const nowMs = Date.now();
+    let cutoff = 0;
+    if (filterRange === '24h') cutoff = nowMs - 24 * 3600 * 1000;
+    else if (filterRange === '7d') cutoff = nowMs - 7 * 24 * 3600 * 1000;
+    else if (filterRange === '30d') cutoff = nowMs - 30 * 24 * 3600 * 1000;
+
+    return state.usageLog.filter((entry) => {
+      if (filterPoolId !== 'all' && entry.poolId !== filterPoolId) return false;
+      if (filterTaskType !== 'all' && entry.taskType !== filterTaskType) return false;
+      if (cutoff > 0 && entry.ts < cutoff) return false;
+      return true;
+    });
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* CSV Export                                                               */
+  /* ------------------------------------------------------------------------ */
+
+  function escapeCsvCell(val) {
+    let str = String(val === null || val === undefined ? '' : val);
+    // Guard against spreadsheet formula injection
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
+    if (/[",\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  function exportCsv() {
+    const api = API();
+    const state = api.getState();
+    const rows = [['timestamp', 'pool', 'task', 'tokens', 'note']];
+
+    state.usageLog.forEach((entry) => {
+      const pool = api.findPool(entry.poolId);
+      const poolName = pool ? pool.label : entry.poolId || 'Deleted pool';
+      rows.push([
+        new Date(entry.ts).toISOString(),
+        poolName,
+        api.TASK_TYPE_LABELS[entry.taskType] || entry.taskType,
+        entry.tokensEstimated,
+        entry.note || '',
+      ]);
+    });
+
+    const csv = rows.map((r) => r.map(escapeCsvCell).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ai-usage-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    api.showToast(`Exported ${state.usageLog.length} log entries to CSV`, 'success');
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Rendering                                                                */
+  /* ------------------------------------------------------------------------ */
+
+  function render() {
+    const api = API();
+    const view = api.$('view-log');
+    if (!view) return;
+
+    const state = api.getState();
+    view.innerHTML = '';
+
+    // Page heading + CSV export button
+    const head = api.createEl('div', 'mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3');
+    const titleWrap = api.createEl('div');
+    titleWrap.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', 'Usage Log & Estimator'));
+    titleWrap.appendChild(
+      api.createEl('p', 'text-sm text-slate-400 mt-0.5', 'Estimate prompt tokens and log usage against your quota pools.')
+    );
+    head.appendChild(titleWrap);
+
+    const csvBtn = api.createEl(
+      'button',
+      'min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-200 text-sm font-medium transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto',
+      'Export CSV'
+    );
+    csvBtn.type = 'button';
+    csvBtn.addEventListener('click', exportCsv);
+    head.appendChild(csvBtn);
+    view.appendChild(head);
+
+    // Estimator + Log Usage Form card
+    const formCard = api.createEl('form', 'rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 space-y-4 mb-6');
+
+    const promptWrap = api.createEl('div');
+    const pLabelRow = api.createEl('div', 'flex flex-wrap items-baseline justify-between gap-2 mb-1.5');
+    const pLabel = api.createEl('label', 'text-sm font-medium text-slate-200', 'Paste prompt to estimate tokens');
+    pLabel.setAttribute('for', 'log-prompt-input');
+    const estBadge = api.createEl('span', 'text-xs font-mono tabular-nums text-emerald-400');
+    estBadge.id = 'log-estimate-readout';
+    pLabelRow.appendChild(pLabel);
+    pLabelRow.appendChild(estBadge);
+
+    const promptInput = api.createEl(
+      'textarea',
+      'w-full rounded-xl bg-canvas border border-borderSubtle px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 resize-y min-h-[88px]'
+    );
+    promptInput.id = 'log-prompt-input';
+    promptInput.rows = 3;
+    promptInput.placeholder = 'Paste your prompt here for an instant approximate token estimate (~1 token per 3–4 chars)...';
+    promptInput.value = draftPrompt;
+    promptWrap.appendChild(pLabelRow);
+    promptWrap.appendChild(promptInput);
+    promptWrap.appendChild(
+      api.createEl('p', 'mt-1 text-xs text-slate-500', 'Approximate English heuristic (chars / 4). Adjust manually if needed.')
+    );
+    formCard.appendChild(promptWrap);
+
+    // Pool, Task Type, Tokens
+    const controls = api.createEl('div', 'grid grid-cols-1 sm:grid-cols-3 gap-3');
+
+    const poolWrap = api.createEl('div');
+    const poolLbl = api.createEl('label', 'block text-xs font-medium text-slate-300 mb-1', 'Pool');
+    poolLbl.setAttribute('for', 'log-pool-select');
+    const poolSel = api.createEl(
+      'select',
+      'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100'
+    );
+    poolSel.id = 'log-pool-select';
+    if (state.pools.length === 0) {
+      const opt = api.createEl('option', '', 'Add a pool first');
+      opt.value = '';
+      poolSel.appendChild(opt);
+    } else {
+      if (!draftPoolId || !api.findPool(draftPoolId)) {
+        draftPoolId = state.pools[0].id;
+      }
+      state.pools.forEach((p) => {
+        const slot = api.findSlot(p.slotId);
+        const opt = api.createEl('option', '', `${slot ? `${slot.emoji} ` : ''}${p.label}`);
+        opt.value = p.id;
+        if (p.id === draftPoolId) opt.selected = true;
+        poolSel.appendChild(opt);
+      });
+    }
+    poolWrap.appendChild(poolLbl);
+    poolWrap.appendChild(poolSel);
+
+    const taskWrap = api.createEl('div');
+    const taskLbl = api.createEl('label', 'block text-xs font-medium text-slate-300 mb-1', 'Task Type');
+    taskLbl.setAttribute('for', 'log-task-select');
+    const taskSel = api.createEl(
+      'select',
+      'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100'
+    );
+    taskSel.id = 'log-task-select';
+    api.TASK_TYPES.forEach((tt) => {
+      const opt = api.createEl('option', '', api.TASK_TYPE_LABELS[tt] || tt);
+      opt.value = tt;
+      if (tt === draftTaskType) opt.selected = true;
+      taskSel.appendChild(opt);
+    });
+    taskWrap.appendChild(taskLbl);
+    taskWrap.appendChild(taskSel);
+
+    const tokWrap = api.createEl('div');
+    const tokLbl = api.createEl('label', 'block text-xs font-medium text-slate-300 mb-1', 'Estimated Tokens / Units');
+    tokLbl.setAttribute('for', 'log-tokens-input');
+    const tokInput = api.createEl(
+      'input',
+      'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 tabular-nums font-mono'
+    );
+    tokInput.id = 'log-tokens-input';
+    tokInput.type = 'number';
+    tokInput.min = '0';
+    tokInput.step = '1';
+    tokInput.value = String(estimateTokens(draftPrompt).estimate || 0);
+    tokWrap.appendChild(tokLbl);
+    tokWrap.appendChild(tokInput);
+
+    controls.appendChild(poolWrap);
+    controls.appendChild(taskWrap);
+    controls.appendChild(tokWrap);
+    formCard.appendChild(controls);
+
+    // Note + submit row
+    const bottomRow = api.createEl('div', 'flex flex-col sm:flex-row gap-3');
+    const noteInput = api.createEl(
+      'input',
+      'flex-1 min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 placeholder:text-slate-500'
+    );
+    noteInput.id = 'log-note-input';
+    noteInput.type = 'text';
+    noteInput.maxLength = 300;
+    noteInput.placeholder = 'Short note (e.g. refactor function X)';
+    noteInput.value = draftNote;
+
+    const submitBtn = api.createEl(
+      'button',
+      'min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors whitespace-nowrap shrink-0',
+      'Log Usage'
+    );
+    submitBtn.type = 'submit';
+    if (state.pools.length === 0) {
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-40', 'cursor-not-allowed');
+    }
+
+    bottomRow.appendChild(noteInput);
+    bottomRow.appendChild(submitBtn);
+    formCard.appendChild(bottomRow);
+
+    if (state.pools.length === 0) {
+      const linkRow = api.createEl('div', 'text-xs text-amber-300 flex items-center gap-2');
+      linkRow.appendChild(api.createEl('span', '', 'Add a quota pool before logging usage.'));
+      const goBtn = api.createEl('button', 'underline font-semibold hover:text-amber-200', 'Go to Pools');
+      goBtn.type = 'button';
+      goBtn.addEventListener('click', () => api.switchTab('pools'));
+      linkRow.appendChild(goBtn);
+      formCard.appendChild(linkRow);
+    }
+
+    // Estimator live update helper
+    function updateEstimator() {
+      const est = estimateTokens(promptInput.value);
+      estBadge.textContent =
+        est.chars > 0 ? `~${est.estimate} tokens (${est.min}–${est.max} · ${est.chars} chars)` : '0 tokens';
+    }
+    updateEstimator();
+
+    promptInput.addEventListener('input', () => {
+      draftPrompt = promptInput.value;
+      const est = estimateTokens(draftPrompt);
+      tokInput.value = String(est.estimate);
+      updateEstimator();
+    });
+    poolSel.addEventListener('change', () => {
+      draftPoolId = poolSel.value;
+    });
+    taskSel.addEventListener('change', () => {
+      draftTaskType = taskSel.value;
+    });
+    noteInput.addEventListener('input', () => {
+      draftNote = noteInput.value;
+    });
+
+    formCard.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (state.pools.length === 0) return;
+      const tokens = Math.max(0, Math.round(Number(tokInput.value) || 0));
+      if (tokens <= 0) {
+        api.showToast('Enter at least 1 token/unit to log', 'warning');
+        tokInput.focus();
+        return;
+      }
+      const pool = api.findPool(poolSel.value);
+      recordUsage({
+        poolId: poolSel.value,
+        taskType: taskSel.value,
+        tokensEstimated: tokens,
+        note: noteInput.value,
+      });
+      draftPrompt = '';
+      draftNote = '';
+      visibleCount = PAGE_SIZE;
+      api.notifyDataChanged();
+      api.showToast(
+        `Logged ${api.formatCompactNumber(tokens)} to ${pool ? pool.label : 'pool'}`,
+        'success'
+      );
+    });
+
+    view.appendChild(formCard);
+
+    // Filter bar for log history
+    const filterRow = api.createEl('div', 'mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5');
+    const filteredLogs = getFilteredLogs();
+    filterRow.appendChild(
+      api.createEl(
+        'h3',
+        'text-sm font-semibold text-slate-200 tabular-nums',
+        `History (${filteredLogs.length} ${filteredLogs.length === 1 ? 'entry' : 'entries'})`
+      )
+    );
+
+    const filters = api.createEl('div', 'flex flex-wrap items-center gap-2');
+
+    const fPool = api.createEl(
+      'select',
+      'min-h-[40px] rounded-lg bg-surface border border-borderSubtle px-2.5 text-xs text-slate-200'
+    );
+    fPool.setAttribute('aria-label', 'Filter logs by pool');
+    const allPoolOpt = api.createEl('option', '', 'All pools');
+    allPoolOpt.value = 'all';
+    fPool.appendChild(allPoolOpt);
+    state.pools.forEach((p) => {
+      const opt = api.createEl('option', '', p.label);
+      opt.value = p.id;
+      if (p.id === filterPoolId) opt.selected = true;
+      fPool.appendChild(opt);
+    });
+    fPool.addEventListener('change', () => {
+      filterPoolId = fPool.value;
+      visibleCount = PAGE_SIZE;
+      render();
+    });
+
+    const fTask = api.createEl(
+      'select',
+      'min-h-[40px] rounded-lg bg-surface border border-borderSubtle px-2.5 text-xs text-slate-200'
+    );
+    fTask.setAttribute('aria-label', 'Filter logs by task type');
+    const allTaskOpt = api.createEl('option', '', 'All tasks');
+    allTaskOpt.value = 'all';
+    fTask.appendChild(allTaskOpt);
+    api.TASK_TYPES.forEach((tt) => {
+      const opt = api.createEl('option', '', api.TASK_TYPE_LABELS[tt] || tt);
+      opt.value = tt;
+      if (tt === filterTaskType) opt.selected = true;
+      fTask.appendChild(opt);
+    });
+    fTask.addEventListener('change', () => {
+      filterTaskType = fTask.value;
+      visibleCount = PAGE_SIZE;
+      render();
+    });
+
+    const fRange = api.createEl(
+      'select',
+      'min-h-[40px] rounded-lg bg-surface border border-borderSubtle px-2.5 text-xs text-slate-200'
+    );
+    fRange.setAttribute('aria-label', 'Filter logs by date range');
+    [
+      ['all', 'All time'],
+      ['24h', 'Last 24h'],
+      ['7d', 'Last 7d'],
+      ['30d', 'Last 30d'],
+    ].forEach(([val, txt]) => {
+      const opt = api.createEl('option', '', txt);
+      opt.value = val;
+      if (val === filterRange) opt.selected = true;
+      fRange.appendChild(opt);
+    });
+    fRange.addEventListener('change', () => {
+      filterRange = fRange.value;
+      visibleCount = PAGE_SIZE;
+      render();
+    });
+
+    filters.appendChild(fPool);
+    filters.appendChild(fTask);
+    filters.appendChild(fRange);
+    filterRow.appendChild(filters);
+    view.appendChild(filterRow);
+
+    // Log list (capped to visibleCount, default 100, with Load More)
+    if (filteredLogs.length === 0) {
+      const empty = api.createEl(
+        'div',
+        'py-10 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center text-sm text-slate-400',
+        state.usageLog.length === 0
+          ? 'No usage logged yet — estimate a prompt above and tap Log Usage.'
+          : 'No log entries match your active filters.'
+      );
+      view.appendChild(empty);
+      return;
+    }
+
+    const listCard = api.createEl('div', 'rounded-2xl bg-surface border border-borderSubtle divide-y divide-borderSubtle overflow-hidden');
+    const slice = filteredLogs.slice(0, visibleCount);
+
+    slice.forEach((entry) => {
+      const pool = api.findPool(entry.poolId);
+      const row = api.createEl('div', 'px-4 py-3 flex items-start justify-between gap-3');
+
+      const info = api.createEl('div', 'min-w-0 flex-1');
+      const top = api.createEl('div', 'flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm');
+      top.appendChild(
+        api.createEl('span', 'font-medium text-slate-100 truncate', pool ? pool.label : 'Deleted pool')
+      );
+      const sep1 = api.createEl('span', 'text-slate-600', '·');
+      sep1.setAttribute('aria-hidden', 'true');
+      top.appendChild(sep1);
+      top.appendChild(
+        api.createEl('span', 'text-xs text-slate-300', api.TASK_TYPE_LABELS[entry.taskType] || entry.taskType)
+      );
+      const sep2 = api.createEl('span', 'text-slate-600', '·');
+      sep2.setAttribute('aria-hidden', 'true');
+      top.appendChild(sep2);
+      top.appendChild(
+        api.createEl(
+          'span',
+          'font-mono tabular-nums text-xs font-semibold text-emerald-400',
+          `${entry.tokensEstimated.toLocaleString()} ${pool && pool.quotaUnit === 'requests' ? 'req' : 'tok'}`
+        )
+      );
+      info.appendChild(top);
+
+      const timeStr = new Date(entry.ts).toLocaleString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      const subParts = [timeStr];
+      if (entry.note) subParts.push(entry.note);
+      info.appendChild(api.createEl('p', 'text-xs text-slate-400 mt-0.5 break-words', subParts.join(' · ')));
+
+      const delBtn = api.createEl(
+        'button',
+        'min-h-[40px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-red-500/15 hover:border-red-500/35 text-xs font-medium text-slate-400 hover:text-red-300 transition-colors shrink-0',
+        'Delete'
+      );
+      delBtn.type = 'button';
+      delBtn.setAttribute('aria-label', 'Delete log entry');
+      delBtn.addEventListener('click', () => {
+        const st = api.getState();
+        const targetPool = api.findPool(entry.poolId);
+        if (targetPool) {
+          targetPool.quotaUsed = Math.max(0, (targetPool.quotaUsed || 0) - (entry.tokensEstimated || 0));
+        }
+        st.usageLog = st.usageLog.filter((item) => item.id !== entry.id);
+        api.saveState();
+        api.notifyDataChanged();
+        api.showToast('Log entry deleted');
+      });
+
+      row.appendChild(info);
+      row.appendChild(delBtn);
+      listCard.appendChild(row);
+    });
+
+    view.appendChild(listCard);
+
+    if (filteredLogs.length > visibleCount) {
+      const remaining = filteredLogs.length - visibleCount;
+      const loadMoreWrap = api.createEl('div', 'mt-4 flex justify-center');
+      const loadMoreBtn = api.createEl(
+        'button',
+        'min-h-[44px] px-5 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-sm font-medium text-slate-200 transition-colors tabular-nums',
+        `Load More (${remaining} remaining)`
+      );
+      loadMoreBtn.type = 'button';
+      loadMoreBtn.addEventListener('click', () => {
+        visibleCount += PAGE_SIZE;
+        render();
+      });
+      loadMoreWrap.appendChild(loadMoreBtn);
+      view.appendChild(loadMoreWrap);
+    }
+  }
+
+  function init() {
+    // No static listeners needed; view renders lazily and binds fresh handlers.
+  }
+
+  window.LogModule = {
+    init,
+    render,
+    estimateTokens,
+    recordUsage,
+    exportCsv,
+  };
+})();

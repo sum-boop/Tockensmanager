@@ -13,8 +13,28 @@
   /* Constants & Defaults                                                     */
   /* ------------------------------------------------------------------------ */
 
-  const STORAGE_KEY = 'ai_dashboard_v1';
+  const STORAGE_KEY_V1 = 'ai_dashboard_v1';
+  const STORAGE_KEY = 'ai_dashboard_v2';
   const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000; // UTC+5:30 (IST has no DST)
+
+  const TASK_TYPES = ['coding', 'writing', 'reasoning', 'vision', 'long_context', 'fast_chat'];
+  const TASK_TYPE_LABELS = {
+    coding: 'Coding',
+    writing: 'Writing',
+    reasoning: 'Reasoning',
+    vision: 'Vision',
+    long_context: 'Long Context',
+    fast_chat: 'Fast Chat',
+  };
+  const VALID_TABS = ['dashboard', 'pools', 'log', 'router', 'chains', 'settings'];
+  const MODAL_IDS = [
+    'modal-detail',
+    'modal-hit-limit',
+    'modal-slot-form',
+    'modal-pool-form',
+    'modal-chain-form',
+    'modal-confirm',
+  ];
 
   const DEFAULT_SLOTS = [
     {
@@ -68,7 +88,11 @@
   ];
 
   const DEFAULT_STATE = {
+    version: 2,
     slots: DEFAULT_SLOTS.map((s) => ({ ...s, queuedTasks: [] })),
+    pools: [],
+    usageLog: [],
+    fallbackChains: [],
     settings: {
       notificationsEnabled: true,
       telegramBotToken: '',
@@ -81,7 +105,9 @@
   /* ------------------------------------------------------------------------ */
 
   let storageAvailable = true;
+  let migratedFromV1 = false;
   let state = loadState();
+  let activeTab = getTabFromHash();
   let activeFilter = 'all'; // 'all' | 'ready' | 'cooldown' | 'queued'
   let activeDetailSlotId = null;
   let hitLimitSlotId = null;
@@ -136,15 +162,29 @@
     }
   }
 
-  /** Generates a URL-safe unique slot ID from the slot name. */
-  function generateId(name) {
-    const slug = String(name || 'slot')
+  /** Generates a URL-safe unique ID with optional prefix. */
+  function generateId(prefix = 'id') {
+    const slug = String(prefix || 'id')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .slice(0, 24);
-    const suffix = Math.random().toString(36).slice(2, 7);
-    return `${slug || 'slot'}-${suffix}`;
+      .slice(0, 20);
+    const suffix = Math.random().toString(36).slice(2, 8);
+    return `${slug || 'id'}_${suffix}`;
+  }
+
+  /** Formats large token counts cleanly (e.g. 1200 -> 1.2k, 1000000 -> 1M). */
+  function formatCompactNumber(num) {
+    const n = Number(num) || 0;
+    const abs = Math.abs(n);
+    if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(abs % 1_000_000 === 0 ? 0 : 1)}M`;
+    if (abs >= 1_000) return `${(n / 1_000).toFixed(abs % 1_000 === 0 ? 0 : 1)}k`;
+    return String(Math.round(n));
+  }
+
+  function getTabFromHash() {
+    const hash = (window.location.hash || '').replace(/^#/, '').toLowerCase().trim();
+    return VALID_TABS.includes(hash) ? hash : 'dashboard';
   }
 
   /* ------------------------------------------------------------------------ */
@@ -216,6 +256,110 @@
     return slot;
   }
 
+  /** Keeps only the last 4 non-space characters for safe key hints (never full API keys). */
+  function sanitizeKeyHint(rawHint) {
+    if (typeof rawHint !== 'string') return '';
+    const cleaned = rawHint.replace(/^…+/, '').replace(/\s+/g, '').trim();
+    if (!cleaned) return '';
+    return `…${cleaned.slice(-4)}`;
+  }
+
+  function sanitizePool(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const label = typeof raw.label === 'string' && raw.label.trim() ? raw.label.trim().slice(0, 50) : 'Untitled Pool';
+    const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : generateId('pool');
+    const slotId = typeof raw.slotId === 'string' ? raw.slotId.trim() : '';
+    const keyHint = sanitizeKeyHint(raw.keyHint);
+
+    const taskTypes = Array.isArray(raw.taskTypes)
+      ? [...new Set(raw.taskTypes.filter((t) => TASK_TYPES.includes(t)))]
+      : ['fast_chat'];
+    if (taskTypes.length === 0) taskTypes.push('fast_chat');
+
+    const quotaTotal =
+      typeof raw.quotaTotal === 'number' && Number.isFinite(raw.quotaTotal) && raw.quotaTotal >= 0
+        ? Math.floor(raw.quotaTotal)
+        : 0;
+    const quotaUsed =
+      typeof raw.quotaUsed === 'number' && Number.isFinite(raw.quotaUsed) && raw.quotaUsed >= 0
+        ? Math.floor(raw.quotaUsed)
+        : 0;
+    const quotaUnit = raw.quotaUnit === 'requests' ? 'requests' : 'tokens';
+
+    const validRules = ['rolling_5h', 'daily_utc', 'daily_ist', 'custom_minutes'];
+    const resetRule = validRules.includes(raw.resetRule) ? raw.resetRule : 'daily_utc';
+    const customMinutes =
+      typeof raw.customMinutes === 'number' && Number.isFinite(raw.customMinutes) && raw.customMinutes > 0
+        ? Math.min(43200, Math.round(raw.customMinutes))
+        : null;
+
+    let resetAt = typeof raw.resetAt === 'number' && Number.isFinite(raw.resetAt) ? raw.resetAt : null;
+    let adjustedUsed = quotaUsed;
+    // Auto-zero pool quota if reset cycle already passed on load
+    if (resetAt && resetAt <= Date.now()) {
+      adjustedUsed = 0;
+      resetAt = calculateResetTimestamp(resetRule, customMinutes, Date.now());
+    }
+
+    const rpmLimit =
+      typeof raw.rpmLimit === 'number' && Number.isFinite(raw.rpmLimit) && raw.rpmLimit >= 0
+        ? Math.floor(raw.rpmLimit)
+        : 0;
+    const rpdLimit =
+      typeof raw.rpdLimit === 'number' && Number.isFinite(raw.rpdLimit) && raw.rpdLimit >= 0
+        ? Math.floor(raw.rpdLimit)
+        : 0;
+    const notes = typeof raw.notes === 'string' ? raw.notes.trim().slice(0, 300) : '';
+    const starred = Boolean(raw.starred);
+
+    const pool = {
+      id,
+      slotId,
+      label,
+      keyHint,
+      taskTypes,
+      quotaTotal,
+      quotaUsed: adjustedUsed,
+      quotaUnit,
+      resetRule,
+      resetAt,
+      rpmLimit,
+      rpdLimit,
+      notes,
+      starred,
+    };
+    if (resetRule === 'custom_minutes' && customMinutes) {
+      pool.customMinutes = customMinutes;
+    }
+    return pool;
+  }
+
+  function sanitizeLogEntry(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : generateId('log');
+    const ts =
+      typeof raw.ts === 'number' && Number.isFinite(raw.ts) && raw.ts > 0 ? Math.floor(raw.ts) : Date.now();
+    const poolId = typeof raw.poolId === 'string' ? raw.poolId.trim() : '';
+    const taskType = TASK_TYPES.includes(raw.taskType) ? raw.taskType : 'fast_chat';
+    const tokensEstimated =
+      typeof raw.tokensEstimated === 'number' && Number.isFinite(raw.tokensEstimated) && raw.tokensEstimated >= 0
+        ? Math.round(raw.tokensEstimated)
+        : 0;
+    const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 300) : '';
+    return { id, ts, poolId, taskType, tokensEstimated, note };
+  }
+
+  function sanitizeChain(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 50) : 'Untitled Chain';
+    const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : generateId('chain');
+    const taskType = TASK_TYPES.includes(raw.taskType) ? raw.taskType : 'coding';
+    const order = Array.isArray(raw.order)
+      ? [...new Set(raw.order.map((pid) => String(pid).trim()).filter(Boolean))]
+      : [];
+    return { id, name, taskType, order };
+  }
+
   function sanitizeState(raw) {
     if (!raw || typeof raw !== 'object') {
       return structuredCloneSafe(DEFAULT_STATE);
@@ -223,6 +367,17 @@
     const slots = Array.isArray(raw.slots)
       ? raw.slots.map(sanitizeSlot).filter(Boolean)
       : structuredCloneSafe(DEFAULT_STATE.slots);
+
+    const pools = Array.isArray(raw.pools) ? raw.pools.map(sanitizePool).filter(Boolean) : [];
+    const usageLog = Array.isArray(raw.usageLog)
+      ? raw.usageLog
+          .map(sanitizeLogEntry)
+          .filter(Boolean)
+          .sort((a, b) => b.ts - a.ts)
+      : [];
+    const fallbackChains = Array.isArray(raw.fallbackChains)
+      ? raw.fallbackChains.map(sanitizeChain).filter(Boolean)
+      : [];
 
     const notificationsEnabled =
       raw.settings && typeof raw.settings.notificationsEnabled === 'boolean'
@@ -240,13 +395,27 @@
         : '';
 
     return {
+      version: 2,
       slots,
+      pools,
+      usageLog,
+      fallbackChains,
       settings: {
         notificationsEnabled,
         telegramBotToken,
         telegramChatId,
       },
     };
+  }
+
+  function isValidBackupObject(parsed) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+    const hasSlots = Array.isArray(parsed.slots);
+    const hasPools = Array.isArray(parsed.pools);
+    const hasLog = Array.isArray(parsed.usageLog);
+    const hasChains = Array.isArray(parsed.fallbackChains);
+    // Accept both v1 (slots array) and v2 (any primary collection present)
+    return hasSlots || hasPools || hasLog || hasChains;
   }
 
   function structuredCloneSafe(obj) {
@@ -270,13 +439,36 @@
       return structuredCloneSafe(DEFAULT_STATE);
     }
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        const initial = structuredCloneSafe(DEFAULT_STATE);
-        saveState(initial, false);
-        return initial;
+      // 1. Prefer v2 if present
+      const rawV2 = window.localStorage.getItem(STORAGE_KEY);
+      if (rawV2) {
+        return sanitizeState(JSON.parse(rawV2));
       }
-      return sanitizeState(JSON.parse(raw));
+
+      // 2. Non-destructive auto-migration from ai_dashboard_v1 -> ai_dashboard_v2
+      const rawV1 = window.localStorage.getItem(STORAGE_KEY_V1);
+      if (rawV1) {
+        const parsedV1 = JSON.parse(rawV1);
+        if (parsedV1 && typeof parsedV1 === 'object') {
+          const migrated = sanitizeState({
+            version: 2,
+            slots: parsedV1.slots,
+            pools: [],
+            usageLog: [],
+            fallbackChains: [],
+            settings: parsedV1.settings,
+          });
+          migratedFromV1 = true;
+          // Intentionally DO NOT remove ai_dashboard_v1 — preserve as backup key
+          saveState(migrated, false);
+          return migrated;
+        }
+      }
+
+      // 3. Fresh install
+      const initial = structuredCloneSafe(DEFAULT_STATE);
+      saveState(initial, false);
+      return initial;
     } catch {
       // Corrupted JSON or blocked storage
       return structuredCloneSafe(DEFAULT_STATE);
@@ -285,6 +477,7 @@
 
   function saveState(nextState = state, showWarn = true) {
     state = nextState;
+    state.version = 2;
     if (!storageAvailable) {
       if (showWarn) showEl($('storage-warning'));
       return;
@@ -296,13 +489,17 @@
       storageAvailable = false;
       if (showWarn) {
         showEl($('storage-warning'));
-        showToast('Storage full or disabled — running in memory only', 'warning');
+        showToast('Storage full — export a JSON backup', 'warning');
       }
     }
   }
 
   function findSlot(slotId) {
     return state.slots.find((s) => s.id === slotId) || null;
+  }
+
+  function findPool(poolId) {
+    return state.pools.find((p) => p.id === poolId) || null;
   }
 
   /* ------------------------------------------------------------------------ */
@@ -941,9 +1138,14 @@
       frag.appendChild(buildSlotCard(slot, nowMs));
     });
     grid.appendChild(frag);
+
+    // Refresh dashboard burn-rate widget when pools.js is loaded
+    if (window.PoolsModule && typeof window.PoolsModule.renderBurnRateWidget === 'function') {
+      window.PoolsModule.renderBurnRateWidget();
+    }
   }
 
-  /** Fast 1-second tick updater: updates countdown text in place, flips expired slots. */
+  /** Fast 1-second tick updater: updates countdown text in place, flips expired slots & pools. */
   function tick() {
     const nowMs = Date.now();
     let anyFlipped = false;
@@ -959,9 +1161,14 @@
       }
     });
 
-    if (anyFlipped) {
+    const poolFlipped =
+      window.PoolsModule && typeof window.PoolsModule.checkResets === 'function'
+        ? window.PoolsModule.checkResets(nowMs)
+        : false;
+
+    if (anyFlipped || poolFlipped) {
       saveState();
-      renderGrid();
+      renderActiveView();
       if (activeDetailSlotId && isVisible($('modal-detail'))) {
         renderDetailModalContent(activeDetailSlotId);
       }
@@ -991,6 +1198,11 @@
     if (isVisible($('modal-hit-limit'))) {
       updateHitLimitPreview();
     }
+
+    // Refresh pool reset countdown labels when viewing Pools tab
+    if (activeTab === 'pools' && window.PoolsModule && typeof window.PoolsModule.tick === 'function') {
+      window.PoolsModule.tick(nowMs);
+    }
   }
 
   /* ------------------------------------------------------------------------ */
@@ -1014,13 +1226,7 @@
     if (id === 'modal-confirm') confirmCallback = null;
 
     // Only unlock body scroll when no modals remain open
-    const anyOpen = [
-      'modal-detail',
-      'modal-hit-limit',
-      'modal-slot-form',
-      'modal-settings',
-      'modal-confirm',
-    ].some((mid) => isVisible($(mid)));
+    const anyOpen = MODAL_IDS.some((mid) => isVisible($(mid)));
     if (!anyOpen) {
       document.body.style.overflow = '';
     }
@@ -1303,10 +1509,123 @@
     }
   }
 
+  /* ------------------------------------------------------------------------ */
+  /* Tab Navigation (URL hash synced)                                         */
+  /* ------------------------------------------------------------------------ */
+
+  function updateHeaderActionForTab(tab) {
+    const btn = $('btn-add-slot');
+    const span = btn ? btn.querySelector('span') : null;
+    if (!btn || !span) return;
+
+    if (tab === 'pools') {
+      showEl(btn);
+      span.textContent = 'Add Pool';
+    } else if (tab === 'chains') {
+      showEl(btn);
+      span.textContent = 'Add Chain';
+    } else if (tab === 'dashboard') {
+      showEl(btn);
+      span.textContent = 'Add Slot';
+    } else {
+      showEl(btn);
+      span.textContent = 'Add Slot';
+    }
+  }
+
+  function updateBackupStats() {
+    const el = $('backup-stats');
+    if (!el) return;
+    el.textContent = `${state.slots.length} slots · ${state.pools.length} pools · ${state.usageLog.length} logs · ${state.fallbackChains.length} chains`;
+  }
+
+  function renderActiveView() {
+    if (activeTab === 'dashboard') {
+      renderGrid();
+    } else if (activeTab === 'pools') {
+      if (window.PoolsModule && typeof window.PoolsModule.render === 'function') {
+        window.PoolsModule.render();
+      }
+    } else if (activeTab === 'log') {
+      if (window.LogModule && typeof window.LogModule.render === 'function') {
+        window.LogModule.render();
+      }
+    } else if (activeTab === 'router') {
+      if (window.RouterModule && typeof window.RouterModule.renderRouter === 'function') {
+        window.RouterModule.renderRouter();
+      }
+    } else if (activeTab === 'chains') {
+      if (window.RouterModule && typeof window.RouterModule.renderChains === 'function') {
+        window.RouterModule.renderChains();
+      }
+    } else if (activeTab === 'settings') {
+      updateNotificationSettingsUI();
+      updateInstallUI();
+      updateBackupStats();
+    }
+  }
+
+  function switchTab(tab, updateHash = true) {
+    const next = VALID_TABS.includes(tab) ? tab : 'dashboard';
+    activeTab = next;
+
+    VALID_TABS.forEach((t) => {
+      const view = $(`view-${t}`);
+      if (t === next) showEl(view);
+      else hideEl(view);
+    });
+
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      const isSelected = btn.dataset.tab === next;
+      btn.setAttribute('aria-selected', String(isSelected));
+      btn.classList.toggle('border-accent', isSelected);
+      btn.classList.toggle('border-transparent', !isSelected);
+      btn.classList.toggle('text-slate-400', !isSelected);
+    });
+
+    updateHeaderActionForTab(next);
+    renderActiveView();
+
+    if (updateHash) {
+      const targetHash = `#${next}`;
+      if (window.location.hash !== targetHash) {
+        try {
+          window.history.pushState(null, '', targetHash);
+        } catch {
+          window.location.hash = targetHash;
+        }
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function exportStateJson() {
+    const json = JSON.stringify(state, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ai-dashboard-v2-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Backup exported (v2 JSON)', 'success');
+  }
+
+  function notifyDataChanged() {
+    renderActiveView();
+    if (activeTab !== 'dashboard') {
+      renderSummary();
+    }
+    if (activeDetailSlotId && isVisible($('modal-detail'))) {
+      renderDetailModalContent(activeDetailSlotId);
+    }
+    updateBackupStats();
+  }
+
   function openSettingsModal() {
-    updateNotificationSettingsUI();
-    updateInstallUI();
-    openModal('modal-settings');
+    switchTab('settings');
   }
 
   /* ------------------------------------------------------------------------ */
@@ -1314,9 +1633,30 @@
   /* ------------------------------------------------------------------------ */
 
   function bindEvents() {
-    // Header buttons
-    $('btn-add-slot').addEventListener('click', () => openSlotFormModal(null));
-    $('btn-open-settings').addEventListener('click', openSettingsModal);
+    // Header contextual primary button & settings gear
+    $('btn-add-slot').addEventListener('click', () => {
+      if (activeTab === 'pools' && window.PoolsModule && typeof window.PoolsModule.openForm === 'function') {
+        window.PoolsModule.openForm(null);
+      } else if (activeTab === 'chains' && window.RouterModule && typeof window.RouterModule.openChainForm === 'function') {
+        window.RouterModule.openChainForm(null);
+      } else {
+        openSlotFormModal(null);
+      }
+    });
+    $('btn-open-settings').addEventListener('click', () => switchTab('settings'));
+
+    // Storage-warning quick export
+    $('btn-storage-export').addEventListener('click', exportStateJson);
+
+    // Bottom navigation tabs
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Browser back / forward hash routing
+    window.addEventListener('hashchange', () => {
+      switchTab(getTabFromHash(), false);
+    });
 
     // Filter tabs
     document.querySelectorAll('.filter-tab').forEach((btn) => {
@@ -1331,14 +1671,13 @@
       btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
     });
 
-    ['modal-detail', 'modal-hit-limit', 'modal-slot-form', 'modal-settings', 'modal-confirm'].forEach(
-      (id) => {
-        const el = $(id);
-        el.addEventListener('click', (e) => {
-          if (e.target === el) closeModal(id);
-        });
-      }
-    );
+    MODAL_IDS.forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener('click', (e) => {
+        if (e.target === el) closeModal(id);
+      });
+    });
 
     // Escape closes topmost modal
     document.addEventListener('keydown', (e) => {
@@ -1347,7 +1686,8 @@
         'modal-confirm',
         'modal-hit-limit',
         'modal-slot-form',
-        'modal-settings',
+        'modal-pool-form',
+        'modal-chain-form',
         'modal-detail',
       ];
       for (const id of order) {
@@ -1639,18 +1979,12 @@
       updateInstallUI();
     });
 
-    $('btn-export-data').addEventListener('click', () => {
-      const json = JSON.stringify(state, null, 2);
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ai-dashboard-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast('Backup exported', 'success');
+    $('btn-export-data').addEventListener('click', exportStateJson);
+
+    $('btn-export-csv').addEventListener('click', () => {
+      if (window.LogModule && typeof window.LogModule.exportCsv === 'function') {
+        window.LogModule.exportCsv();
+      }
     });
 
     $('input-import-data').addEventListener('change', (e) => {
@@ -1659,16 +1993,29 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
+        let parsed;
         try {
-          const parsed = JSON.parse(String(reader.result));
-          const sanitized = sanitizeState(parsed);
-          saveState(sanitized);
-          renderGrid();
-          updateNotificationSettingsUI();
-          showToast(`Imported ${sanitized.slots.length} slots`, 'success');
+          parsed = JSON.parse(String(reader.result));
         } catch {
-          showToast('Invalid JSON backup file', 'error');
+          showToast('Invalid JSON file — import aborted', 'error');
+          return;
         }
+        if (!isValidBackupObject(parsed)) {
+          showToast('Backup format unrecognized — import aborted', 'error');
+          return;
+        }
+        const sanitized = sanitizeState(parsed);
+        openConfirm({
+          title: 'Import backup?',
+          message: `Replace current data with ${sanitized.slots.length} slots, ${sanitized.pools.length} pools, ${sanitized.usageLog.length} logs, and ${sanitized.fallbackChains.length} chains?`,
+          confirmLabel: 'Import Backup',
+          onConfirm: () => {
+            saveState(sanitized);
+            notifyDataChanged();
+            updateNotificationSettingsUI();
+            showToast(`Imported backup (${sanitized.slots.length} slots, ${sanitized.pools.length} pools)`, 'success');
+          },
+        });
       };
       reader.onerror = () => showToast('Could not read file', 'error');
       reader.readAsText(file);
@@ -1676,15 +2023,14 @@
 
     $('btn-reset-defaults').addEventListener('click', () => {
       openConfirm({
-        title: 'Restore default slots?',
-        message: 'This replaces your current slots and queued prompts with Gemini, Claude, Grok, and AI Studio.',
+        title: 'Restore default state?',
+        message: 'This resets slots to Gemini, Claude, Grok, and AI Studio and clears pools, logs, and chains in ai_dashboard_v2. Any v1 backup key is untouched.',
         confirmLabel: 'Restore Defaults',
         onConfirm: () => {
           saveState(structuredCloneSafe(DEFAULT_STATE));
-          renderGrid();
+          notifyDataChanged();
           updateNotificationSettingsUI();
-          closeModal('modal-settings');
-          showToast('Default slots restored');
+          showToast('Default dashboard restored');
         },
       });
     });
@@ -1703,13 +2049,8 @@
       try {
         const next = e.newValue ? sanitizeState(JSON.parse(e.newValue)) : structuredCloneSafe(DEFAULT_STATE);
         state = next;
-        renderGrid();
-        if (activeDetailSlotId && isVisible($('modal-detail'))) {
-          renderDetailModalContent(activeDetailSlotId);
-        }
-        if (isVisible($('modal-settings'))) {
-          updateNotificationSettingsUI();
-        }
+        notifyDataChanged();
+        updateNotificationSettingsUI();
       } catch {
         // Ignore malformed cross-tab update
       }
@@ -1753,6 +2094,43 @@
   }
 
   /* ------------------------------------------------------------------------ */
+  /* Public Core API for Modular Scripts (pools.js, log.js, router.js)        */
+  /* ------------------------------------------------------------------------ */
+
+  window.AIDashboard = {
+    TASK_TYPES,
+    TASK_TYPE_LABELS,
+    STORAGE_KEY,
+    STORAGE_KEY_V1,
+    $,
+    showEl,
+    hideEl,
+    isVisible,
+    createEl,
+    getSafeUrl,
+    generateId,
+    formatCompactNumber,
+    sanitizeKeyHint,
+    getResetRuleLabel,
+    calculateResetTimestamp,
+    formatCountdown,
+    formatClockTime,
+    showToast,
+    copyText,
+    openToolUrl,
+    openModal,
+    closeModal,
+    openConfirm,
+    getState: () => state,
+    saveState,
+    findSlot,
+    findPool,
+    notifyDataChanged,
+    switchTab,
+    getActiveTab: () => activeTab,
+  };
+
+  /* ------------------------------------------------------------------------ */
   /* Boot                                                                     */
   /* ------------------------------------------------------------------------ */
 
@@ -1762,7 +2140,27 @@
     }
     bindEvents();
     updateOnlineBanner();
-    renderGrid();
+
+    if (window.PoolsModule && typeof window.PoolsModule.init === 'function') {
+      window.PoolsModule.init();
+    }
+    if (window.LogModule && typeof window.LogModule.init === 'function') {
+      window.LogModule.init();
+    }
+    if (window.RouterModule && typeof window.RouterModule.init === 'function') {
+      window.RouterModule.init();
+    }
+
+    updateNotificationSettingsUI();
+    updateInstallUI();
+    updateBackupStats();
+
+    // Activate initial tab from URL hash (without pushing extra history entry)
+    switchTab(activeTab, false);
+
+    if (migratedFromV1) {
+      showToast('Migrated v1 slots & settings to v2', 'success');
+    }
 
     if (tickIntervalId) clearInterval(tickIntervalId);
     tickIntervalId = window.setInterval(tick, 1000);
