@@ -186,6 +186,10 @@
   /* Burn-Rate & Quota Helpers                                                */
   /* ------------------------------------------------------------------------ */
 
+  function isRollingRule(rule) {
+    return rule === 'rolling_5h' || rule === 'custom_minutes';
+  }
+
   /**
    * Computes average usage/hour over the last 24h from usageLog and projects
    * exhaustion time against remaining quota and resetAt.
@@ -197,7 +201,8 @@
 
     const total24h = state.usageLog.reduce((sum, entry) => {
       if (entry.poolId === pool.id && entry.ts >= cutoff && entry.ts <= nowMs) {
-        return sum + (Number(entry.tokensEstimated) || 0);
+        const amount = typeof entry.units === 'number' ? entry.units : entry.tokensEstimated;
+        return sum + (Number(amount) || 0);
       }
       return sum;
     }, 0);
@@ -275,7 +280,9 @@
     state.pools.forEach((pool) => {
       if (pool.resetAt && pool.resetAt <= nowMs) {
         pool.quotaUsed = 0;
-        pool.resetAt = api.calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, nowMs);
+        pool.resetAt = isRollingRule(pool.resetRule)
+          ? null
+          : api.calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, nowMs);
         changed = true;
       }
     });
@@ -635,6 +642,9 @@
             const n = Math.max(0, Math.round(Number(val.replace(/[^\d.]/g, ''))));
             if (Number.isFinite(n)) {
               pool.quotaUsed = n;
+              if (n > 0 && !pool.resetAt) {
+                pool.resetAt = api.calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, Date.now());
+              }
               api.saveState();
               api.notifyDataChanged();
             } else {
@@ -665,6 +675,9 @@
             const n = Math.max(0, Math.round(Number(val.replace(/[^\d.]/g, ''))));
             if (Number.isFinite(n)) {
               pool.quotaUsed = n;
+              if (n > 0 && !pool.resetAt) {
+                pool.resetAt = api.calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, Date.now());
+              }
               api.saveState();
               api.notifyDataChanged();
             } else {
@@ -711,7 +724,9 @@
       resetRow.dataset.role = 'pool-reset';
       resetRow.textContent = pool.resetAt
         ? `${api.formatClockTime(pool.resetAt)} (${api.formatCountdown(pool.resetAt - nowMs)})`
-        : 'Reset cycle starts on first log or edit';
+        : isRollingRule(pool.resetRule)
+          ? 'Window starts on first use'
+          : 'Reset cycle starts on first log or edit';
       metaBlock.appendChild(resetRow);
 
       if (pool.rpmLimit > 0 || pool.rpdLimit > 0) {
@@ -740,7 +755,9 @@
       resetBtn.type = 'button';
       resetBtn.addEventListener('click', () => {
         pool.quotaUsed = 0;
-        pool.resetAt = api.calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, Date.now());
+        pool.resetAt = isRollingRule(pool.resetRule)
+          ? null
+          : api.calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, Date.now());
         api.saveState();
         api.notifyDataChanged();
         api.showToast(`${pool.label} reset to 0`, 'success');
@@ -1119,7 +1136,10 @@
         if (resetRule === 'custom_minutes') pool.customMinutes = customMinutes;
         else delete pool.customMinutes;
         if (ruleChanged || !pool.resetAt) {
-          pool.resetAt = api.calculateResetTimestamp(resetRule, customMinutes, nowMs);
+          pool.resetAt =
+            isRollingRule(resetRule) && quotaUsed === 0
+              ? null
+              : api.calculateResetTimestamp(resetRule, customMinutes, nowMs);
         }
         pool.rpmLimit = rpmLimit;
         pool.rpdLimit = rpdLimit;
@@ -1138,7 +1158,10 @@
         quotaUsed,
         quotaUnit,
         resetRule,
-        resetAt: api.calculateResetTimestamp(resetRule, customMinutes, nowMs),
+        resetAt:
+          isRollingRule(resetRule) && quotaUsed === 0
+            ? null
+            : api.calculateResetTimestamp(resetRule, customMinutes, nowMs),
         rpmLimit,
         rpdLimit,
         notes,
