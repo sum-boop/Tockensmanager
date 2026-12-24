@@ -41,6 +41,7 @@
     'modal-add-response',
     'modal-checkpoint',
     'modal-confirm',
+    'help-drawer',
   ];
 
   const DEFAULT_SLOTS = [
@@ -116,6 +117,12 @@
       telegramBotToken: '',
       telegramChatId: '',
       handoffTemplates: {},
+      fontSize: 'normal',
+      highContrast: false,
+      reduceMotion: false,
+      colorblindMode: false,
+      tourShown: false,
+      seenTooltips: [],
     },
   };
 
@@ -136,6 +143,8 @@
   let confirmCallback = null;
   let deferredInstallPrompt = null;
   let tickIntervalId = null;
+  let modalTriggerStack = [];
+  let lastSrAnnounceMs = 0;
 
   /* ------------------------------------------------------------------------ */
   /* DOM Helpers                                                              */
@@ -534,6 +543,18 @@
       });
     }
 
+    const validFontSizes = ['small', 'normal', 'large'];
+    const fontSize =
+      raw.settings && validFontSizes.includes(raw.settings.fontSize) ? raw.settings.fontSize : 'normal';
+    const highContrast = Boolean(raw.settings && raw.settings.highContrast);
+    const reduceMotion = Boolean(raw.settings && raw.settings.reduceMotion);
+    const colorblindMode = Boolean(raw.settings && raw.settings.colorblindMode);
+    const tourShown = Boolean(raw.settings && raw.settings.tourShown);
+    const seenTooltips =
+      raw.settings && Array.isArray(raw.settings.seenTooltips)
+        ? [...new Set(raw.settings.seenTooltips.map((t) => String(t).trim()).filter(Boolean))]
+        : [];
+
     return {
       version: 3,
       slots,
@@ -549,6 +570,12 @@
         telegramBotToken,
         telegramChatId,
         handoffTemplates,
+        fontSize,
+        highContrast,
+        reduceMotion,
+        colorblindMode,
+        tourShown,
+        seenTooltips,
       },
     };
   }
@@ -765,9 +792,11 @@
 
   function getStatusDisplay(slot) {
     const queueLen = slot.queuedTasks.length;
+    const cb = Boolean(state.settings && state.settings.colorblindMode);
     if (slot.status === 'ready') {
+      const base = queueLen > 0 ? `Ready + ${queueLen} queued` : 'Ready';
       return {
-        label: queueLen > 0 ? `Ready + ${queueLen} queued` : 'Ready',
+        label: cb ? `✓ ${base}` : base,
         textClass: 'text-emerald-400',
         dotBg: 'bg-emerald-500',
         barBg: 'bg-emerald-500',
@@ -776,7 +805,7 @@
     }
     if (slot.status === 'exhausted') {
       return {
-        label: 'Exhausted',
+        label: cb ? '✕ Exhausted' : 'Exhausted',
         textClass: 'text-red-400',
         dotBg: 'bg-red-500',
         barBg: 'bg-red-500',
@@ -784,7 +813,7 @@
       };
     }
     return {
-      label: 'Cooldown',
+      label: cb ? '⏳ Cooldown' : 'Cooldown',
       textClass: 'text-amber-400',
       dotBg: 'bg-amber-500',
       barBg: 'bg-amber-500',
@@ -1067,6 +1096,7 @@
       `slot-card group relative rounded-2xl bg-surface border ${info.cardBorder} p-4 sm:p-5 flex flex-col gap-4 transition-colors hover:bg-surfaceHover cursor-pointer overflow-hidden`
     );
     card.dataset.slotId = slot.id;
+    card.dataset.status = slot.status;
     card.setAttribute('tabindex', '0');
     card.setAttribute('role', 'button');
     card.setAttribute('aria-label', `${slot.name}, ${info.label}. Tap for details and queue.`);
@@ -1110,15 +1140,37 @@
     identity.appendChild(emojiEl);
     identity.appendChild(nameBlock);
 
+    const statusWrap = createEl('div', 'flex flex-col items-end gap-0.5 shrink-0 pt-0.5');
     const statusBadge = createEl(
       'span',
-      `text-xs font-semibold whitespace-nowrap shrink-0 pt-0.5 ${info.textClass}`,
+      `text-xs font-semibold whitespace-nowrap ${info.textClass}`,
       info.label
     );
     statusBadge.dataset.role = 'status';
 
+    const pctRounded = Math.round(getProgressPercent(slot, nowMs));
+    const pctBadge = createEl(
+      'span',
+      'cb-pct-badge font-mono tabular-nums text-[11px] font-semibold text-slate-300',
+      `${pctRounded}%`
+    );
+    pctBadge.dataset.role = 'cb-pct';
+
+    // Screen-reader live region updated every 30s (not every second)
+    const srStatus = createEl(
+      'span',
+      'sr-only',
+      isCooling ? `${slot.name} ${info.label}, ${formatCountdown(remaining)} remaining` : `${slot.name} ${info.label}`
+    );
+    srStatus.setAttribute('aria-live', 'polite');
+    srStatus.dataset.role = 'sr-status';
+
+    statusWrap.appendChild(statusBadge);
+    statusWrap.appendChild(pctBadge);
+    statusWrap.appendChild(srStatus);
+
     topRow.appendChild(identity);
-    topRow.appendChild(statusBadge);
+    topRow.appendChild(statusWrap);
     card.appendChild(topRow);
 
     // Center readout: Countdown if cooling, Ready state summary otherwise
@@ -1215,6 +1267,7 @@
       'Hit Limit'
     );
     hitBtn.type = 'button';
+    hitBtn.setAttribute('aria-label', `Hit limit on ${slot.name}`);
     hitBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       openHitLimitModal(slot.id);
@@ -1226,6 +1279,7 @@
       'Open Tool'
     );
     openBtn.type = 'button';
+    openBtn.setAttribute('aria-label', `Open ${slot.name} in new tab`);
     openBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       openToolUrl(slot);
@@ -1342,14 +1396,27 @@
     }
 
     // Update visible card countdowns in-place without rebuilding DOM
+    const shouldAnnounceSr = nowMs - lastSrAnnounceMs >= 30000;
+    if (shouldAnnounceSr) lastSrAnnounceMs = nowMs;
+
     document.querySelectorAll('.slot-card').forEach((card) => {
       const slot = findSlot(card.dataset.slotId);
       if (!slot || slot.status === 'ready' || !slot.resetAt) return;
       const remaining = Math.max(0, slot.resetAt - nowMs);
       const timerEl = card.querySelector('[data-role="countdown"]');
       if (timerEl) timerEl.textContent = formatCountdown(remaining);
+      const pct = getProgressPercent(slot, nowMs);
       const fillEl = card.querySelector('[data-role="progress-fill"]');
-      if (fillEl) fillEl.style.width = `${getProgressPercent(slot, nowMs)}%`;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      const pctBadge = card.querySelector('[data-role="cb-pct"]');
+      if (pctBadge) pctBadge.textContent = `${Math.round(pct)}%`;
+      if (shouldAnnounceSr) {
+        const srEl = card.querySelector('[data-role="sr-status"]');
+        if (srEl) {
+          const info = getStatusDisplay(slot);
+          srEl.textContent = `${slot.name} ${info.label}, ${formatCountdown(remaining)} remaining`;
+        }
+      }
     });
 
     // Update detail modal countdown in-place
@@ -1380,11 +1447,58 @@
   /* Modal Helpers (with Android back button support)                         */
   /* ------------------------------------------------------------------------ */
 
+  const MODAL_TOP_ORDER = [
+    'modal-confirm',
+    'help-drawer',
+    'modal-handoff',
+    'modal-checkpoint',
+    'modal-add-response',
+    'modal-task-switch',
+    'modal-task-form',
+    'modal-roles',
+    'modal-hit-limit',
+    'modal-slot-form',
+    'modal-pool-form',
+    'modal-chain-form',
+    'modal-detail',
+  ];
+
+  function getTopmostOpenModal() {
+    for (const id of MODAL_TOP_ORDER) {
+      const el = $(id);
+      if (isVisible(el)) return el;
+    }
+    return null;
+  }
+
+  function getFocusableElements(container) {
+    if (!container) return [];
+    const selector =
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+    return Array.from(container.querySelectorAll(selector)).filter((el) => {
+      if (el.offsetParent === null && el !== document.activeElement) return false;
+      return !el.classList.contains('is-hidden') && !el.hidden;
+    });
+  }
+
   function openModal(id) {
     const modal = $(id);
     if (!modal) return;
+    if (document.activeElement && document.activeElement !== document.body) {
+      modalTriggerStack.push({ id, el: document.activeElement });
+    }
     showEl(modal);
     document.body.style.overflow = 'hidden';
+    // Move keyboard focus inside the newly opened modal
+    window.requestAnimationFrame(() => {
+      const focusable = getFocusableElements(modal);
+      if (focusable.length > 0) {
+        focusable[0].focus();
+      } else {
+        modal.setAttribute('tabindex', '-1');
+        modal.focus();
+      }
+    });
     // Push a lightweight history entry so Android back button dismisses modals
     if (!window.history.state || window.history.state.modal !== id) {
       try {
@@ -1404,6 +1518,17 @@
     if (id === 'modal-slot-form') editingSlotId = null;
     if (id === 'modal-confirm') confirmCallback = null;
 
+    // Return focus to the element that triggered this modal
+    for (let i = modalTriggerStack.length - 1; i >= 0; i -= 1) {
+      if (modalTriggerStack[i].id === id) {
+        const [{ el }] = modalTriggerStack.splice(i, 1);
+        if (el && document.contains(el) && typeof el.focus === 'function') {
+          window.requestAnimationFrame(() => el.focus());
+        }
+        break;
+      }
+    }
+
     // Only unlock body scroll when no modals remain open
     const anyOpen = MODAL_IDS.some((mid) => isVisible($(mid)));
     if (!anyOpen) {
@@ -1419,21 +1544,7 @@
   }
 
   function closeTopmostModal(fromPopState = false) {
-    const order = [
-      'modal-confirm',
-      'modal-handoff',
-      'modal-checkpoint',
-      'modal-add-response',
-      'modal-task-switch',
-      'modal-task-form',
-      'modal-roles',
-      'modal-hit-limit',
-      'modal-slot-form',
-      'modal-pool-form',
-      'modal-chain-form',
-      'modal-detail',
-    ];
-    for (const id of order) {
+    for (const id of MODAL_TOP_ORDER) {
       if (isVisible($(id))) {
         closeModal(id, fromPopState);
         return true;
@@ -1731,15 +1842,19 @@
     if (tab === 'tasks') {
       showEl(btn);
       span.textContent = 'New Task';
+      btn.setAttribute('aria-label', 'Create new task');
     } else if (tab === 'pools') {
       showEl(btn);
       span.textContent = 'Add Pool';
+      btn.setAttribute('aria-label', 'Add quota pool');
     } else if (tab === 'chains') {
       showEl(btn);
       span.textContent = 'Add Chain';
+      btn.setAttribute('aria-label', 'Add fallback chain');
     } else {
       showEl(btn);
       span.textContent = 'Add Slot';
+      btn.setAttribute('aria-label', 'Add AI tool slot');
     }
   }
 
@@ -1794,6 +1909,77 @@
     }
   }
 
+  /* ------------------------------------------------------------------------ */
+  /* Accessibility (v3.1)                                                     */
+  /* ------------------------------------------------------------------------ */
+
+  const FONT_SCALE_MAP = {
+    small: '0.875',
+    normal: '1',
+    large: '1.15',
+  };
+
+  function applyAccessibilitySettings() {
+    const cfg = state.settings || {};
+    const size = FONT_SCALE_MAP[cfg.fontSize] ? cfg.fontSize : 'normal';
+    document.documentElement.dataset.fontSize = size;
+    document.documentElement.style.setProperty('--font-scale', FONT_SCALE_MAP[size]);
+    document.body.classList.toggle('hc-mode', Boolean(cfg.highContrast));
+    document.body.classList.toggle('reduce-motion', Boolean(cfg.reduceMotion));
+    document.body.classList.toggle('cb-mode', Boolean(cfg.colorblindMode));
+  }
+
+  function setSwitchUI(toggleId, knobId, enabled) {
+    const toggle = $(toggleId);
+    const knob = $(knobId);
+    if (!toggle || !knob) return;
+    const on = Boolean(enabled);
+    toggle.setAttribute('aria-checked', String(on));
+    toggle.classList.toggle('bg-accent', on);
+    toggle.classList.toggle('bg-slate-700', !on);
+    knob.classList.toggle('translate-x-6', on);
+    knob.classList.toggle('translate-x-1', !on);
+  }
+
+  function updateAccessibilitySettingsUI() {
+    const cfg = state.settings || {};
+    const currentSize = FONT_SCALE_MAP[cfg.fontSize] ? cfg.fontSize : 'normal';
+    document.querySelectorAll('.font-size-btn').forEach((btn) => {
+      const selected = btn.dataset.fontSize === currentSize;
+      btn.setAttribute('aria-checked', String(selected));
+      btn.classList.toggle('bg-surface', selected);
+      btn.classList.toggle('text-slate-100', selected);
+      btn.classList.toggle('text-slate-300', !selected);
+    });
+    setSwitchUI('toggle-high-contrast', 'toggle-high-contrast-knob', cfg.highContrast);
+    setSwitchUI('toggle-reduce-motion', 'toggle-reduce-motion-knob', cfg.reduceMotion);
+    setSwitchUI('toggle-colorblind', 'toggle-colorblind-knob', cfg.colorblindMode);
+  }
+
+  function clearAllData() {
+    openConfirm({
+      title: 'Clear all dashboard data?',
+      message: 'This erases ai_dashboard_v3 (slots, tasks, pools, logs, chains, and settings) and reloads defaults. Export a JSON backup first if you want to keep your data.',
+      confirmLabel: 'Clear All Data',
+      onConfirm: () => {
+        if (storageAvailable) {
+          try {
+            window.localStorage.removeItem(STORAGE_KEY);
+          } catch {
+            // Ignore
+          }
+        }
+        saveState(structuredCloneSafe(DEFAULT_STATE));
+        applyAccessibilitySettings();
+        notifyDataChanged();
+        updateNotificationSettingsUI();
+        updateWorkflowSettingsUI();
+        updateAccessibilitySettingsUI();
+        showToast('All data cleared');
+      },
+    });
+  }
+
   function renderActiveView() {
     if (activeTab === 'dashboard') {
       renderGrid();
@@ -1824,6 +2010,7 @@
     } else if (activeTab === 'settings') {
       updateNotificationSettingsUI();
       updateWorkflowSettingsUI();
+      updateAccessibilitySettingsUI();
       updateInstallUI();
       updateBackupStats();
     }
@@ -1964,10 +2151,99 @@
       });
     });
 
-    // Escape closes topmost modal
+    // Global keyboard handling: Escape, modal focus trap, and shortcuts (N, 1-7, /, ?)
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      closeTopmostModal(false);
+      if (e.key === 'Escape') {
+        if (window.HelpModule && typeof window.HelpModule.isTourOpen === 'function' && window.HelpModule.isTourOpen()) {
+          window.HelpModule.finishTour(true);
+          return;
+        }
+        closeTopmostModal(false);
+        return;
+      }
+
+      // Focus trap inside the topmost open modal
+      if (e.key === 'Tab') {
+        const modal = getTopmostOpenModal();
+        if (modal) {
+          const focusable = getFocusableElements(modal);
+          if (focusable.length === 0) {
+            e.preventDefault();
+            return;
+          }
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (e.shiftKey) {
+            if (document.activeElement === first || !modal.contains(document.activeElement)) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else if (document.activeElement === last || !modal.contains(document.activeElement)) {
+            e.preventDefault();
+            first.focus();
+          }
+          return;
+        }
+      }
+
+      // Skip single-key shortcuts when typing inside inputs or holding Ctrl/Meta/Alt
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTyping) return;
+
+      if (e.key === '?') {
+        e.preventDefault();
+        if (window.HelpModule && typeof window.HelpModule.openHelp === 'function') {
+          window.HelpModule.openHelp();
+        }
+        return;
+      }
+
+      // Ignore navigation/creation shortcuts while a modal or tour is open
+      if (getTopmostOpenModal()) return;
+      if (window.HelpModule && typeof window.HelpModule.isTourOpen === 'function' && window.HelpModule.isTourOpen()) return;
+
+      if (e.key === 'n' || e.key === 'N') {
+        e.preventDefault();
+        switchTab('tasks');
+        if (window.TasksModule && typeof window.TasksModule.openTaskFormModal === 'function') {
+          window.TasksModule.openTaskFormModal(null);
+        }
+        return;
+      }
+
+      if (e.key >= '1' && e.key <= '7') {
+        const map = ['dashboard', 'tasks', 'pools', 'log', 'router', 'radar', 'settings'];
+        const dest = map[Number(e.key) - 1];
+        if (dest) {
+          e.preventDefault();
+          switchTab(dest);
+        }
+        return;
+      }
+
+      if (e.key === '/') {
+        e.preventDefault();
+        const activeView = $(`view-${activeTab}`);
+        const candidate = activeView
+          ? activeView.querySelector('input[type="search"], input[type="text"], textarea')
+          : null;
+        if (candidate && candidate.offsetParent !== null) {
+          candidate.focus();
+        } else {
+          switchTab('log');
+          window.requestAnimationFrame(() => {
+            const logInput = $('log-prompt-input');
+            if (logInput) logInput.focus();
+          });
+        }
+      }
     });
 
     // Detail modal actions
@@ -2292,8 +2568,10 @@
           confirmLabel: 'Import Backup',
           onConfirm: () => {
             saveState(sanitized);
+            applyAccessibilitySettings();
             notifyDataChanged();
             updateNotificationSettingsUI();
+            updateAccessibilitySettingsUI();
             showToast(`Imported backup (${sanitized.slots.length} slots, ${sanitized.pools.length} pools)`, 'success');
           },
         });
@@ -2309,9 +2587,11 @@
         confirmLabel: 'Restore Defaults',
         onConfirm: () => {
           saveState(structuredCloneSafe(DEFAULT_STATE));
+          applyAccessibilitySettings();
           notifyDataChanged();
           updateNotificationSettingsUI();
           updateWorkflowSettingsUI();
+          updateAccessibilitySettingsUI();
           showToast('Default dashboard restored');
         },
       });
@@ -2378,6 +2658,67 @@
       });
     }
 
+    // Accessibility & Help settings
+    document.querySelectorAll('.font-size-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const size = btn.dataset.fontSize;
+        if (!FONT_SCALE_MAP[size]) return;
+        state.settings.fontSize = size;
+        saveState();
+        applyAccessibilitySettings();
+        updateAccessibilitySettingsUI();
+      });
+    });
+
+    const hcToggle = $('toggle-high-contrast');
+    if (hcToggle) {
+      hcToggle.addEventListener('click', () => {
+        state.settings.highContrast = !state.settings.highContrast;
+        saveState();
+        applyAccessibilitySettings();
+        updateAccessibilitySettingsUI();
+      });
+    }
+
+    const rmToggle = $('toggle-reduce-motion');
+    if (rmToggle) {
+      rmToggle.addEventListener('click', () => {
+        state.settings.reduceMotion = !state.settings.reduceMotion;
+        saveState();
+        applyAccessibilitySettings();
+        updateAccessibilitySettingsUI();
+      });
+    }
+
+    const cbToggle = $('toggle-colorblind');
+    if (cbToggle) {
+      cbToggle.addEventListener('click', () => {
+        state.settings.colorblindMode = !state.settings.colorblindMode;
+        saveState();
+        applyAccessibilitySettings();
+        updateAccessibilitySettingsUI();
+        renderGrid();
+      });
+    }
+
+    const replayTourBtn = $('btn-replay-tour');
+    if (replayTourBtn) {
+      replayTourBtn.addEventListener('click', () => {
+        if (window.HelpModule && typeof window.HelpModule.startTour === 'function') {
+          window.HelpModule.startTour(true);
+        }
+      });
+    }
+
+    const settingsHelpBtn = $('btn-settings-open-help');
+    if (settingsHelpBtn) {
+      settingsHelpBtn.addEventListener('click', () => {
+        if (window.HelpModule && typeof window.HelpModule.openHelp === 'function') {
+          window.HelpModule.openHelp();
+        }
+      });
+    }
+
     // Confirm dialog actions
     $('btn-confirm-cancel').addEventListener('click', () => closeModal('modal-confirm'));
     $('btn-confirm-ok').addEventListener('click', () => {
@@ -2392,8 +2733,10 @@
       try {
         const next = e.newValue ? sanitizeState(JSON.parse(e.newValue)) : structuredCloneSafe(DEFAULT_STATE);
         state = next;
+        applyAccessibilitySettings();
         notifyDataChanged();
         updateNotificationSettingsUI();
+        updateAccessibilitySettingsUI();
       } catch {
         // Ignore malformed cross-tab update
       }
@@ -2474,6 +2817,8 @@
     notifyDataChanged,
     switchTab,
     getActiveTab: () => activeTab,
+    clearAllData,
+    applyAccessibilitySettings,
   };
 
   /* ------------------------------------------------------------------------ */
@@ -2505,9 +2850,14 @@
     if (window.TasksModule && typeof window.TasksModule.init === 'function') {
       window.TasksModule.init();
     }
+    if (window.HelpModule && typeof window.HelpModule.init === 'function') {
+      window.HelpModule.init();
+    }
 
+    applyAccessibilitySettings();
     updateNotificationSettingsUI();
     updateWorkflowSettingsUI();
+    updateAccessibilitySettingsUI();
     updateInstallUI();
     updateBackupStats();
 
@@ -2522,6 +2872,15 @@
 
     if (tickIntervalId) clearInterval(tickIntervalId);
     tickIntervalId = window.setInterval(tick, 1000);
+
+    // Auto-start 5-step guided tour once on first run
+    if (!state.settings.tourShown && window.HelpModule && typeof window.HelpModule.startTour === 'function') {
+      window.setTimeout(() => {
+        if (!getTopmostOpenModal()) {
+          window.HelpModule.startTour(false);
+        }
+      }, 350);
+    }
 
     registerServiceWorker();
   }

@@ -287,7 +287,7 @@
     if (state.pools.length === 0) {
       const linkRow = api.createEl('div', 'text-xs text-amber-300 flex items-center gap-2');
       linkRow.appendChild(api.createEl('span', '', 'Add a quota pool before logging usage.'));
-      const goBtn = api.createEl('button', 'underline font-semibold hover:text-amber-200', 'Go to Pools');
+      const goBtn = api.createEl('button', 'min-h-[44px] px-2 underline font-semibold hover:text-amber-200 inline-flex items-center', 'Go to Pools');
       goBtn.type = 'button';
       goBtn.addEventListener('click', () => api.switchTab('pools'));
       linkRow.appendChild(goBtn);
@@ -431,11 +431,33 @@
     if (filteredLogs.length === 0) {
       const empty = api.createEl(
         'div',
-        'py-10 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center text-sm text-slate-400',
-        state.usageLog.length === 0
-          ? 'No usage logged yet — estimate a prompt above and tap Log Usage.'
-          : 'No log entries match your active filters.'
+        'py-10 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
       );
+      empty.appendChild(
+        api.createEl(
+          'p',
+          'text-sm text-slate-300',
+          state.usageLog.length === 0
+            ? 'No usage logged. Paste text to estimate tokens and log.'
+            : 'No log entries match your active filters.'
+        )
+      );
+      if (state.usageLog.length === 0) {
+        const estCta = api.createEl(
+          'button',
+          'min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
+          'Open Token Estimator'
+        );
+        estCta.type = 'button';
+        estCta.addEventListener('click', () => {
+          const inp = api.$('log-prompt-input');
+          if (inp) {
+            inp.scrollIntoView({ behavior: 'auto', block: 'center' });
+            inp.focus();
+          }
+        });
+        empty.appendChild(estCta);
+      }
       view.appendChild(empty);
       return;
     }

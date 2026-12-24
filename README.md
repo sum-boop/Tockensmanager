@@ -37,6 +37,20 @@ A lightweight, mobile-first Progressive Web App (PWA) for tracking AI tool coold
 - **Checkpoints & History Timeline**: Auto-checkpoints on sends, responses, switches, and status changes; manual labeled checkpoints; checkpoint **Restore** with confirmation; newest-first paginated history timeline.
 - **Android Back Button Support**: Hardware/system back closes the topmost open modal cleanly.
 
+## Accessibility & Help System (`v3.1`)
+
+- **Accessibility Controls (`a11y.css`, Settings → Accessibility & Help)**:
+  - **Font Size**: `Small` / `Normal` / `Large` via `--font-scale` on `<html>` (buttons remain `>= 44px`).
+  - **High Contrast Mode**: Adds `.hc-mode` on `<body>` (pure `#000` bg, `#fff` text, `#00ff88` accent, `2px solid` borders).
+  - **Reduce Motion**: Adds `.reduce-motion` on `<body>` and respects `prefers-reduced-motion`.
+  - **Colorblind-Safe Mode**: Adds `.cb-mode` on `<body>` (`✓` + solid border for Ready, `⏳` + dashed for Cooldown, `✕` + hatched for Exhausted, plus always-visible `%` labels).
+  - **Screen Reader & Focus Support**: Skip-to-content link, `aria-label` on buttons, 30s-throttled `aria-live="polite"` status announcements, `3px` visible focus rings, modal focus trap with `Escape` and focus return to trigger.
+- **Keyboard Shortcuts**: `N` (new task), `1–7` (switch tabs), `/` (focus prompt/search), `?` (open Help), `Esc` (close modal/drawer/tour).
+- **In-App Help System (`help.js`)**:
+  - **Help Drawer (`?` button in header)**: Quick Start (3 steps), How It Works overview, 10 collapsible FAQ items, Keyboard Shortcuts table, Data & Privacy note, version `v3.1`, Replay Guided Tour, conditional GitHub repo link on `*.github.io`, and **Clear all data** action.
+  - **First-Run 5-Step Guided Tour**: Highlights Dashboard, Slot card / Hit Limit, Tasks tab, Window Radar tab, and Help `?` icon (`settings.tourShown`, replayable from Settings).
+  - **Contextual Tooltips**: Info `?` buttons with unseen dots next to Burn-Rate Forecast, Quota Unit, and Role Chains (`settings.seenTooltips`).
+
 ## Automatic Data Migration (`v1 / v2 → v3`)
 
 - Active state is stored under **`localStorage` key `ai_dashboard_v3`**.
@@ -53,16 +67,18 @@ Bottom tab bar (7 thumb-friendly tabs, URL hash synced):
 
 ```text
 /
-├── index.html      # Layout, bottom tab bar, views, and modals
-├── app.js          # Core state, v1/v2→v3 migration, hash router, settings, API
+├── index.html      # Layout, bottom tab bar, views, modals, Help drawer & tour
+├── a11y.css        # Font scale, high-contrast, colorblind, reduce-motion, tour/tooltip CSS
+├── app.js          # Core state, v1/v2→v3 migration, a11y, focus trap, shortcuts, API
 ├── pools.js        # Quota pools CRUD, auto-reset, >80% warning, burn-rate widget
 ├── log.js          # Live token estimator, usage logging, filters, CSV export
 ├── router.js       # Best-Free-App Router + Fallback Chains (sub-nav switcher)
 ├── roles.js        # Role chains (prompt_writer/executor/reviewer) & resolver
 ├── radar.js        # Urgency-sorted Window Radar & closing-window alert banner
 ├── tasks.js        # Task Workspace, handoffs, smart switching, checkpoints
+├── help.js         # Help drawer, 10-item FAQ, 5-step guided tour, contextual tooltips
 ├── manifest.json   # PWA manifest (relative paths)
-├── sw.js           # Network-first code / cache-first media service worker (v6)
+├── sw.js           # Network-first code / cache-first media service worker (v7)
 ├── README.md
 └── icons/
     ├── icon.svg
@@ -127,7 +143,13 @@ Extends `v2` with `tasks`, `roles`, `windowAlerts`, `activeTaskId`, and `setting
     "notificationsEnabled": true,
     "telegramBotToken": "",
     "telegramChatId": "",
-    "handoffTemplates": {}
+    "handoffTemplates": {},
+    "fontSize": "normal",
+    "highContrast": false,
+    "reduceMotion": false,
+    "colorblindMode": false,
+    "tourShown": false,
+    "seenTooltips": []
   }
 }
 ```

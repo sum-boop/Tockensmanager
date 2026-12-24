@@ -555,7 +555,7 @@
         'mb-4 px-4 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2'
       );
       tip.appendChild(api.createEl('span', '', 'No default role chains set yet. Configure Prompt Writer, Executor, and Reviewer pools for smart switching.'));
-      const cfgBtn = api.createEl('button', 'underline font-semibold hover:text-amber-100 whitespace-nowrap', 'Configure Roles');
+      const cfgBtn = api.createEl('button', 'min-h-[44px] px-2 underline font-semibold hover:text-amber-100 whitespace-nowrap inline-flex items-center', 'Configure Roles');
       cfgBtn.type = 'button';
       cfgBtn.addEventListener('click', () => roles.openDefaultRolesModal());
       tip.appendChild(cfgBtn);
@@ -613,21 +613,21 @@
         'py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center'
       );
       empty.appendChild(
-        api.createEl('p', 'text-base font-semibold text-slate-200', allTasks.length === 0 ? 'No workflow tasks yet' : 'No tasks in this view')
+        api.createEl('p', 'text-base font-semibold text-slate-200', allTasks.length === 0 ? 'No tasks yet' : 'No tasks in this view')
       );
       empty.appendChild(
         api.createEl(
           'p',
           'mt-1.5 text-sm text-slate-400',
           allTasks.length === 0
-            ? 'Create a task to track your goal, context, role chains, and seamless AI handoffs.'
+            ? 'No tasks yet. Create one to track your work across AIs.'
             : 'Switch filters above or create a new task.'
         )
       );
       const cta = api.createEl(
         'button',
         'mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
-        allTasks.length === 0 ? 'Create First Task' : 'Show All Tasks'
+        allTasks.length === 0 ? '+ New Task' : 'Show All Tasks'
       );
       cta.type = 'button';
       cta.addEventListener('click', () => {
@@ -906,8 +906,18 @@
       const summary = roles.getRoleSummary(task, nowMs);
       const roleCard = api.createEl('section', 'rounded-2xl bg-surface border border-borderSubtle p-4 mb-4 space-y-2.5');
       const rHead = api.createEl('div', 'flex items-center justify-between gap-2');
-      rHead.appendChild(api.createEl('h3', 'text-sm font-semibold text-slate-200', 'Role Router'));
-      const cfgRoles = api.createEl('button', 'text-xs text-emerald-400 hover:text-emerald-300 font-medium', 'Edit defaults');
+      const rTitleWrap = api.createEl('div', 'flex items-center gap-1');
+      rTitleWrap.appendChild(api.createEl('h3', 'text-sm font-semibold text-slate-200', 'Role Router'));
+      if (window.HelpModule && typeof window.HelpModule.createTooltipButton === 'function') {
+        rTitleWrap.appendChild(
+          window.HelpModule.createTooltipButton(
+            'role_chain',
+            'Ordered backup pools tried in sequence when an AI hits its limit in Prompt Writer, Executor, or Reviewer.'
+          )
+        );
+      }
+      rHead.appendChild(rTitleWrap);
+      const cfgRoles = api.createEl('button', 'min-h-[44px] px-2 text-xs text-emerald-400 hover:text-emerald-300 font-medium inline-flex items-center', 'Edit defaults');
       cfgRoles.type = 'button';
       cfgRoles.addEventListener('click', () => roles.openDefaultRolesModal());
       rHead.appendChild(cfgRoles);

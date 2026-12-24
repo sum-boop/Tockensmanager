@@ -273,6 +273,18 @@
       return;
     }
 
+    const tipRow = api.createEl('div', 'flex items-center justify-between gap-2 text-xs text-slate-400');
+    tipRow.appendChild(api.createEl('span', '', 'Ordered fallback pools tried top-to-bottom per role.'));
+    if (window.HelpModule && typeof window.HelpModule.createTooltipButton === 'function') {
+      tipRow.appendChild(
+        window.HelpModule.createTooltipButton(
+          'role_chain',
+          'Ordered backup pools tried in sequence when an AI hits its limit in Prompt Writer, Executor, or Reviewer.'
+        )
+      );
+    }
+    container.appendChild(tipRow);
+
     ROLE_KEYS.forEach((role) => {
       const section = api.createEl('div', 'rounded-xl bg-canvas border border-borderSubtle p-3.5 space-y-2.5');
       const head = api.createEl('div');
@@ -302,10 +314,11 @@
 
           const up = api.createEl(
             'button',
-            'min-h-[34px] min-w-[34px] rounded bg-canvas border border-borderSubtle text-slate-300 text-xs disabled:opacity-30',
+            'min-h-[44px] min-w-[44px] rounded bg-canvas border border-borderSubtle text-slate-300 text-xs disabled:opacity-30',
             '↑'
           );
           up.type = 'button';
+          up.setAttribute('aria-label', `Move ${pool.label} up in ${ROLE_LABELS[role]}`);
           up.disabled = idx === 0;
           up.addEventListener('click', () => {
             const tmp = list[idx - 1];
@@ -316,10 +329,11 @@
 
           const down = api.createEl(
             'button',
-            'min-h-[34px] min-w-[34px] rounded bg-canvas border border-borderSubtle text-slate-300 text-xs disabled:opacity-30',
+            'min-h-[44px] min-w-[44px] rounded bg-canvas border border-borderSubtle text-slate-300 text-xs disabled:opacity-30',
             '↓'
           );
           down.type = 'button';
+          down.setAttribute('aria-label', `Move ${pool.label} down in ${ROLE_LABELS[role]}`);
           down.disabled = idx === list.length - 1;
           down.addEventListener('click', () => {
             const tmp = list[idx + 1];
@@ -330,10 +344,11 @@
 
           const rm = api.createEl(
             'button',
-            'min-h-[34px] px-2 rounded bg-canvas border border-borderSubtle text-red-300 text-xs',
+            'min-h-[44px] min-w-[44px] px-2 rounded bg-canvas border border-borderSubtle text-red-300 text-xs',
             '✕'
           );
           rm.type = 'button';
+          rm.setAttribute('aria-label', `Remove ${pool.label} from ${ROLE_LABELS[role]}`);
           rm.addEventListener('click', () => {
             list.splice(idx, 1);
             renderDefaultRolesBody();

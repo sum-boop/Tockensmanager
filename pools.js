@@ -138,10 +138,20 @@
 
     const nowMs = Date.now();
     const header = api.createEl('div', 'flex items-center justify-between gap-3 mb-3');
-    header.appendChild(api.createEl('h2', 'text-sm font-semibold text-slate-200', 'Burn-Rate Forecast'));
+    const titleRow = api.createEl('div', 'flex items-center gap-1');
+    titleRow.appendChild(api.createEl('h2', 'text-sm font-semibold text-slate-200', 'Burn-Rate Forecast'));
+    if (window.HelpModule && typeof window.HelpModule.createTooltipButton === 'function') {
+      titleRow.appendChild(
+        window.HelpModule.createTooltipButton(
+          'burn_rate',
+          'Sums your logged usage over the last 24h divided by 24 to project when remaining quota will run out.'
+        )
+      );
+    }
+    header.appendChild(titleRow);
     const manageBtn = api.createEl(
       'button',
-      'min-h-[36px] px-2.5 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap',
+      'min-h-[44px] px-2.5 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap',
       'View Pools'
     );
     manageBtn.type = 'button';
@@ -170,7 +180,7 @@
         const warn = api.createEl(
           'span',
           'text-xs font-semibold text-amber-400 whitespace-nowrap shrink-0',
-          '⚠ Early exhaust'
+          pct !== null ? `⚠ Early exhaust (${pct}%)` : '⚠ Early exhaust'
         );
         top.appendChild(warn);
       } else if (pct !== null) {
@@ -269,12 +279,12 @@
       );
       empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No pools yet'));
       empty.appendChild(
-        api.createEl('p', 'mt-1.5 text-sm text-slate-400', 'No pools yet — add one to start tracking quota.')
+        api.createEl('p', 'mt-1.5 text-sm text-slate-400', 'No pools yet. Add your first AI account to start tracking.')
       );
       const cta = api.createEl(
         'button',
         'mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
-        'Add First Pool'
+        '+ Add Pool'
       );
       cta.type = 'button';
       cta.addEventListener('click', () => openForm(null));
@@ -322,7 +332,7 @@
 
       const starBtn = api.createEl(
         'button',
-        `min-h-[40px] min-w-[40px] rounded-lg border transition-colors inline-flex items-center justify-center shrink-0 text-base ${
+        `min-h-[44px] min-w-[44px] rounded-lg border transition-colors inline-flex items-center justify-center shrink-0 text-base ${
           pool.starred
             ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
             : 'border-borderSubtle bg-canvas text-slate-500 hover:text-slate-200'
@@ -620,7 +630,17 @@
     usedWrap.appendChild(usedInput);
 
     const unitWrap = api.createEl('div');
-    unitWrap.appendChild(makeLabel('pool-quota-unit', 'Unit'));
+    const unitHead = api.createEl('div', 'flex items-center justify-between gap-1');
+    unitHead.appendChild(makeLabel('pool-quota-unit', 'Unit'));
+    if (window.HelpModule && typeof window.HelpModule.createTooltipButton === 'function') {
+      unitHead.appendChild(
+        window.HelpModule.createTooltipButton(
+          'quota_unit',
+          'Track this pool by approximate tokens (e.g. 1M) or request count (e.g. 1,500/day).'
+        )
+      );
+    }
+    unitWrap.appendChild(unitHead);
     const unitSel = api.createEl(
       'select',
       'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100'

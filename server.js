@@ -11,6 +11,7 @@ const PORT = process.env.PORT || 3000;
 // Serve only public static assets (avoid exposing package.json / server.js)
 const PUBLIC_FILES = new Map([
   ['/index.html', 'index.html'],
+  ['/a11y.css', 'a11y.css'],
   ['/app.js', 'app.js'],
   ['/pools.js', 'pools.js'],
   ['/log.js', 'log.js'],
@@ -18,6 +19,7 @@ const PUBLIC_FILES = new Map([
   ['/roles.js', 'roles.js'],
   ['/radar.js', 'radar.js'],
   ['/tasks.js', 'tasks.js'],
+  ['/help.js', 'help.js'],
   ['/manifest.json', 'manifest.json'],
   ['/sw.js', 'sw.js'],
 ]);

@@ -1,0 +1,398 @@
+/**
+ * AI Master Dashboard — Accessibility Stylesheet (a11y.css)
+ * Handles:
+ *  - Font scaling via --font-scale on <html>
+ *  - High contrast mode (.hc-mode on <body>)
+ *  - Reduce motion mode (.reduce-motion on <body> + prefers-reduced-motion)
+ *  - Colorblind-safe mode (.cb-mode on <body>) with patterns & borders
+ *  - Visible focus rings, skip link, sr-only utility, help drawer, tour & tooltips
+ */
+
+:root {
+  --font-scale: 1;
+  --focus-ring: #22c55e;
+}
+
+html[data-font-size='small'] {
+  --font-scale: 0.875;
+}
+
+html[data-font-size='normal'] {
+  --font-scale: 1;
+}
+
+html[data-font-size='large'] {
+  --font-scale: 1.15;
+}
+
+html {
+  font-size: calc(16px * var(--font-scale));
+}
+
+/* Keep interactive touch targets >= 44px even when Small font scale is active */
+button,
+[role='button'],
+[role='tab'],
+a.tap-target,
+summary {
+  min-height: 44px;
+}
+
+button[role='switch'] {
+  min-height: 32px;
+}
+
+button.min-w-\[44px\],
+[role='button'].min-w-\[44px\] {
+  min-width: 44px;
+}
+
+/* Screen-reader only utility */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Skip to content link (visible on keyboard focus) */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 120;
+  padding: 12px 18px;
+  min-height: 44px;
+  border-radius: 10px;
+  background: #22c55e;
+  color: #052e16;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transition: top 120ms ease;
+}
+
+.skip-link:focus {
+  top: 12px;
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* High-visibility focus rings everywhere */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--focus-ring) !important;
+  outline-offset: 2px !important;
+}
+
+/* ======================================================================== */
+/* HIGH CONTRAST MODE (.hc-mode on <body>)                                  */
+/* ======================================================================== */
+
+body.hc-mode {
+  --bg: #000000;
+  --card: #000000;
+  --border: #ffffff;
+  --text: #ffffff;
+  --muted: #f0f0f0;
+  --accent: #00ff88;
+  --focus-ring: #00ff88;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+body.hc-mode header,
+body.hc-mode nav,
+body.hc-mode main,
+body.hc-mode .bg-canvas,
+body.hc-mode .bg-surface,
+body.hc-mode .bg-surfaceHover,
+body.hc-mode .modal-panel,
+body.hc-mode #help-drawer-panel,
+body.hc-mode #tour-card {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+body.hc-mode .text-slate-100,
+body.hc-mode .text-slate-200,
+body.hc-mode .text-slate-300,
+body.hc-mode .text-slate-400,
+body.hc-mode .text-slate-500 {
+  color: #ffffff !important;
+}
+
+body.hc-mode .text-emerald-300,
+body.hc-mode .text-emerald-400,
+body.hc-mode .text-emerald-400\/90 {
+  color: #00ff88 !important;
+}
+
+body.hc-mode .bg-accent,
+body.hc-mode .bg-emerald-500 {
+  background-color: #00ff88 !important;
+  color: #000000 !important;
+  border-color: #00ff88 !important;
+}
+
+body.hc-mode .border,
+body.hc-mode .border-b,
+body.hc-mode .border-t,
+body.hc-mode .slot-card,
+body.hc-mode .pool-card,
+body.hc-mode button,
+body.hc-mode input,
+body.hc-mode textarea,
+body.hc-mode select,
+body.hc-mode .rounded-full,
+body.hc-mode .rounded-lg,
+body.hc-mode .rounded-xl,
+body.hc-mode .rounded-2xl {
+  border-width: 2px !important;
+  border-color: #ffffff !important;
+}
+
+body.hc-mode .nav-tab[aria-selected='true'] {
+  color: #00ff88 !important;
+  border-top: 3px solid #00ff88 !important;
+}
+
+body.hc-mode .h-1\.5,
+body.hc-mode .h-2,
+body.hc-mode .h-1 {
+  border: 1px solid #ffffff !important;
+  background-color: #000000 !important;
+}
+
+body.hc-mode .h-1\.5 > div,
+body.hc-mode .h-2 > div,
+body.hc-mode .h-1 > div {
+  background-color: #00ff88 !important;
+}
+
+/* ======================================================================== */
+/* COLORBLIND-SAFE MODE (.cb-mode on <body>)                                */
+/* ======================================================================== */
+
+body.cb-mode .slot-card[data-status='ready'] {
+  border-style: solid !important;
+  border-width: 2px !important;
+  border-color: #22c55e !important;
+}
+
+body.cb-mode .slot-card[data-status='cooldown'] {
+  border-style: dashed !important;
+  border-width: 2px !important;
+  border-color: #f59e0b !important;
+}
+
+body.cb-mode .slot-card[data-status='exhausted'] {
+  border-style: solid !important;
+  border-width: 2px !important;
+  border-color: #ef4444 !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 10px,
+    rgba(239, 68, 68, 0.1) 10px,
+    rgba(239, 68, 68, 0.1) 14px
+  );
+}
+
+body.cb-mode [data-role='progress-fill'] {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 6px,
+    rgba(255, 255, 255, 0.25) 6px,
+    rgba(255, 255, 255, 0.25) 9px
+  );
+}
+
+body.cb-mode .cb-pct-badge {
+  display: inline-block !important;
+}
+
+.cb-pct-badge {
+  display: none;
+}
+
+/* ======================================================================== */
+/* REDUCE MOTION MODE (.reduce-motion + OS preference)                      */
+/* ======================================================================== */
+
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ======================================================================== */
+/* HELP DRAWER (Right side on desktop, fullscreen on mobile)                */
+/* ======================================================================== */
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+#help-drawer-panel {
+  animation: drawerSlideIn 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.help-faq-item summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.help-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.help-faq-item[open] .help-faq-chevron {
+  transform: rotate(180deg);
+}
+
+/* ======================================================================== */
+/* FIRST-RUN TOUR SPOTLIGHT                                                 */
+/* ======================================================================== */
+
+@keyframes tourPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px #22c55e, 0 0 0 8px rgba(34, 197, 94, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 4px #22c55e, 0 0 0 14px rgba(34, 197, 94, 0.12);
+  }
+}
+
+.tour-highlight {
+  position: relative !important;
+  z-index: 95 !important;
+  border-radius: 14px;
+  animation: tourPulse 1.6s ease-in-out infinite;
+}
+
+#tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+#tour-card {
+  position: fixed;
+  z-index: 100;
+  width: min(340px, calc(100vw - 24px));
+}
+
+/* ======================================================================== */
+/* CONTEXTUAL TOOLTIPS                                                      */
+/* ======================================================================== */
+
+.ctx-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ctx-tooltip-btn {
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ctx-tooltip-btn::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 9999px;
+  border: 1px solid #374151;
+  background: #111827;
+  z-index: -1;
+}
+
+.ctx-tooltip-btn:hover,
+.ctx-tooltip-btn:focus-visible {
+  color: #22c55e;
+}
+
+.ctx-tooltip-btn:hover::before,
+.ctx-tooltip-btn:focus-visible::before {
+  border-color: #22c55e;
+}
+
+.ctx-tooltip-btn.is-unseen::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #22c55e;
+}
+
+.ctx-tooltip-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 230px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #374151;
+  background: #111827;
+  color: #f1f5f9;
+  font-size: 12px;
+  line-height: 1.4;
+  z-index: 65;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+}
+
+body.hc-mode .ctx-tooltip-popover {
+  background: #000000;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+}

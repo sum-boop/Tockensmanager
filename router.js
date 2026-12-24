@@ -462,21 +462,16 @@
         api.createEl(
           'p',
           'mt-1.5 text-sm text-slate-400',
-          state.pools.length === 0
-            ? 'Add a few quota pools first, then link them into an ordered fallback chain.'
-            : 'Create a chain like "Coding" to fall back cleanly when your primary account hits a limit.'
+          'No fallback chains yet. Create one to auto-pick ready AIs.'
         )
       );
       const cta = api.createEl(
         'button',
         'mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
-        state.pools.length === 0 ? 'Go to Pools' : 'Add First Chain'
+        '+ New Chain'
       );
       cta.type = 'button';
-      cta.addEventListener('click', () => {
-        if (state.pools.length === 0) api.switchTab('pools');
-        else openChainForm(null);
-      });
+      cta.addEventListener('click', () => openChainForm(null));
       empty.appendChild(cta);
       view.appendChild(empty);
       return;
@@ -594,7 +589,7 @@
           const arrows = api.createEl('div', 'flex items-center gap-1 shrink-0');
           const upBtn = api.createEl(
             'button',
-            'min-h-[40px] min-w-[40px] rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-300 text-sm transition-colors disabled:opacity-30',
+            'min-h-[44px] min-w-[44px] rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-300 text-sm transition-colors disabled:opacity-30',
             '↑'
           );
           upBtn.type = 'button';
@@ -610,7 +605,7 @@
 
           const downBtn = api.createEl(
             'button',
-            'min-h-[40px] min-w-[40px] rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-300 text-sm transition-colors disabled:opacity-30',
+            'min-h-[44px] min-w-[44px] rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-300 text-sm transition-colors disabled:opacity-30',
             '↓'
           );
           downBtn.type = 'button';
