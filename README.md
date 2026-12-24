@@ -1,6 +1,23 @@
 # AI Master Dashboard
 
-A lightweight, mobile-first Progressive Web App (PWA) for tracking AI tool cooldown timers, free-tier quota pools, prompt usage logs, smart routing, fallback chains, and **multi-AI workflow management**. Runs as a zero-build static site on **GitHub Pages** or directly via `file://`.
+[![Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages-f38020?logo=cloudflarepages&logoColor=white)](https://dash.cloudflare.com)
+[![GitHub Pages](https://img.shields.io/badge/Deploy-GitHub%20Pages-222222?logo=githubpages&logoColor=white)](https://pages.github.com)
+
+> **No backend needed — static only.** Zero build step, zero npm packages at runtime, zero server code. Works simultaneously on **Cloudflare Pages**, **GitHub Pages**, and `file://`.
+
+- **Cloudflare Pages URL**: `https://<project>.pages.dev` *(recommended — faster CDN, free unlimited bandwidth)*
+- **GitHub Pages URL**: `https://<your-username>.github.io/<repo-name>/`
+
+### Deploy to Cloudflare Pages (Recommended)
+1. Push this repo to GitHub (`server.js` / `package.json` are excluded via `.gitignore`).
+2. In <https://dash.cloudflare.com> → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
+3. Use **Framework preset**: `None`, **Build command**: *(empty)*, **Build output directory**: `/` (or `.`).
+4. Full dual-platform instructions, direct upload, custom domains, and troubleshooting are in **[DEPLOY.md](./DEPLOY.md)**.
+
+### Why no Firebase?
+AI Master Dashboard is **localStorage-only and privacy-first**. Your AI tool schedules, prompts, task context, usage logs, and optional Telegram bot token stay exclusively on your device — no sign-in, no third-party database, no tracking, and instant offline access after first load.
+
+A lightweight, mobile-first Progressive Web App (PWA) for tracking AI tool cooldown timers, free-tier quota pools, prompt usage logs, smart routing, fallback chains, and **multi-AI workflow management**.
 
 ## Core Features (MVP)
 
@@ -93,7 +110,15 @@ Bottom tab bar (7 thumb-friendly tabs, URL hash synced):
 ├── help.js         # Help drawer, 10-item FAQ, 5-step guided tour, contextual tooltips
 ├── ux.js           # Onboarding wizard, quick actions bar, suggestions, PTR, undo toast, DnD
 ├── manifest.json   # PWA manifest (relative paths)
-├── sw.js           # Network-first code / cache-first media service worker (v8)
+├── sw.js           # Network-first code / cache-first media service worker (v9)
+├── _headers        # Cloudflare Pages security & PWA cache headers
+├── _redirects      # Cloudflare Pages SPA fallback
+├── _routes.json    # Optional Cloudflare Pages routes doc (no Functions)
+├── wrangler.toml   # Cloudflare Pages config & docs
+├── .gitignore      # Ignores preview-only Node files & dev-preview/
+├── scripts/
+│   └── deploy-check.js  # Local static deploy sanity check
+├── DEPLOY.md       # Dual-platform Cloudflare Pages + GitHub Pages guide
 ├── README.md
 └── icons/
     ├── icon.svg
@@ -103,17 +128,13 @@ Bottom tab bar (7 thumb-friendly tabs, URL hash synced):
     └── apple-touch-icon.png
 ```
 
-## Deploy to GitHub Pages
+## Deploy to Cloudflare Pages & GitHub Pages
 
-1. Push all static files to your repository root:
-   ```bash
-   git add index.html app.js pools.js log.js router.js roles.js radar.js tasks.js manifest.json sw.js README.md icons/
-   git commit -m "Add Phase 3 workflow management (tasks, handoff, roles, radar)"
-   git push origin main
-   ```
-   *(GitHub Pages ignores preview-only `server.js` and `package.json`.)*
-2. Under **Settings → Pages**, deploy from **`main`** / **`/ (root)`**.
-3. Open `https://<your-username>.github.io/<repo-name>/` and install via **Settings → Install App** (Android) or **Share → Add to Home Screen** (iOS Safari).
+See **[DEPLOY.md](./DEPLOY.md)** for full step-by-step guides (Git connect, direct upload, custom domains, PWA verification, and troubleshooting).
+
+- **Local sanity check**: `node scripts/deploy-check.js`
+- **GitHub Pages**: Push static files to `main` (preview-only `server.js`/`package.json` are ignored by `.gitignore`) and enable **Settings → Pages → `main` / `/ (root)`**.
+- **Cloudflare Pages**: Connect the same repo with **Framework preset: None**, empty build command, and build output `/`.
 
 ## Local Testing
 

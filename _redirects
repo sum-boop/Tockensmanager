@@ -1,0 +1,5 @@
+# Cloudflare Pages SPA fallback
+# Note: The app uses hash-based routing (#dashboard, #tasks, #pools, etc.),
+# so GitHub Pages and Cloudflare Pages both work out of the box. This rule
+# ensures any direct deep path also resolves cleanly to index.html.
+/*    /index.html    200

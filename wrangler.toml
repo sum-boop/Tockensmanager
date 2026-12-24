@@ -1,0 +1,9 @@
+# Cloudflare Pages configuration (documentation & CLI deploys)
+# Zero-config Git deployments work without this file when you set:
+#   Framework preset: None
+#   Build command:    (empty)
+#   Build output dir: . (or / in dashboard)
+
+name = "tokensmanager"
+compatibility_date = "2024-12-01"
+pages_build_output_dir = "."

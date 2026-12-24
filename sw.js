@@ -1,10 +1,12 @@
 /**
  * AI Master Dashboard — Service Worker
- * Uses relative paths so it works cleanly on GitHub Pages subpaths
- * (e.g. https://username.github.io/repo-name/).
+ * Uses relative paths so it works cleanly on Cloudflare Pages and
+ * GitHub Pages subpaths (e.g. https://username.github.io/repo-name/).
+ * Bump CACHE_VERSION after major changes to force cache invalidation.
  */
 
-const CACHE_NAME = 'ai-master-dashboard-v8';
+const CACHE_VERSION = 'v9';
+const CACHE_NAME = `ai-master-dashboard-${CACHE_VERSION}`;
 
 const APP_SHELL = [
   './',

@@ -1,0 +1,15 @@
+# Dependencies & OS / logs
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+
+# Local / preview-only Node files (not needed on Cloudflare Pages or GitHub Pages)
+dev-preview/
+server.js
+package.json
+package-lock.json
+bun.lock
+
+# Do NOT ignore static deployment & PWA files:
+# icons/, manifest.json, sw.js, _headers, _redirects, _routes.json, wrangler.toml
