@@ -645,14 +645,23 @@
     }
   }
 
+  function persistInitialState(data) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      storageAvailable = false;
+    }
+  }
+
   function loadState() {
     if (!testLocalStorage()) {
       storageAvailable = false;
       return structuredCloneSafe(DEFAULT_STATE);
     }
+    let rawV3 = null;
     try {
       // 1. Prefer v3 if present
-      const rawV3 = window.localStorage.getItem(STORAGE_KEY);
+      rawV3 = window.localStorage.getItem(STORAGE_KEY);
       if (rawV3) {
         return sanitizeState(JSON.parse(rawV3));
       }
@@ -672,7 +681,7 @@
           });
           migratedFrom = 'v2';
           // Preserve ai_dashboard_v2 untouched as backup
-          saveState(migrated, false);
+          persistInitialState(migrated);
           return migrated;
         }
       }
@@ -693,16 +702,23 @@
           });
           migratedFrom = 'v1';
           // Preserve ai_dashboard_v1 untouched as backup
-          saveState(migrated, false);
+          persistInitialState(migrated);
           return migrated;
         }
       }
 
       // 4. Fresh install
       const initial = structuredCloneSafe(DEFAULT_STATE);
-      saveState(initial, false);
+      persistInitialState(initial);
       return initial;
     } catch {
+      if (rawV3) {
+        try {
+          window.localStorage.setItem('ai_dashboard_v3_corrupt', rawV3);
+        } catch {
+          // Ignore backup write failures
+        }
+      }
       return structuredCloneSafe(DEFAULT_STATE);
     }
   }
