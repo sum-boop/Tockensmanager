@@ -336,7 +336,10 @@
     // Auto-zero pool quota if reset cycle already passed on load
     if (resetAt && resetAt <= Date.now()) {
       adjustedUsed = 0;
-      resetAt = calculateResetTimestamp(resetRule, customMinutes, Date.now());
+      resetAt =
+        resetRule === 'rolling_5h' || resetRule === 'custom_minutes'
+          ? null
+          : calculateResetTimestamp(resetRule, customMinutes, Date.now());
     }
 
     const rpmLimit =
