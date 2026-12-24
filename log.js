@@ -42,11 +42,17 @@
    * Appends a usage log entry and increments the pool's quotaUsed.
    * Reused by both Log tab and Router "Use This Pool" action.
    */
-  function recordUsage({ poolId, taskType, tokensEstimated, note = '' }) {
+  function recordUsage({ poolId, taskType, tokensEstimated, note = '', units }) {
     const api = API();
     const state = api.getState();
     const pool = api.findPool(poolId);
     const tokens = Math.max(0, Math.round(Number(tokensEstimated) || 0));
+    const hasExplicitUnits = typeof units === 'number' && Number.isFinite(units) && units >= 0;
+    const charged = hasExplicitUnits
+      ? Math.round(units)
+      : pool && pool.quotaUnit === 'requests'
+        ? 1
+        : tokens;
 
     const entry = {
       id: api.generateId('log'),
@@ -54,17 +60,19 @@
       poolId: poolId || '',
       taskType: api.TASK_TYPES.includes(taskType) ? taskType : 'fast_chat',
       tokensEstimated: tokens,
+      units: charged,
       note: String(note || '').trim().slice(0, 300),
     };
 
-    state.usageLog.unshift(entry);
     if (pool) {
-      pool.quotaUsed = Math.max(0, (pool.quotaUsed || 0) + tokens);
       if (!pool.resetAt) {
         pool.resetAt = api.calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, entry.ts);
       }
+      pool.quotaUsed = Math.max(0, (pool.quotaUsed || 0) + charged);
+      entry.cycleResetAt = pool.resetAt;
     }
 
+    state.usageLog.unshift(entry);
     api.saveState();
     return entry;
   }
@@ -237,8 +245,14 @@
     taskWrap.appendChild(taskLbl);
     taskWrap.appendChild(taskSel);
 
+    const initialPool = api.findPool(draftPoolId);
+    const isInitialReq = Boolean(initialPool && initialPool.quotaUnit === 'requests');
     const tokWrap = api.createEl('div');
-    const tokLbl = api.createEl('label', 'block text-xs font-medium text-slate-300 mb-1', 'Estimated Tokens / Units');
+    const tokLbl = api.createEl(
+      'label',
+      'block text-xs font-medium text-slate-300 mb-1',
+      isInitialReq ? 'Requests' : 'Estimated Tokens / Units'
+    );
     tokLbl.setAttribute('for', 'log-tokens-input');
     const tokInput = api.createEl(
       'input',
@@ -248,7 +262,7 @@
     tokInput.type = 'number';
     tokInput.min = '0';
     tokInput.step = '1';
-    tokInput.value = String(estimateTokens(draftPrompt).estimate || 0);
+    tokInput.value = isInitialReq ? '1' : String(estimateTokens(draftPrompt).estimate || 0);
     tokWrap.appendChild(tokLbl);
     tokWrap.appendChild(tokInput);
 
@@ -302,14 +316,25 @@
     }
     updateEstimator();
 
+    function syncUnitField() {
+      const selected = api.findPool(poolSel.value);
+      const isReq = Boolean(selected && selected.quotaUnit === 'requests');
+      tokLbl.textContent = isReq ? 'Requests' : 'Estimated Tokens / Units';
+      tokInput.value = isReq ? '1' : String(estimateTokens(promptInput.value).estimate || 0);
+    }
+
     promptInput.addEventListener('input', () => {
       draftPrompt = promptInput.value;
-      const est = estimateTokens(draftPrompt);
-      tokInput.value = String(est.estimate);
+      const selected = api.findPool(poolSel.value);
+      if (!selected || selected.quotaUnit !== 'requests') {
+        const est = estimateTokens(draftPrompt);
+        tokInput.value = String(est.estimate);
+      }
       updateEstimator();
     });
     poolSel.addEventListener('change', () => {
       draftPoolId = poolSel.value;
+      syncUnitField();
     });
     taskSel.addEventListener('change', () => {
       draftTaskType = taskSel.value;
@@ -321,25 +346,38 @@
     formCard.addEventListener('submit', (e) => {
       e.preventDefault();
       if (state.pools.length === 0) return;
-      const tokens = Math.max(0, Math.round(Number(tokInput.value) || 0));
-      if (tokens <= 0) {
+      const inputVal = Math.max(0, Math.round(Number(tokInput.value) || 0));
+      if (inputVal <= 0) {
         api.showToast('Enter at least 1 token/unit to log', 'warning');
         tokInput.focus();
         return;
       }
       const pool = api.findPool(poolSel.value);
-      recordUsage({
-        poolId: poolSel.value,
-        taskType: taskSel.value,
-        tokensEstimated: tokens,
-        note: noteInput.value,
-      });
+      const isReq = Boolean(pool && pool.quotaUnit === 'requests');
+      const entry = recordUsage(
+        isReq
+          ? {
+              poolId: poolSel.value,
+              taskType: taskSel.value,
+              tokensEstimated: estimateTokens(promptInput.value).estimate,
+              units: inputVal,
+              note: noteInput.value,
+            }
+          : {
+              poolId: poolSel.value,
+              taskType: taskSel.value,
+              tokensEstimated: inputVal,
+              note: noteInput.value,
+            }
+      );
+      const loggedAmount = typeof entry.units === 'number' ? entry.units : entry.tokensEstimated;
+      const unitLabel = isReq ? 'req' : 'tok';
       draftPrompt = '';
       draftNote = '';
       visibleCount = PAGE_SIZE;
       api.notifyDataChanged();
       api.showToast(
-        `Logged ${api.formatCompactNumber(tokens)} to ${pool ? pool.label : 'pool'}`,
+        `Logged ${api.formatCompactNumber(loggedAmount)} ${unitLabel} to ${pool ? pool.label : 'pool'}`,
         'success'
       );
     });
@@ -487,7 +525,7 @@
         api.createEl(
           'span',
           'font-mono tabular-nums text-xs font-semibold text-emerald-400',
-          `${entry.tokensEstimated.toLocaleString()} ${pool && pool.quotaUnit === 'requests' ? 'req' : 'tok'}`
+          `${(typeof entry.units === 'number' ? entry.units : entry.tokensEstimated).toLocaleString()} ${pool && pool.quotaUnit === 'requests' ? 'req' : 'tok'}`
         )
       );
       info.appendChild(top);
@@ -513,7 +551,12 @@
         const st = api.getState();
         const targetPool = api.findPool(entry.poolId);
         if (targetPool) {
-          targetPool.quotaUsed = Math.max(0, (targetPool.quotaUsed || 0) - (entry.tokensEstimated || 0));
+          const sameOrLegacyCycle =
+            typeof entry.cycleResetAt !== 'number' || entry.cycleResetAt === targetPool.resetAt;
+          if (sameOrLegacyCycle) {
+            const deduct = typeof entry.units === 'number' ? entry.units : (entry.tokensEstimated || 0);
+            targetPool.quotaUsed = Math.max(0, (targetPool.quotaUsed || 0) - deduct);
+          }
         }
         st.usageLog = st.usageLog.filter((item) => item.id !== entry.id);
         api.saveState();
