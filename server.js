@@ -1,0 +1,31 @@
+import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Serve only public static assets (avoid exposing package.json / server.js)
+const PUBLIC_FILES = new Map([
+  ['/index.html', 'index.html'],
+  ['/app.js', 'app.js'],
+  ['/manifest.json', 'manifest.json'],
+  ['/sw.js', 'sw.js'],
+]);
+
+app.use('/icons', express.static(path.join(__dirname, 'icons')));
+
+app.get('/{*splat}', (req, res) => {
+  const fileName = PUBLIC_FILES.get(req.path);
+  if (fileName) {
+    return res.sendFile(path.join(__dirname, fileName));
+  }
+  return res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`AI Master Dashboard preview running on http://0.0.0.0:${PORT}`);
+});
