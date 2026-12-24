@@ -190,18 +190,29 @@
     <header
       class="sticky top-0 z-30 border-b border-borderSubtle bg-canvas/90 backdrop-blur-md"
     >
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-        <h1
-          class="text-base sm:text-lg font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0 truncate"
-        >
-          AI Master Dashboard
-        </h1>
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <h1
+            class="text-base sm:text-lg font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0 truncate"
+          >
+            AI Master Dashboard
+          </h1>
+          <button
+            id="active-task-pill"
+            type="button"
+            title="Quick-switch active task"
+            class="is-hidden min-h-[34px] max-w-[160px] sm:max-w-[240px] px-2.5 rounded-full border border-borderSubtle bg-surface hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors inline-flex items-center gap-1.5 shrink"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true"></span>
+            <span id="active-task-pill-label" class="truncate">Now: Task</span>
+          </button>
+        </div>
 
         <div class="flex items-center gap-2 shrink-0">
           <button
             id="btn-add-slot"
             type="button"
-            class="min-h-[44px] px-3.5 sm:px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+            class="min-h-[44px] px-3 sm:px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
           >
             <svg
               class="w-4 h-4 shrink-0"
@@ -245,13 +256,28 @@
 
     <!-- Main Workspace -->
     <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 main-pb-nav">
-      <!-- Non-blocking notices (offline / storage fallback) -->
+      <!-- Non-blocking notices (window alert / offline / storage fallback) -->
+      <div
+        id="window-alert-banner"
+        class="is-hidden mb-4 px-4 py-2.5 rounded-xl border border-red-500/40 bg-red-500/10 text-red-200 text-sm flex flex-wrap items-center justify-between gap-2"
+        role="status"
+      >
+        <span id="window-alert-text" class="text-xs sm:text-sm font-medium"></span>
+        <button
+          id="btn-window-alert-go"
+          type="button"
+          class="min-h-[34px] px-3 rounded-lg border border-red-400/40 bg-red-500/20 hover:bg-red-500/30 text-red-100 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+        >
+          Open Radar
+        </button>
+      </div>
+
       <div
         id="offline-banner"
         class="is-hidden mb-4 px-4 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-sm flex items-center justify-between gap-3"
         role="status"
       >
-        <span>Offline mode — local timers, pools, and prompt queues continue working normally.</span>
+        <span>Offline mode — local timers, pools, tasks, and prompt queues continue working normally.</span>
       </div>
 
       <div
@@ -358,19 +384,25 @@
         ></section>
       </div>
 
-      <!-- TAB 2: Pools / Quota Ledger (rendered by pools.js) -->
+      <!-- TAB 2: Task Workspace (rendered by tasks.js) -->
+      <div id="view-tasks" class="tab-view is-hidden" role="tabpanel" aria-label="Tasks"></div>
+
+      <!-- TAB 3: Pools / Quota Ledger (rendered by pools.js) -->
       <div id="view-pools" class="tab-view is-hidden" role="tabpanel" aria-label="Pools"></div>
 
-      <!-- TAB 3: Usage Log + Token Estimator (rendered by log.js) -->
+      <!-- TAB 4: Usage Log + Token Estimator (rendered by log.js) -->
       <div id="view-log" class="tab-view is-hidden" role="tabpanel" aria-label="Usage Log"></div>
 
-      <!-- TAB 4: Best-Free-App Router (rendered by router.js) -->
+      <!-- TAB 5: Best-Free-App Router (rendered by router.js) -->
       <div id="view-router" class="tab-view is-hidden" role="tabpanel" aria-label="Router"></div>
 
-      <!-- TAB 5: Fallback Chains (rendered by router.js) -->
+      <!-- Fallback Chains view (accessible from Router switcher & #chains hash) -->
       <div id="view-chains" class="tab-view is-hidden" role="tabpanel" aria-label="Fallback Chains"></div>
 
-      <!-- TAB 6: Settings (full mobile-friendly tab view) -->
+      <!-- TAB 6: Window Radar (rendered by radar.js) -->
+      <div id="view-radar" class="tab-view is-hidden" role="tabpanel" aria-label="Window Radar"></div>
+
+      <!-- TAB 7: Settings (full mobile-friendly tab view) -->
       <div id="view-settings" class="tab-view is-hidden" role="tabpanel" aria-label="Settings">
         <div class="mb-5">
           <h2 class="text-xl font-semibold text-slate-100">Settings</h2>
@@ -498,13 +530,13 @@
             </p>
           </section>
 
-          <!-- Data backup (v2 JSON + Usage Log CSV) -->
+          <!-- Data backup (v3 JSON + Usage Log CSV) -->
           <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
             <div>
               <h3 class="text-sm font-semibold text-slate-100">Local Backup &amp; Export</h3>
               <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                Saved locally under <code class="font-mono text-slate-300">ai_dashboard_v2</code>.
-                Any previous <code class="font-mono text-slate-300">ai_dashboard_v1</code> data is kept intact as a backup.
+                Saved locally under <code class="font-mono text-slate-300">ai_dashboard_v3</code>.
+                Any previous <code class="font-mono text-slate-300">v1</code>/<code class="font-mono text-slate-300">v2</code> data is kept intact as a backup.
               </p>
             </div>
             <p id="backup-stats" class="text-xs text-slate-400 tabular-nums"></p>
@@ -514,7 +546,7 @@
                 type="button"
                 class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
               >
-                Export JSON (v2)
+                Export JSON (v3)
               </button>
               <button
                 id="btn-export-csv"
@@ -538,17 +570,110 @@
               </button>
             </div>
           </section>
+
+          <!-- Window Radar Alerts & Default Roles -->
+          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-100">Window Radar Alerts</h3>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  Show a banner when a pool with queued tasks is about to close.
+                </p>
+              </div>
+              <button
+                id="toggle-window-alerts"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                aria-label="Toggle window radar alerts"
+                class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-accent shrink-0"
+              >
+                <span
+                  id="toggle-window-alerts-knob"
+                  class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-6"
+                ></span>
+              </button>
+            </div>
+            <div class="flex items-center gap-3">
+              <label for="input-window-warn-mins" class="text-xs font-medium text-slate-300 whitespace-nowrap">
+                Warn before close (min)
+              </label>
+              <input
+                id="input-window-warn-mins"
+                type="number"
+                min="5"
+                max="720"
+                step="5"
+                class="w-24 min-h-[40px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm font-mono text-slate-100 tabular-nums"
+              />
+            </div>
+            <div class="pt-2 border-t border-borderSubtle flex items-center justify-between gap-2">
+              <span class="text-xs text-slate-400">Default AI chains per role</span>
+              <button
+                id="btn-open-default-roles"
+                type="button"
+                class="min-h-[40px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
+              >
+                Configure Roles
+              </button>
+            </div>
+          </section>
+
+          <!-- Per-Pool Handoff Templates (optional) -->
+          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-100">Handoff Templates (Optional)</h3>
+              <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                Customize handoff format per pool (e.g., concise for Grok, detailed for Claude).
+                Placeholders: <code class="font-mono text-slate-300">{{GOAL}}</code>,
+                <code class="font-mono text-slate-300">{{SUMMARY}}</code>,
+                <code class="font-mono text-slate-300">{{QUESTIONS}}</code>,
+                <code class="font-mono text-slate-300">{{FILES}}</code>,
+                <code class="font-mono text-slate-300">{{LAST_RESPONSE}}</code>,
+                <code class="font-mono text-slate-300">{{NEXT_STEP}}</code>.
+              </p>
+            </div>
+            <div>
+              <label for="select-handoff-pool" class="block text-xs font-medium text-slate-300 mb-1">Pool</label>
+              <select
+                id="select-handoff-pool"
+                class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100"
+              ></select>
+            </div>
+            <textarea
+              id="input-handoff-template"
+              rows="4"
+              placeholder="Leave empty to use the default structured handoff prompt..."
+              class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 resize-y"
+            ></textarea>
+            <div class="flex items-center justify-end gap-2">
+              <button
+                id="btn-clear-handoff-template"
+                type="button"
+                class="min-h-[40px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300"
+              >
+                Use Default
+              </button>
+              <button
+                id="btn-save-handoff-template"
+                type="button"
+                class="min-h-[40px] px-3.5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-xs font-semibold"
+              >
+                Save Template
+              </button>
+            </div>
+          </section>
         </div>
       </div>
     </main>
 
-    <!-- Fixed Mobile-First Bottom Tab Bar -->
+    <!-- Fixed Mobile-First Bottom Tab Bar (7 compact tabs) -->
     <nav
       id="bottom-nav"
       aria-label="Primary navigation"
       class="fixed bottom-0 left-0 right-0 z-40 border-t border-borderSubtle bg-canvas/95 backdrop-blur-md nav-pb-safe"
     >
-      <div class="max-w-6xl mx-auto grid grid-cols-6 h-[60px]">
+      <div class="max-w-6xl mx-auto grid grid-cols-7 h-[60px]">
         <button
           type="button"
           data-tab="dashboard"
@@ -562,7 +687,21 @@
             <rect x="3" y="14" width="7" height="7" rx="1.5" />
             <rect x="14" y="14" width="7" height="7" rx="1.5" />
           </svg>
-          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Dashboard</span>
+          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Home</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="tasks"
+          role="tab"
+          aria-selected="false"
+          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 11l3 3L22 4" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
+          </svg>
+          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Tasks</span>
         </button>
 
         <button
@@ -577,7 +716,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 1.66 3.58 3 8 3s8-1.34 8-3V7" />
           </svg>
-          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Pools</span>
+          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Pools</span>
         </button>
 
         <button
@@ -592,7 +731,7 @@
             <rect x="9" y="3" width="6" height="4" rx="1" />
             <path stroke-linecap="round" d="M9 12h6M9 16h4" />
           </svg>
-          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Log</span>
+          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Log</span>
         </button>
 
         <button
@@ -607,21 +746,21 @@
             <circle cx="18" cy="6" r="2.5" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 18H11a2 2 0 002-2V8a2 2 0 012-2h.5" />
           </svg>
-          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Router</span>
+          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Router</span>
         </button>
 
         <button
           type="button"
-          data-tab="chains"
+          data-tab="radar"
           role="tab"
           aria-selected="false"
           class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 007.54.54l2.5-2.5a5 5 0 00-7.07-7.07l-1.43 1.42" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14 11a5 5 0 00-7.54-.54l-2.5 2.5a5 5 0 007.07 7.07l1.42-1.42" />
+            <circle cx="12" cy="12" r="9" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
           </svg>
-          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Chains</span>
+          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Radar</span>
         </button>
 
         <button
@@ -639,7 +778,7 @@
             />
             <circle cx="12" cy="12" r="3" />
           </svg>
-          <span class="text-[11px] font-medium whitespace-nowrap leading-none">Settings</span>
+          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Settings</span>
         </button>
       </div>
     </nav>
@@ -1210,6 +1349,302 @@
       </div>
     </div>
 
+    <!-- ================================================================ -->
+    <!-- MODAL 7: Create / Edit Workflow Task                             -->
+    <!-- ================================================================ -->
+    <div
+      id="modal-task-form"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="task-form-title"
+    >
+      <form
+        id="form-task"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+      >
+        <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
+          <h2 id="task-form-title" class="text-lg font-semibold text-slate-100">New Task</h2>
+          <button
+            type="button"
+            data-close-modal="modal-task-form"
+            aria-label="Close task form"
+            class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas transition-colors inline-flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="task-form-fields" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+        <div class="px-5 py-3 pb-safe sm:py-3.5 border-t border-borderSubtle bg-canvas/40 flex items-center justify-end gap-2.5 shrink-0">
+          <button
+            type="button"
+            data-close-modal="modal-task-form"
+            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-200 text-sm font-medium transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            id="btn-task-submit"
+            type="submit"
+            class="min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors"
+          >
+            Create Task
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODAL 8: Handoff Prompt Generator (Fullscreen-friendly)          -->
+    <!-- ================================================================ -->
+    <div
+      id="modal-handoff"
+      class="is-hidden fixed inset-0 z-[55] flex items-center justify-center sm:p-4 bg-black/80 backdrop-blur-sm modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="handoff-title"
+    >
+      <div class="modal-panel w-full h-full sm:h-[88vh] sm:max-w-2xl flex flex-col sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden">
+        <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
+          <div class="min-w-0">
+            <h2 id="handoff-title" class="text-lg font-semibold text-slate-100">Handoff Prompt</h2>
+            <p id="handoff-subtitle" class="text-xs text-slate-400 truncate mt-0.5"></p>
+          </div>
+          <button
+            type="button"
+            data-close-modal="modal-handoff"
+            aria-label="Close handoff prompt"
+            class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas transition-colors inline-flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col gap-2 min-h-0">
+          <p class="text-xs text-amber-300">Edit before copy if you want to trim or add notes.</p>
+          <textarea
+            id="handoff-textarea"
+            class="flex-1 w-full rounded-xl bg-canvas border border-borderSubtle p-3 text-xs sm:text-sm font-mono text-slate-100 leading-relaxed resize-none"
+          ></textarea>
+        </div>
+        <div class="px-5 py-3 pb-safe sm:py-3.5 border-t border-borderSubtle bg-canvas/40 flex items-center justify-end gap-2.5 shrink-0">
+          <button
+            id="btn-handoff-copy"
+            type="button"
+            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-200 text-sm font-medium transition-colors"
+          >
+            Copy
+          </button>
+          <button
+            id="btn-handoff-copy-open"
+            type="button"
+            class="min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors"
+          >
+            Copy + Open AI
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODAL 9: Quick Task Switcher ("Now Working On" pill)             -->
+    <!-- ================================================================ -->
+    <div
+      id="modal-task-switch"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="task-switch-title"
+    >
+      <div class="modal-panel w-full sm:max-w-md max-h-[80vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden">
+        <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
+          <div>
+            <h2 id="task-switch-title" class="text-base font-semibold text-slate-100">Switch Active Task</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Auto-checkpoints your current task first.</p>
+          </div>
+          <button
+            type="button"
+            data-close-modal="modal-task-switch"
+            aria-label="Close task switcher"
+            class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas transition-colors inline-flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="task-switch-list" class="p-4 overflow-y-auto space-y-2 pb-safe"></div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODAL 10: Default Role Chains Configuration                      -->
+    <!-- ================================================================ -->
+    <div
+      id="modal-roles"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="roles-modal-title"
+    >
+      <form
+        id="form-roles"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+      >
+        <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
+          <div>
+            <h2 id="roles-modal-title" class="text-lg font-semibold text-slate-100">Default Role Chains</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Ordered fallback pools for Prompt Writer, Executor, and Reviewer.</p>
+          </div>
+          <button
+            type="button"
+            data-close-modal="modal-roles"
+            aria-label="Close role settings"
+            class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas transition-colors inline-flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="roles-form-fields" class="p-5 overflow-y-auto space-y-3 flex-1"></div>
+        <div class="px-5 py-3 pb-safe sm:py-3.5 border-t border-borderSubtle bg-canvas/40 flex items-center justify-end gap-2.5 shrink-0">
+          <button
+            type="button"
+            data-close-modal="modal-roles"
+            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-200 text-sm font-medium transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors"
+          >
+            Save Roles
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODAL 11: Add AI Response                                        -->
+    <!-- ================================================================ -->
+    <div
+      id="modal-add-response"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="add-response-title"
+    >
+      <form
+        id="form-add-response"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+      >
+        <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
+          <h2 id="add-response-title" class="text-lg font-semibold text-slate-100">Add AI Response</h2>
+          <button
+            type="button"
+            data-close-modal="modal-add-response"
+            aria-label="Close response modal"
+            class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas transition-colors inline-flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-3 flex-1">
+          <div>
+            <label for="input-ai-response" class="block text-xs font-medium text-slate-300 mb-1">
+              Paste AI reply (saved to history &amp; used in handoffs)
+            </label>
+            <textarea
+              id="input-ai-response"
+              rows="6"
+              required
+              placeholder="Paste the output from your AI tool..."
+              class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 resize-y"
+            ></textarea>
+          </div>
+          <div>
+            <label for="input-response-summary" class="block text-xs font-medium text-slate-300 mb-1">
+              Short summary note to append to "What's been done" (optional)
+            </label>
+            <input
+              id="input-response-summary"
+              type="text"
+              maxlength="300"
+              placeholder="e.g. Refactored token validation helper"
+              class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 placeholder:text-slate-500"
+            />
+          </div>
+        </div>
+        <div class="px-5 py-3 pb-safe sm:py-3.5 border-t border-borderSubtle bg-canvas/40 flex items-center justify-end gap-2.5 shrink-0">
+          <button
+            type="button"
+            data-close-modal="modal-add-response"
+            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-200 text-sm font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold"
+          >
+            Save Response
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODAL 12: Manual Checkpoint                                      -->
+    <!-- ================================================================ -->
+    <div
+      id="modal-checkpoint"
+      class="is-hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="checkpoint-title"
+    >
+      <form
+        id="form-checkpoint"
+        class="modal-panel w-full max-w-sm rounded-2xl bg-surface border border-borderSubtle p-5 shadow-2xl space-y-4"
+      >
+        <h2 id="checkpoint-title" class="text-base font-semibold text-slate-100">Save Checkpoint</h2>
+        <div>
+          <label for="input-checkpoint-label" class="block text-xs font-medium text-slate-300 mb-1">
+            Label (optional)
+          </label>
+          <input
+            id="input-checkpoint-label"
+            type="text"
+            maxlength="80"
+            placeholder="e.g. After auth logic"
+            class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 placeholder:text-slate-500"
+          />
+        </div>
+        <div class="flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            data-close-modal="modal-checkpoint"
+            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-slate-200 text-sm font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold"
+          >
+            Save
+          </button>
+        </div>
+      </form>
+    </div>
+
     <!-- Toast Container (positioned above fixed bottom tab bar) -->
     <div
       id="toast-container"
@@ -1218,9 +1653,12 @@
     ></div>
 
     <!-- Modular vanilla JS (classic defer scripts so file:// works without CORS errors) -->
-    <script src="./app.js" defer></script>
-    <script src="./pools.js" defer></script>
-    <script src="./log.js" defer></script>
-    <script src="./router.js" defer></script>
+    <script src="./app.js?v=3.0.0" defer></script>
+    <script src="./pools.js?v=3.0.0" defer></script>
+    <script src="./log.js?v=3.0.0" defer></script>
+    <script src="./router.js?v=3.0.0" defer></script>
+    <script src="./roles.js?v=3.0.0" defer></script>
+    <script src="./radar.js?v=3.0.0" defer></script>
+    <script src="./tasks.js?v=3.0.0" defer></script>
   </body>
 </html>

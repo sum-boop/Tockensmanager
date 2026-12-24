@@ -103,6 +103,34 @@
   /* Router Tab Rendering                                                     */
   /* ------------------------------------------------------------------------ */
 
+  function buildSubNav(activeKey) {
+    const api = API();
+    const wrap = api.createEl(
+      'div',
+      'mb-5 inline-flex items-center p-1 rounded-xl bg-surface border border-borderSubtle'
+    );
+    wrap.setAttribute('role', 'tablist');
+    [
+      ['router', 'Smart Router'],
+      ['chains', 'Fallback Chains'],
+    ].forEach(([key, label]) => {
+      const selected = activeKey === key;
+      const btn = api.createEl(
+        'button',
+        `min-h-[38px] px-3.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+          selected ? 'bg-canvas text-slate-100' : 'text-slate-400 hover:text-slate-100'
+        }`,
+        label
+      );
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(selected));
+      btn.addEventListener('click', () => api.switchTab(key));
+      wrap.appendChild(btn);
+    });
+    return wrap;
+  }
+
   function renderRouter() {
     const api = API();
     const view = api.$('view-router');
@@ -111,6 +139,8 @@
     const state = api.getState();
     const nowMs = Date.now();
     view.innerHTML = '';
+
+    view.appendChild(buildSubNav('router'));
 
     // Heading
     const head = api.createEl('div', 'mb-5');
@@ -320,6 +350,12 @@
       if (forecast && forecast.hasUsage) {
         reasons.push(`${forecast.willExhaustBeforeReset ? '⚠ ' : ''}${forecast.label}`);
       }
+      if (window.RolesModule && typeof window.RolesModule.getTasksQueuedForPool === 'function') {
+        const waitingTasks = window.RolesModule.getTasksQueuedForPool(pool.id).length;
+        if (waitingTasks > 0) {
+          reasons.push(`${waitingTasks} ${waitingTasks === 1 ? 'task' : 'tasks'} waiting`);
+        }
+      }
       left.appendChild(api.createEl('p', 'text-xs text-slate-400 tabular-nums', reasons.join(' · ')));
 
       const estNow = getEstTokens();
@@ -394,6 +430,8 @@
     const state = api.getState();
     const nowMs = Date.now();
     view.innerHTML = '';
+
+    view.appendChild(buildSubNav('chains'));
 
     // Heading
     const head = api.createEl('div', 'mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3');

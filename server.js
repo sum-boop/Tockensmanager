@@ -15,6 +15,9 @@ const PUBLIC_FILES = new Map([
   ['/pools.js', 'pools.js'],
   ['/log.js', 'log.js'],
   ['/router.js', 'router.js'],
+  ['/roles.js', 'roles.js'],
+  ['/radar.js', 'radar.js'],
+  ['/tasks.js', 'tasks.js'],
   ['/manifest.json', 'manifest.json'],
   ['/sw.js', 'sw.js'],
 ]);
@@ -22,6 +25,7 @@ const PUBLIC_FILES = new Map([
 app.use('/icons', express.static(path.join(__dirname, 'icons')));
 
 app.get('/{*splat}', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
   const fileName = PUBLIC_FILES.get(req.path);
   if (fileName) {
     return res.sendFile(path.join(__dirname, fileName));

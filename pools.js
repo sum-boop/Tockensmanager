@@ -466,7 +466,7 @@
       delBtn.addEventListener('click', () => {
         api.openConfirm({
           title: `Delete pool "${pool.label}"?`,
-          message: 'This removes the pool and strips it from fallback chains. Existing log history is kept.',
+          message: 'This removes the pool and strips it from fallback chains. Log history is kept; any tasks referencing this pool will show a reassignment notice.',
           confirmLabel: 'Delete Pool',
           onConfirm: () => {
             const st = api.getState();

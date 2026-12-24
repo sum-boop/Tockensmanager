@@ -14,7 +14,8 @@
   /* ------------------------------------------------------------------------ */
 
   const STORAGE_KEY_V1 = 'ai_dashboard_v1';
-  const STORAGE_KEY = 'ai_dashboard_v2';
+  const STORAGE_KEY_V2 = 'ai_dashboard_v2';
+  const STORAGE_KEY = 'ai_dashboard_v3';
   const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000; // UTC+5:30 (IST has no DST)
 
   const TASK_TYPES = ['coding', 'writing', 'reasoning', 'vision', 'long_context', 'fast_chat'];
@@ -26,13 +27,19 @@
     long_context: 'Long Context',
     fast_chat: 'Fast Chat',
   };
-  const VALID_TABS = ['dashboard', 'pools', 'log', 'router', 'chains', 'settings'];
+  const VALID_TABS = ['dashboard', 'tasks', 'pools', 'log', 'router', 'chains', 'radar', 'settings'];
   const MODAL_IDS = [
     'modal-detail',
     'modal-hit-limit',
     'modal-slot-form',
     'modal-pool-form',
     'modal-chain-form',
+    'modal-task-form',
+    'modal-handoff',
+    'modal-task-switch',
+    'modal-roles',
+    'modal-add-response',
+    'modal-checkpoint',
     'modal-confirm',
   ];
 
@@ -88,15 +95,27 @@
   ];
 
   const DEFAULT_STATE = {
-    version: 2,
+    version: 3,
     slots: DEFAULT_SLOTS.map((s) => ({ ...s, queuedTasks: [] })),
     pools: [],
     usageLog: [],
     fallbackChains: [],
+    tasks: [],
+    roles: {
+      prompt_writer: [],
+      executor: [],
+      reviewer: [],
+    },
+    windowAlerts: {
+      enabled: true,
+      warnMinutesBefore: 60,
+    },
+    activeTaskId: null,
     settings: {
       notificationsEnabled: true,
       telegramBotToken: '',
       telegramChatId: '',
+      handoffTemplates: {},
     },
   };
 
@@ -105,7 +124,7 @@
   /* ------------------------------------------------------------------------ */
 
   let storageAvailable = true;
-  let migratedFromV1 = false;
+  let migratedFrom = null; // 'v1' | 'v2' | null
   let state = loadState();
   let activeTab = getTabFromHash();
   let activeFilter = 'all'; // 'all' | 'ready' | 'cooldown' | 'queued'
@@ -360,6 +379,96 @@
     return { id, name, taskType, order };
   }
 
+  function sanitizeTask(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const title = typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim().slice(0, 80) : 'Untitled Task';
+    const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : generateId('task');
+    const validTypes = ['coding', 'writing', 'reasoning', 'review', 'prompt'];
+    const type = validTypes.includes(raw.type) ? raw.type : 'coding';
+    const validStatuses = ['active', 'paused', 'waiting', 'blocked', 'complete'];
+    const status = validStatuses.includes(raw.status) ? raw.status : 'active';
+    const goal = typeof raw.goal === 'string' ? raw.goal.slice(0, 4000) : '';
+    const validRoles = ['prompt_writer', 'executor', 'reviewer'];
+    const currentRole = validRoles.includes(raw.currentRole) ? raw.currentRole : 'executor';
+    const currentPoolId = typeof raw.currentPoolId === 'string' ? raw.currentPoolId.trim() : '';
+
+    const cleanChain = (arr) =>
+      Array.isArray(arr) ? [...new Set(arr.map((x) => String(x).trim()).filter(Boolean))] : [];
+
+    const roleChains = {
+      prompt_writer: raw.roleChains ? cleanChain(raw.roleChains.prompt_writer) : [],
+      executor: raw.roleChains ? cleanChain(raw.roleChains.executor) : [],
+      reviewer: raw.roleChains ? cleanChain(raw.roleChains.reviewer) : [],
+    };
+
+    const rawCtx = raw.context && typeof raw.context === 'object' ? raw.context : {};
+    const files = Array.isArray(rawCtx.files)
+      ? rawCtx.files
+          .filter((f) => f && typeof f === 'object')
+          .map((f) => ({
+            name: typeof f.name === 'string' ? f.name.trim().slice(0, 120) : 'snippet.txt',
+            content: typeof f.content === 'string' ? f.content.slice(0, 20000) : '',
+          }))
+      : [];
+    const context = {
+      originalPrompt: typeof rawCtx.originalPrompt === 'string' ? rawCtx.originalPrompt.slice(0, 8000) : '',
+      runningSummary: typeof rawCtx.runningSummary === 'string' ? rawCtx.runningSummary.slice(0, 4000) : '',
+      openQuestions: Array.isArray(rawCtx.openQuestions)
+        ? rawCtx.openQuestions.map((q) => String(q).trim()).filter(Boolean)
+        : [],
+      files,
+    };
+
+    const history = Array.isArray(raw.history)
+      ? raw.history
+          .filter((h) => h && typeof h === 'object')
+          .map((h) => ({
+            ts: typeof h.ts === 'number' && Number.isFinite(h.ts) ? Math.floor(h.ts) : Date.now(),
+            role: validRoles.includes(h.role) ? h.role : currentRole,
+            poolId: typeof h.poolId === 'string' ? h.poolId : '',
+            action: typeof h.action === 'string' ? h.action : 'note',
+            text: typeof h.text === 'string' ? h.text.slice(0, 8000) : '',
+            response: typeof h.response === 'string' ? h.response.slice(0, 8000) : '',
+            tokens: typeof h.tokens === 'number' && Number.isFinite(h.tokens) && h.tokens >= 0 ? Math.round(h.tokens) : 0,
+          }))
+      : [];
+
+    const queuedSubprompts = Array.isArray(raw.queuedSubprompts)
+      ? raw.queuedSubprompts.map((s) => String(s).trim()).filter(Boolean)
+      : [];
+
+    const checkpoints = Array.isArray(raw.checkpoints)
+      ? raw.checkpoints
+          .filter((c) => c && typeof c === 'object' && c.snapshot)
+          .slice(0, 25)
+          .map((c) => ({
+            ts: typeof c.ts === 'number' && Number.isFinite(c.ts) ? Math.floor(c.ts) : Date.now(),
+            label: typeof c.label === 'string' ? c.label.slice(0, 80) : 'Checkpoint',
+            snapshot: c.snapshot,
+          }))
+      : [];
+
+    const nowMs = Date.now();
+    return {
+      id,
+      title,
+      type,
+      status,
+      goal,
+      currentRole,
+      currentPoolId,
+      roleChains,
+      context,
+      history,
+      queuedSubprompts,
+      checkpoints,
+      needsSwitch: Boolean(raw.needsSwitch),
+      switchReason: typeof raw.switchReason === 'string' ? raw.switchReason.slice(0, 200) : '',
+      createdAt: typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt) ? Math.floor(raw.createdAt) : nowMs,
+      updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? Math.floor(raw.updatedAt) : nowMs,
+    };
+  }
+
   function sanitizeState(raw) {
     if (!raw || typeof raw !== 'object') {
       return structuredCloneSafe(DEFAULT_STATE);
@@ -378,6 +487,28 @@
     const fallbackChains = Array.isArray(raw.fallbackChains)
       ? raw.fallbackChains.map(sanitizeChain).filter(Boolean)
       : [];
+    const tasks = Array.isArray(raw.tasks) ? raw.tasks.map(sanitizeTask).filter(Boolean) : [];
+
+    const cleanRoleList = (arr) =>
+      Array.isArray(arr) ? [...new Set(arr.map((x) => String(x).trim()).filter(Boolean))] : [];
+    const roles = {
+      prompt_writer: raw.roles ? cleanRoleList(raw.roles.prompt_writer) : [],
+      executor: raw.roles ? cleanRoleList(raw.roles.executor) : [],
+      reviewer: raw.roles ? cleanRoleList(raw.roles.reviewer) : [],
+    };
+
+    const rawAlerts = raw.windowAlerts && typeof raw.windowAlerts === 'object' ? raw.windowAlerts : {};
+    const windowAlerts = {
+      enabled: typeof rawAlerts.enabled === 'boolean' ? rawAlerts.enabled : true,
+      warnMinutesBefore:
+        typeof rawAlerts.warnMinutesBefore === 'number' &&
+        Number.isFinite(rawAlerts.warnMinutesBefore) &&
+        rawAlerts.warnMinutesBefore >= 5
+          ? Math.min(720, Math.round(rawAlerts.warnMinutesBefore))
+          : 60,
+    };
+
+    const activeTaskId = typeof raw.activeTaskId === 'string' && raw.activeTaskId.trim() ? raw.activeTaskId.trim() : null;
 
     const notificationsEnabled =
       raw.settings && typeof raw.settings.notificationsEnabled === 'boolean'
@@ -394,16 +525,30 @@
         ? raw.settings.telegramChatId.trim()
         : '';
 
+    const handoffTemplates = {};
+    if (raw.settings && raw.settings.handoffTemplates && typeof raw.settings.handoffTemplates === 'object') {
+      Object.entries(raw.settings.handoffTemplates).forEach(([k, v]) => {
+        if (typeof k === 'string' && typeof v === 'string' && v.trim()) {
+          handoffTemplates[k] = v.slice(0, 4000);
+        }
+      });
+    }
+
     return {
-      version: 2,
+      version: 3,
       slots,
       pools,
       usageLog,
       fallbackChains,
+      tasks,
+      roles,
+      windowAlerts,
+      activeTaskId,
       settings: {
         notificationsEnabled,
         telegramBotToken,
         telegramChatId,
+        handoffTemplates,
       },
     };
   }
@@ -414,8 +559,9 @@
     const hasPools = Array.isArray(parsed.pools);
     const hasLog = Array.isArray(parsed.usageLog);
     const hasChains = Array.isArray(parsed.fallbackChains);
-    // Accept both v1 (slots array) and v2 (any primary collection present)
-    return hasSlots || hasPools || hasLog || hasChains;
+    const hasTasks = Array.isArray(parsed.tasks);
+    // Accept v1, v2, and v3 backups
+    return hasSlots || hasPools || hasLog || hasChains || hasTasks;
   }
 
   function structuredCloneSafe(obj) {
@@ -439,45 +585,65 @@
       return structuredCloneSafe(DEFAULT_STATE);
     }
     try {
-      // 1. Prefer v2 if present
-      const rawV2 = window.localStorage.getItem(STORAGE_KEY);
-      if (rawV2) {
-        return sanitizeState(JSON.parse(rawV2));
+      // 1. Prefer v3 if present
+      const rawV3 = window.localStorage.getItem(STORAGE_KEY);
+      if (rawV3) {
+        return sanitizeState(JSON.parse(rawV3));
       }
 
-      // 2. Non-destructive auto-migration from ai_dashboard_v1 -> ai_dashboard_v2
-      const rawV1 = window.localStorage.getItem(STORAGE_KEY_V1);
-      if (rawV1) {
-        const parsedV1 = JSON.parse(rawV1);
-        if (parsedV1 && typeof parsedV1 === 'object') {
+      // 2. Non-destructive auto-migration from ai_dashboard_v2 -> ai_dashboard_v3
+      const rawV2 = window.localStorage.getItem(STORAGE_KEY_V2);
+      if (rawV2) {
+        const parsedV2 = JSON.parse(rawV2);
+        if (parsedV2 && typeof parsedV2 === 'object') {
           const migrated = sanitizeState({
-            version: 2,
-            slots: parsedV1.slots,
-            pools: [],
-            usageLog: [],
-            fallbackChains: [],
-            settings: parsedV1.settings,
+            ...parsedV2,
+            version: 3,
+            tasks: [],
+            roles: { prompt_writer: [], executor: [], reviewer: [] },
+            windowAlerts: { enabled: true, warnMinutesBefore: 60 },
+            activeTaskId: null,
           });
-          migratedFromV1 = true;
-          // Intentionally DO NOT remove ai_dashboard_v1 — preserve as backup key
+          migratedFrom = 'v2';
+          // Preserve ai_dashboard_v2 untouched as backup
           saveState(migrated, false);
           return migrated;
         }
       }
 
-      // 3. Fresh install
+      // 3. Non-destructive auto-migration from ai_dashboard_v1 -> ai_dashboard_v3
+      const rawV1 = window.localStorage.getItem(STORAGE_KEY_V1);
+      if (rawV1) {
+        const parsedV1 = JSON.parse(rawV1);
+        if (parsedV1 && typeof parsedV1 === 'object') {
+          const migrated = sanitizeState({
+            version: 3,
+            slots: parsedV1.slots,
+            pools: [],
+            usageLog: [],
+            fallbackChains: [],
+            tasks: [],
+            settings: parsedV1.settings,
+          });
+          migratedFrom = 'v1';
+          // Preserve ai_dashboard_v1 untouched as backup
+          saveState(migrated, false);
+          return migrated;
+        }
+      }
+
+      // 4. Fresh install
       const initial = structuredCloneSafe(DEFAULT_STATE);
       saveState(initial, false);
       return initial;
     } catch {
-      // Corrupted JSON or blocked storage
       return structuredCloneSafe(DEFAULT_STATE);
     }
   }
 
   function saveState(nextState = state, showWarn = true) {
     state = nextState;
-    state.version = 2;
+    state.version = 3;
     if (!storageAvailable) {
       if (showWarn) showEl($('storage-warning'));
       return;
@@ -1203,10 +1369,15 @@
     if (activeTab === 'pools' && window.PoolsModule && typeof window.PoolsModule.tick === 'function') {
       window.PoolsModule.tick(nowMs);
     }
+
+    // Keep Window Radar alert banner fresh every tick
+    if (window.RadarModule && typeof window.RadarModule.updateAlertBanner === 'function') {
+      window.RadarModule.updateAlertBanner(nowMs);
+    }
   }
 
   /* ------------------------------------------------------------------------ */
-  /* Modal Helpers                                                            */
+  /* Modal Helpers (with Android back button support)                         */
   /* ------------------------------------------------------------------------ */
 
   function openModal(id) {
@@ -1214,9 +1385,17 @@
     if (!modal) return;
     showEl(modal);
     document.body.style.overflow = 'hidden';
+    // Push a lightweight history entry so Android back button dismisses modals
+    if (!window.history.state || window.history.state.modal !== id) {
+      try {
+        window.history.pushState({ modal: id }, '', window.location.hash || '#dashboard');
+      } catch {
+        // Ignore restricted history environments
+      }
+    }
   }
 
-  function closeModal(id) {
+  function closeModal(id, fromPopState = false) {
     const modal = $(id);
     if (!modal) return;
     hideEl(modal);
@@ -1230,6 +1409,37 @@
     if (!anyOpen) {
       document.body.style.overflow = '';
     }
+    if (!fromPopState && window.history.state && window.history.state.modal === id) {
+      try {
+        window.history.back();
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  function closeTopmostModal(fromPopState = false) {
+    const order = [
+      'modal-confirm',
+      'modal-handoff',
+      'modal-checkpoint',
+      'modal-add-response',
+      'modal-task-switch',
+      'modal-task-form',
+      'modal-roles',
+      'modal-hit-limit',
+      'modal-slot-form',
+      'modal-pool-form',
+      'modal-chain-form',
+      'modal-detail',
+    ];
+    for (const id of order) {
+      if (isVisible($(id))) {
+        closeModal(id, fromPopState);
+        return true;
+      }
+    }
+    return false;
   }
 
   function openConfirm({ title, message, confirmLabel = 'Confirm', onConfirm }) {
@@ -1518,15 +1728,15 @@
     const span = btn ? btn.querySelector('span') : null;
     if (!btn || !span) return;
 
-    if (tab === 'pools') {
+    if (tab === 'tasks') {
+      showEl(btn);
+      span.textContent = 'New Task';
+    } else if (tab === 'pools') {
       showEl(btn);
       span.textContent = 'Add Pool';
     } else if (tab === 'chains') {
       showEl(btn);
       span.textContent = 'Add Chain';
-    } else if (tab === 'dashboard') {
-      showEl(btn);
-      span.textContent = 'Add Slot';
     } else {
       showEl(btn);
       span.textContent = 'Add Slot';
@@ -1536,12 +1746,61 @@
   function updateBackupStats() {
     const el = $('backup-stats');
     if (!el) return;
-    el.textContent = `${state.slots.length} slots · ${state.pools.length} pools · ${state.usageLog.length} logs · ${state.fallbackChains.length} chains`;
+    const taskCount = Array.isArray(state.tasks) ? state.tasks.length : 0;
+    el.textContent = `${state.slots.length} slots · ${taskCount} tasks · ${state.pools.length} pools · ${state.usageLog.length} logs · ${state.fallbackChains.length} chains`;
+  }
+
+  function updateWorkflowSettingsUI() {
+    const toggle = $('toggle-window-alerts');
+    const knob = $('toggle-window-alerts-knob');
+    const minsInput = $('input-window-warn-mins');
+    const cfg = state.windowAlerts || { enabled: true, warnMinutesBefore: 60 };
+
+    if (toggle && knob) {
+      toggle.setAttribute('aria-checked', String(Boolean(cfg.enabled)));
+      toggle.classList.toggle('bg-accent', Boolean(cfg.enabled));
+      toggle.classList.toggle('bg-slate-700', !cfg.enabled);
+      knob.classList.toggle('translate-x-6', Boolean(cfg.enabled));
+      knob.classList.toggle('translate-x-1', !cfg.enabled);
+    }
+    if (minsInput && document.activeElement !== minsInput) {
+      minsInput.value = String(cfg.warnMinutesBefore || 60);
+    }
+
+    // Per-pool handoff template editor
+    const sel = $('select-handoff-pool');
+    const ta = $('input-handoff-template');
+    if (sel && ta) {
+      const prev = sel.value;
+      sel.innerHTML = '';
+      if (state.pools.length === 0) {
+        const opt = createEl('option', '', 'Add a pool first');
+        opt.value = '';
+        sel.appendChild(opt);
+        ta.value = '';
+        ta.disabled = true;
+      } else {
+        ta.disabled = false;
+        state.pools.forEach((p) => {
+          const slot = findSlot(p.slotId);
+          const opt = createEl('option', '', `${slot ? `${slot.emoji} ` : ''}${p.label}`);
+          opt.value = p.id;
+          if (p.id === prev) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        const tpls = (state.settings && state.settings.handoffTemplates) || {};
+        ta.value = tpls[sel.value] || '';
+      }
+    }
   }
 
   function renderActiveView() {
     if (activeTab === 'dashboard') {
       renderGrid();
+    } else if (activeTab === 'tasks') {
+      if (window.TasksModule && typeof window.TasksModule.render === 'function') {
+        window.TasksModule.render();
+      }
     } else if (activeTab === 'pools') {
       if (window.PoolsModule && typeof window.PoolsModule.render === 'function') {
         window.PoolsModule.render();
@@ -1558,10 +1817,22 @@
       if (window.RouterModule && typeof window.RouterModule.renderChains === 'function') {
         window.RouterModule.renderChains();
       }
+    } else if (activeTab === 'radar') {
+      if (window.RadarModule && typeof window.RadarModule.render === 'function') {
+        window.RadarModule.render();
+      }
     } else if (activeTab === 'settings') {
       updateNotificationSettingsUI();
+      updateWorkflowSettingsUI();
       updateInstallUI();
       updateBackupStats();
+    }
+
+    if (window.TasksModule && typeof window.TasksModule.updateActiveTaskPill === 'function') {
+      window.TasksModule.updateActiveTaskPill();
+    }
+    if (window.RadarModule && typeof window.RadarModule.updateAlertBanner === 'function') {
+      window.RadarModule.updateAlertBanner();
     }
   }
 
@@ -1575,8 +1846,10 @@
       else hideEl(view);
     });
 
+    // Highlight 'router' tab when viewing either #router or #chains
+    const navMatch = next === 'chains' ? 'router' : next;
     document.querySelectorAll('.nav-tab').forEach((btn) => {
-      const isSelected = btn.dataset.tab === next;
+      const isSelected = btn.dataset.tab === navMatch;
       btn.setAttribute('aria-selected', String(isSelected));
       btn.classList.toggle('border-accent', isSelected);
       btn.classList.toggle('border-transparent', !isSelected);
@@ -1605,12 +1878,12 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ai-dashboard-v2-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `ai-dashboard-v3-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('Backup exported (v2 JSON)', 'success');
+    showToast('Backup exported (v3 JSON)', 'success');
   }
 
   function notifyDataChanged() {
@@ -1635,7 +1908,9 @@
   function bindEvents() {
     // Header contextual primary button & settings gear
     $('btn-add-slot').addEventListener('click', () => {
-      if (activeTab === 'pools' && window.PoolsModule && typeof window.PoolsModule.openForm === 'function') {
+      if (activeTab === 'tasks' && window.TasksModule && typeof window.TasksModule.openTaskFormModal === 'function') {
+        window.TasksModule.openTaskFormModal(null);
+      } else if (activeTab === 'pools' && window.PoolsModule && typeof window.PoolsModule.openForm === 'function') {
         window.PoolsModule.openForm(null);
       } else if (activeTab === 'chains' && window.RouterModule && typeof window.RouterModule.openChainForm === 'function') {
         window.RouterModule.openChainForm(null);
@@ -1645,6 +1920,12 @@
     });
     $('btn-open-settings').addEventListener('click', () => switchTab('settings'));
 
+    // Window alert banner CTA
+    const alertGo = $('btn-window-alert-go');
+    if (alertGo) {
+      alertGo.addEventListener('click', () => switchTab('radar'));
+    }
+
     // Storage-warning quick export
     $('btn-storage-export').addEventListener('click', exportStateJson);
 
@@ -1653,7 +1934,11 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // Browser back / forward hash routing
+    // Browser back / forward hash routing + modal dismissal on Android back
+    window.addEventListener('popstate', () => {
+      if (closeTopmostModal(true)) return;
+      switchTab(getTabFromHash(), false);
+    });
     window.addEventListener('hashchange', () => {
       switchTab(getTabFromHash(), false);
     });
@@ -1682,20 +1967,7 @@
     // Escape closes topmost modal
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      const order = [
-        'modal-confirm',
-        'modal-hit-limit',
-        'modal-slot-form',
-        'modal-pool-form',
-        'modal-chain-form',
-        'modal-detail',
-      ];
-      for (const id of order) {
-        if (isVisible($(id))) {
-          closeModal(id);
-          break;
-        }
-      }
+      closeTopmostModal(false);
     });
 
     // Detail modal actions
@@ -1816,9 +2088,18 @@
 
       saveState();
       closeModal('modal-hit-limit');
+      if (window.TasksModule && typeof window.TasksModule.onSlotHitLimit === 'function') {
+        window.TasksModule.onSlotHitLimit(slot.id);
+      }
       renderGrid();
       if (activeDetailSlotId === slot.id && isVisible($('modal-detail'))) {
         renderDetailModalContent(slot.id);
+      }
+      if (window.TasksModule && typeof window.TasksModule.updateActiveTaskPill === 'function') {
+        window.TasksModule.updateActiveTaskPill();
+      }
+      if (window.RadarModule && typeof window.RadarModule.updateAlertBanner === 'function') {
+        window.RadarModule.updateAlertBanner();
       }
       showToast(
         `${slot.name} set to ${hitLimitType === 'exhausted' ? 'Exhausted' : 'Cooldown'}`,
@@ -2024,16 +2305,78 @@
     $('btn-reset-defaults').addEventListener('click', () => {
       openConfirm({
         title: 'Restore default state?',
-        message: 'This resets slots to Gemini, Claude, Grok, and AI Studio and clears pools, logs, and chains in ai_dashboard_v2. Any v1 backup key is untouched.',
+        message: 'This resets slots to Gemini, Claude, Grok, and AI Studio and clears tasks, pools, logs, and chains in ai_dashboard_v3. Any v1/v2 backup keys are untouched.',
         confirmLabel: 'Restore Defaults',
         onConfirm: () => {
           saveState(structuredCloneSafe(DEFAULT_STATE));
           notifyDataChanged();
           updateNotificationSettingsUI();
+          updateWorkflowSettingsUI();
           showToast('Default dashboard restored');
         },
       });
     });
+
+    // Window Radar Alerts & Default Roles settings
+    const waToggle = $('toggle-window-alerts');
+    if (waToggle) {
+      waToggle.addEventListener('click', () => {
+        if (!state.windowAlerts) state.windowAlerts = { enabled: true, warnMinutesBefore: 60 };
+        state.windowAlerts.enabled = !state.windowAlerts.enabled;
+        saveState();
+        updateWorkflowSettingsUI();
+        if (window.RadarModule) window.RadarModule.updateAlertBanner();
+      });
+    }
+    const waMins = $('input-window-warn-mins');
+    if (waMins) {
+      waMins.addEventListener('change', () => {
+        const val = Math.max(5, Math.min(720, Math.round(Number(waMins.value) || 60)));
+        if (!state.windowAlerts) state.windowAlerts = { enabled: true, warnMinutesBefore: 60 };
+        state.windowAlerts.warnMinutesBefore = val;
+        waMins.value = String(val);
+        saveState();
+        if (window.RadarModule) window.RadarModule.updateAlertBanner();
+      });
+    }
+    const rolesBtn = $('btn-open-default-roles');
+    if (rolesBtn) {
+      rolesBtn.addEventListener('click', () => {
+        if (window.RolesModule) window.RolesModule.openDefaultRolesModal();
+      });
+    }
+
+    // Per-pool handoff template settings
+    const hSel = $('select-handoff-pool');
+    const hTa = $('input-handoff-template');
+    if (hSel && hTa) {
+      hSel.addEventListener('change', () => {
+        const tpls = (state.settings && state.settings.handoffTemplates) || {};
+        hTa.value = tpls[hSel.value] || '';
+      });
+    }
+    const hSave = $('btn-save-handoff-template');
+    if (hSave && hSel && hTa) {
+      hSave.addEventListener('click', () => {
+        if (!hSel.value) return;
+        if (!state.settings.handoffTemplates) state.settings.handoffTemplates = {};
+        const val = hTa.value.trim();
+        if (val) state.settings.handoffTemplates[hSel.value] = val;
+        else delete state.settings.handoffTemplates[hSel.value];
+        saveState();
+        showToast('Handoff template saved', 'success');
+      });
+    }
+    const hClear = $('btn-clear-handoff-template');
+    if (hClear && hSel && hTa) {
+      hClear.addEventListener('click', () => {
+        if (!hSel.value) return;
+        if (state.settings.handoffTemplates) delete state.settings.handoffTemplates[hSel.value];
+        hTa.value = '';
+        saveState();
+        showToast('Reset to default handoff template');
+      });
+    }
 
     // Confirm dialog actions
     $('btn-confirm-cancel').addEventListener('click', () => closeModal('modal-confirm'));
@@ -2087,9 +2430,12 @@
     if (!isSecure) return;
 
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
-        // Offline or restricted preview — app still works normally
-      });
+      navigator.serviceWorker
+        .register('./sw.js', { scope: './', updateViaCache: 'none' })
+        .then((registration) => registration.update())
+        .catch(() => {
+          // Offline or restricted preview — app still works normally
+        });
     });
   }
 
@@ -2150,16 +2496,28 @@
     if (window.RouterModule && typeof window.RouterModule.init === 'function') {
       window.RouterModule.init();
     }
+    if (window.RolesModule && typeof window.RolesModule.init === 'function') {
+      window.RolesModule.init();
+    }
+    if (window.RadarModule && typeof window.RadarModule.init === 'function') {
+      window.RadarModule.init();
+    }
+    if (window.TasksModule && typeof window.TasksModule.init === 'function') {
+      window.TasksModule.init();
+    }
 
     updateNotificationSettingsUI();
+    updateWorkflowSettingsUI();
     updateInstallUI();
     updateBackupStats();
 
     // Activate initial tab from URL hash (without pushing extra history entry)
     switchTab(activeTab, false);
 
-    if (migratedFromV1) {
-      showToast('Migrated v1 slots & settings to v2', 'success');
+    if (migratedFrom === 'v2') {
+      showToast('Migrated v2 data to v3 workflow model', 'success');
+    } else if (migratedFrom === 'v1') {
+      showToast('Migrated v1 slots & settings to v3', 'success');
     }
 
     if (tickIntervalId) clearInterval(tickIntervalId);

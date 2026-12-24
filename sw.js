@@ -4,7 +4,7 @@
  * (e.g. https://username.github.io/repo-name/).
  */
 
-const CACHE_NAME = 'ai-master-dashboard-v4';
+const CACHE_NAME = 'ai-master-dashboard-v6';
 
 const APP_SHELL = [
   './',
@@ -13,6 +13,9 @@ const APP_SHELL = [
   './pools.js',
   './log.js',
   './router.js',
+  './roles.js',
+  './radar.js',
+  './tasks.js',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -25,7 +28,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -51,32 +54,52 @@ self.addEventListener('fetch', (event) => {
   // Navigation requests: network first with cached app shell fallback
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone)).catch(() => {});
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone)).catch(() => {});
+          }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match('./index.html', { ignoreSearch: true }))
     );
     return;
   }
 
-  // Same-origin app shell & icons: cache first, update in background
+  // Same-origin requests: network-first for code/data so HTML & JS never skew,
+  // cache-first for static image/icon assets.
   if (url.origin === self.location.origin) {
+    const isStaticMedia = /\.(png|jpg|jpeg|webp|svg|ico)$/i.test(url.pathname);
+
+    if (isStaticMedia) {
+      event.respondWith(
+        caches.match(request, { ignoreSearch: true }).then((cached) => {
+          const networkFetch = fetch(request)
+            .then((response) => {
+              if (response && response.ok) {
+                const clone = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, clone)).catch(() => {});
+              }
+              return response;
+            })
+            .catch(() => cached);
+          return cached || networkFetch;
+        })
+      );
+      return;
+    }
+
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              const clone = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || networkFetch;
-      })
+      fetch(request, { cache: 'no-cache' })
+        .then((response) => {
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, clone)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => caches.match(request, { ignoreSearch: true }))
     );
     return;
   }
