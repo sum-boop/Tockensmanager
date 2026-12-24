@@ -384,7 +384,14 @@
         ? Math.round(raw.tokensEstimated)
         : 0;
     const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 300) : '';
-    return { id, ts, poolId, taskType, tokensEstimated, note };
+    const entry = { id, ts, poolId, taskType, tokensEstimated, note };
+    if (typeof raw.units === 'number' && Number.isFinite(raw.units) && raw.units >= 0) {
+      entry.units = Math.round(raw.units);
+    }
+    if (typeof raw.cycleResetAt === 'number' && Number.isFinite(raw.cycleResetAt) && raw.cycleResetAt > 0) {
+      entry.cycleResetAt = raw.cycleResetAt;
+    }
+    return entry;
   }
 
   function sanitizeChain(raw) {
