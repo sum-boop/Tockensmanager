@@ -113,16 +113,20 @@
   function exportCsv() {
     const api = API();
     const state = api.getState();
-    const rows = [['timestamp', 'pool', 'task', 'tokens', 'note']];
+    const rows = [['timestamp', 'pool', 'task', 'tokens', 'units', 'unit', 'note']];
 
     state.usageLog.forEach((entry) => {
       const pool = api.findPool(entry.poolId);
       const poolName = pool ? pool.label : entry.poolId || 'Deleted pool';
+      const units = typeof entry.units === 'number' ? entry.units : entry.tokensEstimated;
+      const unit = pool ? (pool.quotaUnit === 'requests' ? 'req' : 'tok') : '';
       rows.push([
         new Date(entry.ts).toISOString(),
         poolName,
         api.TASK_TYPE_LABELS[entry.taskType] || entry.taskType,
         entry.tokensEstimated,
+        units,
+        unit,
         entry.note || '',
       ]);
     });

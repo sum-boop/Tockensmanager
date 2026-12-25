@@ -7,6 +7,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { spawnSync } from 'child_process';
 
 const root = process.cwd();
 let failures = 0;
@@ -111,6 +112,34 @@ if (versionMatch) {
   pass(`sw.js defines CACHE_VERSION = "${versionMatch[1]}"`);
 } else {
   fail('sw.js is missing CACHE_VERSION constant');
+}
+
+// 6. Syntax-check every .js file in repo root and scripts/
+const jsTargets = [];
+for (const f of fs.readdirSync(root)) {
+  const fp = path.join(root, f);
+  if (/\.js$/i.test(f) && fs.statSync(fp).isFile()) {
+    jsTargets.push(fp);
+  }
+}
+const scriptsDir = path.join(root, 'scripts');
+if (fs.existsSync(scriptsDir)) {
+  for (const f of fs.readdirSync(scriptsDir)) {
+    const fp = path.join(scriptsDir, f);
+    if (/\.js$/i.test(f) && fs.statSync(fp).isFile()) {
+      jsTargets.push(fp);
+    }
+  }
+}
+for (const fp of jsTargets) {
+  const rel = path.relative(root, fp);
+  const res = spawnSync(process.execPath, ['--check', fp], { encoding: 'utf8' });
+  if (res.status === 0) {
+    pass(`Syntax OK: ${rel}`);
+  } else {
+    const detail = (res.stderr || res.stdout || '').trim().split('\n')[0];
+    fail(`Syntax error in ${rel}${detail ? `: ${detail}` : ''}`);
+  }
 }
 
 // Summary

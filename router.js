@@ -336,6 +336,8 @@
       }
       left.appendChild(titleRow);
 
+      const isReqPool = pool.quotaUnit === 'requests';
+      const unitLabel = isReqPool ? 'req' : 'tok';
       const reasons = [];
       if (pool.resetAt && pool.resetAt > nowMs) {
         reasons.push(`Resets in ${api.formatCountdown(pool.resetAt - nowMs)}`);
@@ -345,7 +347,7 @@
       if (isUnlimited) {
         reasons.push('Unlimited quota');
       } else {
-        reasons.push(`${pct}% used · ${api.formatCompactNumber(remaining)} left`);
+        reasons.push(`${pct}% used · ${api.formatCompactNumber(remaining)} ${unitLabel} left`);
       }
       if (forecast && forecast.hasUsage) {
         reasons.push(`${forecast.willExhaustBeforeReset ? '⚠ ' : ''}${forecast.label}`);
@@ -359,14 +361,26 @@
       left.appendChild(api.createEl('p', 'text-xs text-slate-400 tabular-nums', reasons.join(' · ')));
 
       const estNow = getEstTokens();
-      if (!isUnlimited && estNow > 0 && estNow > remaining) {
-        left.appendChild(
-          api.createEl(
-            'p',
-            'text-xs text-amber-300',
-            `⚠ Prompt (~${api.formatCompactNumber(estNow)}) exceeds remaining quota (${api.formatCompactNumber(remaining)}).`
-          )
-        );
+      if (!isUnlimited) {
+        if (isReqPool) {
+          if (1 > remaining) {
+            left.appendChild(
+              api.createEl(
+                'p',
+                'text-xs text-amber-300',
+                `⚠ 1 req exceeds remaining quota (${api.formatCompactNumber(remaining)} req).`
+              )
+            );
+          }
+        } else if (estNow > 0 && estNow > remaining) {
+          left.appendChild(
+            api.createEl(
+              'p',
+              'text-xs text-amber-300',
+              `⚠ Prompt (~${api.formatCompactNumber(estNow)}) exceeds remaining quota (${api.formatCompactNumber(remaining)} tok).`
+            )
+          );
+        }
       }
 
       const useBtn = api.createEl(

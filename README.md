@@ -84,7 +84,7 @@ A lightweight, mobile-first Progressive Web App (PWA) for tracking AI tool coold
 
 - Active state is stored under **`localStorage` key `ai_dashboard_v3`**.
 - On first load, if **`ai_dashboard_v2`** or **`ai_dashboard_v1`** exists without `v3`, all existing slots, pools, logs, chains, and settings are migrated automatically.
-- **`ai_dashboard_v1` and `ai_dashboard_v2` are never deleted** — they remain in `localStorage` as backups.
+- **`ai_dashboard_v1` and `ai_dashboard_v2` are never deleted by migration** — they remain in `localStorage` as backups, though **Clear All Data** deletes them.
 
 ## Navigation
 
@@ -110,7 +110,7 @@ Bottom tab bar (7 thumb-friendly tabs, URL hash synced):
 ├── help.js         # Help drawer, 10-item FAQ, 5-step guided tour, contextual tooltips
 ├── ux.js           # Onboarding wizard, quick actions bar, suggestions, PTR, undo toast, DnD
 ├── manifest.json   # PWA manifest (relative paths)
-├── sw.js           # Network-first code / cache-first media service worker (v9)
+├── sw.js           # Network-first code / cache-first media service worker (v10)
 ├── _headers        # Cloudflare Pages security & PWA cache headers
 ├── _redirects      # Cloudflare Pages SPA fallback
 ├── _routes.json    # Optional Cloudflare Pages routes doc (no Functions)

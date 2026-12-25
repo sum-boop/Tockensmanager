@@ -16,6 +16,7 @@
   const STORAGE_KEY_V1 = 'ai_dashboard_v1';
   const STORAGE_KEY_V2 = 'ai_dashboard_v2';
   const STORAGE_KEY = 'ai_dashboard_v3';
+  const LAST_EXPORT_KEY = 'ai_dashboard_last_export';
   const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000; // UTC+5:30 (IST has no DST)
 
   const TASK_TYPES = ['coding', 'writing', 'reasoning', 'vision', 'long_context', 'fast_chat'];
@@ -2228,7 +2229,20 @@
     const el = $('backup-stats');
     if (!el) return;
     const taskCount = Array.isArray(state.tasks) ? state.tasks.length : 0;
-    el.textContent = `${state.slots.length} slots · ${taskCount} tasks · ${state.pools.length} pools · ${state.usageLog.length} logs · ${state.fallbackChains.length} chains`;
+    let lastBackupLabel = 'never';
+    try {
+      const raw = window.localStorage.getItem(LAST_EXPORT_KEY);
+      const ts = raw ? Number(raw) : 0;
+      if (Number.isFinite(ts) && ts > 0) {
+        const days = Math.max(0, Math.floor((Date.now() - ts) / (24 * 60 * 60 * 1000)));
+        if (days === 0) lastBackupLabel = 'today';
+        else if (days === 1) lastBackupLabel = '1 day ago';
+        else lastBackupLabel = `${days} days ago`;
+      }
+    } catch {
+      // Ignore
+    }
+    el.textContent = `${state.slots.length} slots · ${taskCount} tasks · ${state.pools.length} pools · ${state.usageLog.length} logs · ${state.fallbackChains.length} chains · Last backup: ${lastBackupLabel}`;
   }
 
   function updateWorkflowSettingsUI() {
@@ -2352,12 +2366,16 @@
   function clearAllData() {
     openConfirm({
       title: 'Clear all dashboard data?',
-      message: 'This erases ai_dashboard_v3 (slots, tasks, pools, logs, chains, and settings) and reloads defaults. Export a JSON backup first if you want to keep your data.',
+      message: 'This erases ai_dashboard_v3 (slots, tasks, pools, logs, chains, and settings) and old backups on this device (ai_dashboard_v2, ai_dashboard_v1, ai_dashboard_v3_corrupt, and last backup timestamp), then reloads defaults. Export a JSON backup first if you want to keep your data.',
       confirmLabel: 'Clear All Data',
       onConfirm: () => {
         if (storageAvailable) {
           try {
             window.localStorage.removeItem(STORAGE_KEY);
+            window.localStorage.removeItem(STORAGE_KEY_V2);
+            window.localStorage.removeItem(STORAGE_KEY_V1);
+            window.localStorage.removeItem('ai_dashboard_v3_corrupt');
+            window.localStorage.removeItem(LAST_EXPORT_KEY);
           } catch {
             // Ignore
           }
@@ -2480,6 +2498,12 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    try {
+      window.localStorage.setItem(LAST_EXPORT_KEY, String(Date.now()));
+    } catch {
+      // Ignore
+    }
+    updateBackupStats();
     showToast('Backup exported (Telegram details not included)', 'success');
   }
 
@@ -3002,6 +3026,7 @@
             applyPreferences();
             notifyDataChanged();
             updateNotificationSettingsUI();
+            updateWorkflowSettingsUI();
             updateAccessibilitySettingsUI();
             showToast(`Imported backup (${sanitized.slots.length} slots, ${sanitized.pools.length} pools)`, 'success');
           },
@@ -3231,6 +3256,7 @@
         applyPreferences();
         notifyDataChanged();
         updateNotificationSettingsUI();
+        updateWorkflowSettingsUI();
         updateAccessibilitySettingsUI();
       } catch {
         // Ignore malformed cross-tab update
