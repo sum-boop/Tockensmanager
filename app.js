@@ -156,6 +156,7 @@
   let lastSrAnnounceMs = 0;
   let expandedSlotIds = new Set();
   let openSwipeWrap = null;
+  let pendingRerenderAfterEdit = false;
 
   /* ------------------------------------------------------------------------ */
   /* DOM Helpers                                                              */
@@ -1187,6 +1188,7 @@
   }
 
   function openSlotQuickMenu(slot) {
+    const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
     const existing = $('slot-quick-menu-overlay');
     if (existing) existing.remove();
     if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(12);
@@ -1198,7 +1200,7 @@
     overlay.id = 'slot-quick-menu-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', `${slot.name} quick actions`);
+    overlay.setAttribute('aria-label', `${slot.name}: ${t('moreActions', 'More actions')}`);
 
     const sheet = createEl(
       'div',
@@ -1209,7 +1211,7 @@
       'px-2 py-1.5 flex items-center justify-between border-b border-borderSubtle mb-1'
     );
     header.appendChild(createEl('span', 'text-sm font-semibold text-slate-100 truncate', `${slot.emoji} ${slot.name}`));
-    const closeBtn = createEl('button', 'min-h-[36px] min-w-[36px] rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas text-base inline-flex items-center justify-center', '×');
+    const closeBtn = createEl('button', 'min-h-[44px] min-w-[44px] rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas text-lg inline-flex items-center justify-center shrink-0', '×');
     closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', 'Close menu');
     closeBtn.addEventListener('click', () => overlay.remove());
@@ -1235,7 +1237,7 @@
         copyText(slot.queuedTasks.join('\n\n---\n\n'), `Copied ${slot.queuedTasks.length} queued prompts`);
       });
     }
-    addAction('Mark ready now', 'bg-canvas hover:bg-surfaceHover text-slate-100', () => {
+    addAction(t('markReady', 'Mark ready now'), 'bg-canvas hover:bg-surfaceHover text-slate-100', () => {
       slot.status = 'ready';
       slot.resetAt = null;
       slot.startedAt = null;
@@ -1244,9 +1246,9 @@
       renderGrid();
       showToast(`${slot.name} marked Ready`, 'success');
     });
-    addAction('Reset timer (Hit Limit)', 'bg-canvas hover:bg-surfaceHover text-amber-300', () => openHitLimitModal(slot.id));
-    addAction('Edit slot', 'bg-canvas hover:bg-surfaceHover text-slate-200', () => openSlotFormModal(slot.id));
-    addAction('Delete slot', 'bg-canvas hover:bg-red-500/15 text-red-300', () => deleteSlotWithUndo(slot));
+    addAction(t('resetTimer', 'Reset timer (Hit Limit)'), 'bg-canvas hover:bg-surfaceHover text-amber-300', () => openHitLimitModal(slot.id));
+    addAction(t('editTool', 'Edit AI Tool'), 'bg-canvas hover:bg-surfaceHover text-slate-200', () => openSlotFormModal(slot.id));
+    addAction(t('deleteTool', 'Delete AI Tool'), 'bg-canvas hover:bg-red-500/15 text-red-300', () => deleteSlotWithUndo(slot));
 
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) overlay.remove();
@@ -1256,6 +1258,7 @@
   }
 
   function buildSlotCard(slot, nowMs) {
+    const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
     const info = getStatusDisplay(slot);
     const isCooling = slot.status !== 'ready' && slot.resetAt;
     const remaining = isCooling ? Math.max(0, slot.resetAt - nowMs) : 0;
@@ -1344,7 +1347,8 @@
     identity.appendChild(emojiEl);
     identity.appendChild(nameBlock);
 
-    const statusWrap = createEl('div', 'flex flex-col items-end gap-0.5 shrink-0 pt-0.5');
+    const rightWrap = createEl('div', 'flex items-start gap-1.5 shrink-0');
+    const statusWrap = createEl('div', 'flex flex-col items-end gap-0.5 shrink-0 pt-1');
     const statusBadge = createEl(
       'span',
       `text-xs font-semibold whitespace-nowrap ${info.textClass}`,
@@ -1373,19 +1377,38 @@
     statusWrap.appendChild(pctBadge);
     statusWrap.appendChild(srStatus);
 
+    const moreMenuBtn = createEl(
+      'button',
+      'min-h-[44px] min-w-[44px] -mr-1.5 -mt-1 rounded-lg border border-borderSubtle bg-canvas/60 hover:bg-surfaceHover text-slate-300 hover:text-slate-100 text-xl leading-none font-bold inline-flex items-center justify-center transition-colors shrink-0',
+      '⋯'
+    );
+    moreMenuBtn.type = 'button';
+    moreMenuBtn.dataset.role = 'quick-menu';
+    moreMenuBtn.title = t('moreActions', 'More actions');
+    moreMenuBtn.setAttribute('aria-label', `${slot.name}: ${t('moreActions', 'More actions')}`);
+    moreMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (openSwipeWrap === swipeWrap) closeOpenSwipe();
+      openSlotQuickMenu(slot);
+    });
+
+    rightWrap.appendChild(statusWrap);
+    rightWrap.appendChild(moreMenuBtn);
+
     topRow.appendChild(identity);
-    topRow.appendChild(statusWrap);
+    topRow.appendChild(rightWrap);
     card.appendChild(topRow);
 
     // Center readout: tap toggles inline queued tasks preview
-    const center = createEl('div', 'min-h-[54px] flex flex-col justify-center rounded-lg px-1 -mx-1 hover:bg-canvas/40 transition-colors');
+    const center = createEl('div', 'min-h-[60px] flex flex-col justify-center rounded-lg px-1 -mx-1 hover:bg-canvas/40 transition-colors');
     center.setAttribute('title', queueLen > 0 ? 'Tap to expand queued prompts' : 'Tap to preview queue');
+    const coolingTone = slot.status === 'exhausted' ? 'text-red-300' : 'text-amber-300';
     const timerEl = createEl(
       'p',
-      `font-mono tabular-nums text-2xl sm:text-[26px] font-semibold leading-tight tracking-tight ${
-        isCooling ? 'text-slate-100' : 'text-emerald-400/90'
-      }`,
-      isCooling ? formatCountdown(remaining) : 'Available'
+      isCooling
+        ? `font-mono tabular-nums text-3xl sm:text-[32px] font-bold leading-tight tracking-tight ${coolingTone}`
+        : 'text-3xl sm:text-[32px] font-bold leading-tight tracking-tight text-emerald-400',
+      isCooling ? formatCountdown(remaining) : t('statusReady', 'Ready')
     );
     timerEl.dataset.role = 'countdown';
 
@@ -1393,10 +1416,10 @@
       'p',
       'text-xs text-slate-400 mt-1 truncate tabular-nums',
       isCooling
-        ? `${formatClockTime(slot.resetAt)}${queueLen > 0 ? ` · ${queueLen} queued` : ''}`
+        ? `${t('resetsAt', 'Resets')} ${formatClockTime(slot.resetAt)}${queueLen > 0 ? ` · ${queueLen} queued` : ''}`
         : queueLen > 0
           ? `${queueLen} ${queueLen === 1 ? 'prompt' : 'prompts'} ready to send · tap to ${isExpanded ? 'hide' : 'peek'}`
-          : 'No queued tasks'
+          : t('noQueuedTasks', 'No queued tasks')
     );
     subEl.dataset.role = 'sub';
     center.appendChild(timerEl);
@@ -1423,7 +1446,7 @@
       if (queueLen === 0) {
         const emptyRow = createEl('div', 'flex items-center justify-between gap-2');
         emptyRow.appendChild(createEl('span', 'text-xs text-slate-400', 'Queue is empty.'));
-        const addBtn = createEl('button', 'min-h-[36px] px-3 rounded-lg bg-surface hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-emerald-300', '+ Add Prompt');
+        const addBtn = createEl('button', 'min-h-[44px] px-3 rounded-lg bg-surface hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-emerald-300', '+ Add Prompt');
         addBtn.type = 'button';
         addBtn.addEventListener('click', () => openDetailModal(slot.id));
         emptyRow.appendChild(addBtn);
@@ -1443,7 +1466,7 @@
           expandBox.appendChild(item);
         });
         if (queueLen > 4) {
-          const moreBtn = createEl('button', 'w-full min-h-[36px] text-xs font-medium text-slate-300 hover:text-emerald-300 underline', `View all ${queueLen} queued prompts`);
+          const moreBtn = createEl('button', 'w-full min-h-[44px] text-xs font-medium text-slate-300 hover:text-emerald-300 underline', `View all ${queueLen} queued prompts`);
           moreBtn.type = 'button';
           moreBtn.addEventListener('click', () => openDetailModal(slot.id));
           expandBox.appendChild(moreBtn);
@@ -1465,7 +1488,7 @@
 
       const yesBtn = createEl(
         'button',
-        'min-h-[36px] min-w-[44px] px-2.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-sm font-semibold transition-colors',
+        'min-h-[44px] min-w-[44px] px-2.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-sm font-semibold transition-colors',
         '✓'
       );
       yesBtn.type = 'button';
@@ -1490,7 +1513,7 @@
 
       const noBtn = createEl(
         'button',
-        'min-h-[36px] min-w-[44px] px-2.5 rounded-md border border-borderSubtle bg-surface hover:bg-red-500/15 hover:border-red-500/35 text-slate-300 hover:text-red-300 text-sm font-semibold transition-colors',
+        'min-h-[44px] min-w-[44px] px-2.5 rounded-md border border-borderSubtle bg-surface hover:bg-red-500/15 hover:border-red-500/35 text-slate-300 hover:text-red-300 text-sm font-semibold transition-colors',
         '✗'
       );
       noBtn.type = 'button';
@@ -1519,10 +1542,10 @@
     const hitBtn = createEl(
       'button',
       'flex-1 min-h-[44px] px-3 rounded-lg border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-sm font-semibold transition-colors whitespace-nowrap',
-      'Hit Limit'
+      t('hitLimit', 'Hit Limit')
     );
     hitBtn.type = 'button';
-    hitBtn.setAttribute('aria-label', `Hit limit on ${slot.name}`);
+    hitBtn.setAttribute('aria-label', `${t('hitLimit', 'Hit Limit')} on ${slot.name}`);
     hitBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(10);
@@ -1531,19 +1554,26 @@
 
     const openBtn = createEl(
       'button',
-      'flex-1 min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-slate-800 text-slate-200 text-sm font-medium transition-colors whitespace-nowrap',
-      'Open Tool'
+      isCooling
+        ? 'flex-1 min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-slate-800 text-slate-200 text-sm font-medium transition-colors whitespace-nowrap'
+        : 'flex-1 min-h-[44px] px-3 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors whitespace-nowrap',
+      t('openTool', 'Open Tool')
     );
     openBtn.type = 'button';
-    openBtn.setAttribute('aria-label', `Open ${slot.name} in new tab`);
+    openBtn.setAttribute('aria-label', `${t('openTool', 'Open Tool')}: ${slot.name}`);
     openBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(8);
       openToolUrl(slot);
     });
 
-    actions.appendChild(hitBtn);
-    actions.appendChild(openBtn);
+    if (isCooling) {
+      actions.appendChild(hitBtn);
+      actions.appendChild(openBtn);
+    } else {
+      actions.appendChild(openBtn);
+      actions.appendChild(hitBtn);
+    }
 
     if (queueLen > 0) {
       const copyBtn = createEl(
@@ -1670,17 +1700,18 @@
     grid.innerHTML = '';
 
     if (filtered.length === 0) {
+      const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
       hideEl(grid);
       showEl(emptyState);
       if (state.slots.length === 0) {
-        $('empty-state-title').textContent = 'No AI slots yet';
-        $('empty-state-subtitle').textContent = 'Add your favorite AI tools to track cooldowns and queue prompts.';
-        $('empty-state-action').textContent = 'Add First Slot';
+        $('empty-state-title').textContent = t('noToolsYet', 'No AI tools yet');
+        $('empty-state-subtitle').textContent = t('noToolsYetSub', 'Add your favorite AI tools to track cooldowns and queue prompts.');
+        $('empty-state-action').textContent = t('addFirstTool', 'Add First AI Tool');
         $('empty-state-action').onclick = () => openSlotFormModal(null);
       } else {
-        $('empty-state-title').textContent = `No ${activeFilter} slots`;
-        $('empty-state-subtitle').textContent = 'Try switching back to All to see every tracked tool.';
-        $('empty-state-action').textContent = 'Show All Slots';
+        $('empty-state-title').textContent = `${t('noToolsMatch', 'No AI tools match')} (${activeFilter})`;
+        $('empty-state-subtitle').textContent = t('noToolsSubtitle', 'Add an AI tool or switch filters to see everything.');
+        $('empty-state-action').textContent = t('showAllTools', 'Show All AI Tools');
         $('empty-state-action').onclick = () => {
           activeFilter = 'all';
           renderGrid();
@@ -1702,6 +1733,13 @@
     if (window.PoolsModule && typeof window.PoolsModule.renderBurnRateWidget === 'function') {
       window.PoolsModule.renderBurnRateWidget();
     }
+  }
+
+  function isUserEditing() {
+    const el = document.activeElement;
+    if (!el || el === document.body || el === document.documentElement) return false;
+    const tag = (el.tagName || '').toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(el.isContentEditable);
   }
 
   /** Fast 1-second tick updater: updates countdown text in place, flips expired slots & pools. */
@@ -1727,11 +1765,16 @@
 
     if (anyFlipped || poolFlipped) {
       saveState();
-      renderActiveView();
-      if (activeDetailSlotId && isVisible($('modal-detail'))) {
-        renderDetailModalContent(activeDetailSlotId);
+      if (isUserEditing()) {
+        pendingRerenderAfterEdit = true;
+      } else {
+        pendingRerenderAfterEdit = false;
+        renderActiveView();
+        if (activeDetailSlotId && isVisible($('modal-detail'))) {
+          renderDetailModalContent(activeDetailSlotId);
+        }
+        return;
       }
-      return;
     }
 
     // Update visible card countdowns in-place without rebuilding DOM
@@ -2577,6 +2620,19 @@
     });
     window.addEventListener('hashchange', () => {
       switchTab(getTabFromHash(), false);
+    });
+
+    // Flush any countdown-expiry redraw that was deferred while the user was typing
+    document.addEventListener('focusout', () => {
+      if (!pendingRerenderAfterEdit) return;
+      window.setTimeout(() => {
+        if (!pendingRerenderAfterEdit || isUserEditing()) return;
+        pendingRerenderAfterEdit = false;
+        renderActiveView();
+        if (activeDetailSlotId && isVisible($('modal-detail'))) {
+          renderDetailModalContent(activeDetailSlotId);
+        }
+      }, 0);
     });
 
     // Filter tabs

@@ -886,8 +886,6 @@
     window.addEventListener('resize', updateNavIndicator);
     if (suggestionTimerId) window.clearInterval(suggestionTimerId);
     suggestionTimerId = window.setInterval(() => {
-      suggestionRotateIdx += 1;
-      if (API().getActiveTab() === 'dashboard') renderSuggestions();
       updateLastUpdatedLabel();
     }, 12000);
   }

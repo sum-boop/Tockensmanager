@@ -553,13 +553,6 @@
     const nowMs = Date.now();
     view.innerHTML = '';
 
-    // Compact Window Radar widget at top of Tasks tab
-    const radarSlot = api.createEl('div');
-    if (radar && typeof radar.renderCompactWidget === 'function') {
-      radar.renderCompactWidget(radarSlot);
-    }
-    view.appendChild(radarSlot);
-
     // Heading + actions (New Task button lives in top header to avoid duplicates)
     const head = api.createEl('div', 'mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3');
     const titleWrap = api.createEl('div');
@@ -761,12 +754,23 @@
       }
 
       view.appendChild(empty);
+      if (radar && typeof radar.renderCompactWidget === 'function') {
+        const radarSlot = api.createEl('div', 'mt-6');
+        radar.renderCompactWidget(radarSlot);
+        view.appendChild(radarSlot);
+      }
       return;
     }
 
     const grid = api.createEl('div', 'grid grid-cols-1 lg:grid-cols-2 gap-3.5');
     filtered.forEach((task, idx) => grid.appendChild(buildTaskCard(task, nowMs, idx === 0)));
     view.appendChild(grid);
+
+    if (radar && typeof radar.renderCompactWidget === 'function') {
+      const radarSlot = api.createEl('div', 'mt-6');
+      radar.renderCompactWidget(radarSlot);
+      view.appendChild(radarSlot);
+    }
   }
 
   function buildTaskCard(task, nowMs, isFirst = false) {
@@ -790,11 +794,10 @@
       } p-4 flex flex-col gap-3 transition-colors hover:bg-surfaceHover cursor-pointer`
     );
 
-    // Header row (inline-editable title)
+    // Header row (tapping title opens task; rename lives inside task detail)
     const top = api.createEl('div', 'flex items-start justify-between gap-2');
     const titleBlock = api.createEl('div', 'min-w-0 flex-1');
-    const h3 = api.createEl('h3', 'text-base font-semibold text-slate-100 truncate px-1 -mx-1', task.title);
-    makeInlineTitleEdit(h3, task);
+    const h3 = api.createEl('h3', 'text-base font-semibold text-slate-100 truncate', task.title);
     titleBlock.appendChild(h3);
     titleBlock.appendChild(
       api.createEl(
