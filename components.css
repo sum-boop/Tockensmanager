@@ -1,0 +1,979 @@
+/**
+ * AI Master Dashboard — Reusable Components (components.css)
+ * Calm, crisp, hand-crafted UI primitives with thin borders and minimal shadows.
+ * Absorbs inline <style> animations and styles-ux.css components.
+ */
+
+@layer components {
+  /* ====================================================================== */
+  /* Inline SVG Sprite Icon Primitive (Lucide-style 1.5px stroke)           */
+  /* ====================================================================== */
+  .ds-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+  }
+
+  .ds-icon-sm {
+    width: 14px;
+    height: 14px;
+  }
+
+  .ds-icon-md {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ds-icon-inline {
+    display: inline-block;
+    vertical-align: -2px;
+  }
+
+  /* ====================================================================== */
+  /* Buttons (radius 8px, weights 500/600, min touch target >= 44px)        */
+  /* ====================================================================== */
+  .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    font-size: var(--text-14);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    background: transparent;
+    color: var(--color-text);
+    transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+      color var(--dur-fast) ease, transform 90ms ease;
+  }
+
+  .ds-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .ds-btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .ds-btn-primary {
+    background-color: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-weight: var(--weight-semibold);
+  }
+
+  .ds-btn-primary:hover:not(:disabled) {
+    background-color: var(--color-accent-hover);
+  }
+
+  .ds-btn-secondary {
+    background-color: var(--color-surface);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-secondary);
+  }
+
+  .ds-btn-secondary:hover:not(:disabled) {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+
+  .ds-btn-ghost {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--color-text-muted);
+  }
+
+  .ds-btn-ghost:hover:not(:disabled) {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+
+  .ds-btn-destructive {
+    background-color: var(--color-danger-bg);
+    border-color: var(--color-danger-border);
+    color: var(--color-danger-text);
+  }
+
+  .ds-btn-destructive:hover:not(:disabled) {
+    background-color: rgba(220, 82, 82, 0.2);
+  }
+
+  .ds-btn:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .ds-btn.is-loading {
+    position: relative;
+    cursor: progress;
+    opacity: 0.78;
+  }
+
+  .ds-btn.is-loading::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    border-radius: var(--radius-pill);
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: uxSpin 700ms linear infinite;
+    flex-shrink: 0;
+  }
+
+  /* 32 / 40 / 48 visual heights with guaranteed >= 44px touch area */
+  .ds-btn-xs {
+    position: relative;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 var(--space-3);
+    font-size: var(--text-12);
+    font-weight: var(--weight-semibold);
+  }
+
+  .ds-btn-xs::after,
+  .ds-btn-md::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
+  .ds-btn-md {
+    position: relative;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 var(--space-3);
+    font-size: var(--text-14);
+  }
+
+  .ds-btn-lg {
+    min-height: 48px;
+    height: 48px;
+    padding: 0 var(--space-5);
+    font-size: var(--text-16);
+    font-weight: var(--weight-semibold);
+  }
+
+  .ds-btn-icon {
+    width: 44px;
+    padding: 0;
+  }
+
+  .ds-btn-sm {
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    font-size: var(--text-12);
+    font-weight: var(--weight-semibold);
+  }
+
+  /* ====================================================================== */
+  /* Inputs, Inline Errors & Empty States                                   */
+  /* ====================================================================== */
+  .ds-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-14);
+    transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+  }
+
+  .ds-input:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+    border-color: var(--color-accent);
+  }
+
+  .ds-input[aria-invalid='true'],
+  input[aria-invalid='true'],
+  textarea[aria-invalid='true'],
+  select[aria-invalid='true'] {
+    border-color: var(--color-danger-solid) !important;
+  }
+
+  .ds-field-error {
+    margin-top: 4px;
+    font-size: var(--text-12);
+    color: var(--color-danger-text);
+    line-height: 1.35;
+  }
+
+  .ds-empty {
+    padding: var(--space-6) var(--space-4);
+    border-radius: var(--radius-card);
+    border: 1px dashed var(--color-border-strong);
+    background-color: var(--color-surface);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  /* Subtle active task header pill */
+  .ds-task-chip {
+    min-height: 36px;
+    max-width: 220px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-size: var(--text-12);
+    font-weight: var(--weight-medium);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+
+  .ds-task-chip:hover {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+
+  .ds-task-chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent);
+    flex-shrink: 0;
+  }
+
+  /* ====================================================================== */
+  /* Cards (radius 12px, flat thin border, subtle hover surface shift)      */
+  /* ====================================================================== */
+  .ds-card,
+  .slot-card,
+  .pool-card,
+  .task-card {
+    border-radius: var(--radius-card);
+    transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+
+  @media (hover: hover) {
+    .slot-card:hover,
+    .pool-card:hover,
+    .task-card:hover {
+      border-color: var(--color-border-strong);
+    }
+  }
+
+  /* ====================================================================== */
+  /* Status Banners (non-blocking alerts)                                   */
+  /* ====================================================================== */
+  .ds-banner {
+    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-size: var(--text-14);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .ds-banner-warning {
+    border-color: var(--color-warning-border);
+    background-color: var(--color-warning-bg);
+    color: var(--color-warning-text);
+  }
+
+  .ds-banner-danger {
+    border-color: var(--color-danger-border);
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger-text);
+  }
+
+  /* ====================================================================== */
+  /* Modals (solid surface + calm scrim, no blur, radius 16px)              */
+  /* ====================================================================== */
+  @keyframes dsFadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes dsSheetIn {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: var(--color-overlay);
+    animation: dsFadeIn 150ms var(--ease-out);
+  }
+
+  .modal-panel {
+    background-color: var(--color-surface-elevated);
+    border: 1px solid var(--color-border-strong);
+    box-shadow: var(--shadow-3);
+    animation: dsSheetIn 180ms var(--ease-out);
+  }
+
+  .ds-modal-rounded {
+    border-radius: var(--radius-modal) var(--radius-modal) 0 0;
+  }
+
+  @media (min-width: 640px) {
+    .ds-modal-rounded {
+      border-radius: var(--radius-modal);
+    }
+  }
+
+  .ds-modal-dialog {
+    border-radius: var(--radius-modal);
+  }
+
+  /* ====================================================================== */
+  /* Toasts                                                                 */
+  /* ====================================================================== */
+  @keyframes dsToastUp {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .toast-item {
+    animation: dsToastUp 160ms var(--ease-out);
+    box-shadow: var(--shadow-2);
+  }
+
+  /* ====================================================================== */
+  /* Quick Actions Bar (clean elevated bar, no glass/blur)                  */
+  /* ====================================================================== */
+  .ds-quick-bar {
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-surface-elevated);
+    box-shadow: var(--shadow-2);
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .ds-quick-bar .ds-btn {
+    flex: 1 1 0%;
+    font-size: var(--text-12);
+    font-weight: var(--weight-semibold);
+    padding: 0 var(--space-2);
+  }
+
+  .ds-quick-bar .ds-quick-dismiss {
+    flex: 0 0 44px;
+    width: 44px;
+    padding: 0;
+  }
+
+  /* ====================================================================== */
+  /* Bottom Navigation Indicator & Tabs                                     */
+  /* ====================================================================== */
+  #nav-tab-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 2px;
+    background-color: var(--color-accent);
+    border-radius: var(--radius-pill);
+    transition: transform 200ms var(--ease-out), width 200ms var(--ease-out);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .nav-tab {
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: var(--color-text-muted);
+    background: transparent;
+    border: 0;
+    border-top: 2px solid transparent;
+    cursor: pointer;
+    transition: color var(--dur-fast) ease;
+  }
+
+  .nav-tab:hover {
+    color: var(--color-text);
+  }
+
+  .nav-tab[aria-current='page'],
+  .nav-tab[aria-selected='true'] {
+    color: var(--color-accent-text);
+  }
+
+  .nav-tab-label {
+    font-size: var(--text-12);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* Desktop Sidebar Controls (>= 1024px) */
+  .ds-sidebar-header {
+    height: var(--header-height);
+    padding: 0 var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+
+  .ds-sidebar-brand {
+    font-size: var(--text-14);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.sidebar-collapsed .ds-sidebar-brand,
+  body.sidebar-collapsed .ds-sidebar-label {
+    display: none;
+  }
+
+  body.sidebar-collapsed .ds-sidebar-header {
+    justify-content: center;
+    padding: 0 var(--space-2);
+  }
+
+  .ds-sidebar-nav {
+    flex: 1;
+    padding: var(--space-3) var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    overflow-y: auto;
+  }
+
+  .ds-sidebar-btn {
+    min-height: 44px;
+    width: 100%;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+    font-weight: var(--weight-medium);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+
+  body.sidebar-collapsed .ds-sidebar-btn {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .ds-sidebar-btn:hover {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+
+  .ds-sidebar-btn[aria-current='page'] {
+    background-color: var(--color-accent-bg);
+    border-color: var(--color-accent-border);
+    color: var(--color-accent-text);
+    font-weight: var(--weight-semibold);
+  }
+
+  .ds-sidebar-footer {
+    padding: var(--space-2);
+    border-top: 1px solid var(--color-border);
+    flex-shrink: 0;
+  }
+
+  /* Calm status chip (icon + text + color) */
+  .ds-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: var(--text-12);
+    font-weight: var(--weight-semibold);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .ds-cooling-note {
+    font-size: var(--text-12);
+    color: var(--color-text-muted);
+    line-height: 1.4;
+  }
+
+  /* ====================================================================== */
+  /* Micro-Interactions (folded from styles-ux.css)                         */
+  /* ====================================================================== */
+  @keyframes uxSlideDownIn {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .ux-enter {
+    animation: uxSlideDownIn 180ms var(--ease-out);
+  }
+
+  @keyframes uxShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+  }
+
+  .ux-shake {
+    animation: uxShake 260ms ease;
+    border-color: var(--color-danger-solid) !important;
+  }
+
+  @keyframes tabFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .tab-view.tab-entering {
+    animation: tabFadeIn 160ms var(--ease-out);
+  }
+
+  /* ====================================================================== */
+  /* Dashboard Card Swipe Reveal & Inline Expand                            */
+  /* ====================================================================== */
+  .slot-swipe-wrap {
+    position: relative;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+
+  .slot-swipe-actions {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: flex;
+    align-items: stretch;
+    z-index: 1;
+  }
+
+  .slot-swipe-actions button {
+    width: 68px;
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: var(--text-12);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text);
+    border: 0;
+  }
+
+  .slot-card-foreground {
+    position: relative;
+    z-index: 2;
+    touch-action: pan-y;
+    will-change: transform;
+  }
+
+  .slot-inline-expand {
+    animation: uxSlideDownIn 150ms ease;
+  }
+
+  /* ====================================================================== */
+  /* Pull-to-Refresh Indicator                                              */
+  /* ====================================================================== */
+  #ptr-indicator {
+    height: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-12);
+    transition: height 140ms ease;
+  }
+
+  #ptr-indicator.is-visible {
+    height: 44px;
+  }
+
+  .ptr-spinner {
+    width: 16px;
+    height: 16px;
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--gray-700);
+    border-top-color: var(--color-accent);
+    animation: uxSpin 700ms linear infinite;
+  }
+
+  @keyframes uxSpin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ====================================================================== */
+  /* SVG Progress Rings (Pool Cards)                                        */
+  /* ====================================================================== */
+  .pool-ring-btn {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .pool-ring-svg {
+    width: 52px;
+    height: 52px;
+    transform: rotate(-90deg);
+  }
+
+  .pool-ring-track {
+    fill: none;
+    stroke: var(--gray-700);
+    stroke-width: 3.5;
+  }
+
+  .pool-ring-fill {
+    fill: none;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 420ms var(--ease-out), stroke var(--dur-med) ease;
+  }
+
+  .pool-ring-icon {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  /* ====================================================================== */
+  /* Inline Editing & Drag-and-Drop                                         */
+  /* ====================================================================== */
+  .inline-editable {
+    cursor: text;
+    border-radius: 6px;
+    transition: background-color 120ms ease;
+  }
+
+  .inline-editable:hover {
+    background-color: var(--color-surface-hover);
+  }
+
+  .inline-edit-input {
+    width: 100%;
+    min-height: 36px;
+    padding: 4px 8px;
+    border-radius: var(--radius-control);
+    border: 1.5px solid var(--color-accent);
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+  }
+
+  .dnd-item {
+    cursor: grab;
+    user-select: none;
+  }
+
+  .dnd-item.is-dragging {
+    opacity: 0.45;
+    cursor: grabbing;
+  }
+
+  .dnd-item.is-drag-over {
+    border-color: var(--color-accent) !important;
+    box-shadow: 0 0 0 1px var(--color-accent);
+  }
+
+  .dnd-handle {
+    color: var(--gray-400);
+    font-size: 13px;
+    letter-spacing: -1px;
+    cursor: grab;
+    padding: 0 4px;
+    user-select: none;
+  }
+
+  /* ====================================================================== */
+  /* Onboarding Wizard Chips                                                */
+  /* ====================================================================== */
+  #modal-onboarding .wizard-chip {
+    min-height: 44px;
+    padding: var(--space-2) 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-bg);
+    color: var(--color-text-secondary);
+    font-size: var(--text-14);
+    font-weight: var(--weight-medium);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #modal-onboarding .wizard-chip.is-selected {
+    border-color: var(--color-accent-border);
+    background-color: var(--color-accent-bg);
+    color: var(--color-accent-text);
+  }
+
+  /* ====================================================================== */
+  /* Tour Card (calm crisp border, zero glow)                               */
+  /* ====================================================================== */
+  #tour-card {
+    border-radius: var(--radius-modal);
+    background-color: var(--color-surface-elevated);
+    border: 1px solid var(--color-accent-border);
+    box-shadow: var(--shadow-3);
+  }
+
+  /* Confetti Canvas (task completion feedback only) */
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 110;
+  }
+
+  /* ====================================================================== */
+  /* Compact Mode & Reduce Motion Overrides                                 */
+  /* ====================================================================== */
+  body.compact-mode .slot-card,
+  body.compact-mode .pool-card,
+  body.compact-mode .task-card {
+    padding: var(--space-3) !important;
+    gap: var(--space-2) !important;
+  }
+
+  body.compact-mode .ux-emoji {
+    display: none !important;
+  }
+
+  body.compact-mode .pool-ring-icon {
+    font-size: var(--text-12);
+    font-weight: var(--weight-semibold);
+    font-family: var(--font-mono);
+  }
+
+  body.reduce-motion .ux-enter,
+  body.reduce-motion .ux-shake,
+  body.reduce-motion .slot-inline-expand,
+  body.reduce-motion .ptr-spinner,
+  body.reduce-motion #nav-tab-indicator,
+  body.reduce-motion .pool-ring-fill,
+  body.reduce-motion .slot-card,
+  body.reduce-motion .pool-card,
+  body.reduce-motion .task-card,
+  body.reduce-motion .tab-view.tab-entering {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  body.reduce-motion button:active:not(:disabled),
+  body.reduce-motion [role='button']:active:not(:disabled) {
+    transform: none !important;
+  }
+
+  /* Small SVG star toggle tint */
+  .ds-star-active {
+    color: var(--color-warning-text);
+  }
+
+  .ds-icon-warn {
+    color: var(--color-warning-text);
+  }
+
+  .ds-icon-danger {
+    color: var(--color-danger-text);
+  }
+
+  .ds-icon-success {
+    color: var(--color-success-text);
+  }
+
+  /* ====================================================================== */
+  /* Inline SVG Usage Chart & Segmented Toggles (Log view)                  */
+  /* ====================================================================== */
+  .ds-chart-card {
+    margin-bottom: var(--space-5);
+    padding: var(--space-4);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .ds-chart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  .ds-chart-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .ds-seg {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border);
+    background-color: var(--color-bg);
+    gap: 2px;
+  }
+
+  .ds-seg-btn {
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: calc(var(--radius-control) - 2px);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: var(--text-12);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+  }
+
+  .ds-seg-btn:hover {
+    color: var(--color-text);
+  }
+
+  .ds-seg-btn.is-active {
+    background-color: var(--color-surface-elevated);
+    color: var(--color-text);
+    font-weight: var(--weight-semibold);
+  }
+
+  .ds-chart-summary {
+    margin: 0;
+    font-size: var(--text-14);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+
+  .ds-chart-wrap {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .ds-chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 196px;
+  }
+
+  .ds-chart-gridline {
+    stroke: var(--color-border);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+
+  .ds-chart-baseline {
+    stroke: var(--color-border-strong);
+    stroke-width: 1;
+  }
+
+  .ds-chart-bar {
+    fill: var(--color-accent);
+  }
+
+  .ds-chart-bar-empty {
+    fill: var(--gray-700);
+  }
+
+  .ds-chart-axis-text {
+    fill: var(--color-text-muted);
+    font-size: 10px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}

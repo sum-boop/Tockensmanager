@@ -157,7 +157,7 @@
     view.appendChild(head);
 
     // Input card
-    const inputCard = api.createEl('div', 'rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 space-y-4 mb-6');
+    const inputCard = api.createEl('div', 'rounded-xl bg-surface border border-borderSubtle p-4 sm:p-5 space-y-4 mb-6');
 
     // Task type selector
     const taskWrap = api.createEl('div');
@@ -254,7 +254,7 @@
     if (state.pools.length === 0) {
       const empty = api.createEl(
         'div',
-        'py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center'
+        'py-12 px-6 rounded-xl border border-dashed border-borderSubtle bg-surface/50 text-center'
       );
       empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No pools yet'));
       empty.appendChild(
@@ -286,7 +286,7 @@
 
       const empty = api.createEl(
         'div',
-        'py-10 px-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-center text-sm text-amber-200'
+        'py-10 px-6 rounded-xl border border-amber-500/30 bg-amber-500/10 text-center text-sm text-amber-200'
       );
       empty.appendChild(api.createEl('p', 'leading-relaxed', msg));
       view.appendChild(empty);
@@ -313,7 +313,7 @@
 
       const card = api.createEl(
         'div',
-        `rounded-2xl bg-surface border ${
+        `rounded-xl bg-surface border ${
           idx === 0 ? 'border-emerald-500/45' : 'border-borderSubtle'
         } p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4`
       );
@@ -331,7 +331,10 @@
         api.createEl('h4', 'text-base font-semibold text-slate-100 truncate', `${slot ? `${slot.emoji} ` : ''}${pool.label}`)
       );
       if (pool.starred) {
-        titleRow.appendChild(api.createEl('span', 'text-xs text-amber-300', '★ Preferred'));
+        const pref = api.createEl('span', 'inline-flex items-center gap-1 text-xs text-amber-300');
+        if (api.createIcon) pref.appendChild(api.createIcon('i-star-filled', 'ds-icon-sm'));
+        pref.appendChild(document.createTextNode('Preferred'));
+        titleRow.appendChild(pref);
       }
       if (idx === 0) {
         titleRow.appendChild(api.createEl('span', 'text-xs font-semibold text-emerald-400', 'Best match'));
@@ -339,20 +342,22 @@
       left.appendChild(titleRow);
 
       const isReqPool = pool.quotaUnit === 'requests';
-      const unitLabel = isReqPool ? 'req' : 'tok';
+      const unitWord = isReqPool ? 'requests' : 'tokens';
+      const fmtNum = api.formatNumber || api.formatCompactNumber;
       const reasons = [];
       if (pool.resetAt && pool.resetAt > nowMs) {
-        reasons.push(`Resets in ${api.formatCountdown(pool.resetAt - nowMs)}`);
+        reasons.push(api.formatRelativeReset ? api.formatRelativeReset(pool.resetAt, nowMs) : `Resets in ${api.formatCountdown(pool.resetAt - nowMs)}`);
       } else {
         reasons.push('No expiry set');
       }
       if (isUnlimited) {
-        reasons.push('Unlimited quota');
+        reasons.push('Unlimited');
       } else {
-        reasons.push(`${pct}% used · ${api.formatCompactNumber(remaining)} ${unitLabel} left`);
+        const tierWord = pct > 90 ? 'Almost full' : pct >= 70 ? 'Warning' : 'OK';
+        reasons.push(`${tierWord} · ${fmtNum(remaining)} ${unitWord} left (${pct}% used)`);
       }
       if (forecast && forecast.hasUsage) {
-        reasons.push(`${forecast.willExhaustBeforeReset ? '⚠ ' : ''}${forecast.label}`);
+        reasons.push(forecast.willExhaustBeforeReset ? `Warning: ${forecast.label}` : forecast.label);
       }
       if (window.RolesModule && typeof window.RolesModule.getTasksQueuedForPool === 'function') {
         const waitingTasks = window.RolesModule.getTasksQueuedForPool(pool.id).length;
@@ -366,22 +371,16 @@
       if (!isUnlimited) {
         if (isReqPool) {
           if (1 > remaining) {
-            left.appendChild(
-              api.createEl(
-                'p',
-                'text-xs text-amber-300',
-                `⚠ 1 req exceeds remaining quota (${api.formatCompactNumber(remaining)} req).`
-              )
-            );
+            const w = api.createEl('p', 'inline-flex items-center gap-1.5 text-xs text-amber-300');
+            if (api.createIcon) w.appendChild(api.createIcon('i-alert', 'ds-icon-sm'));
+            w.appendChild(document.createTextNode(`1 request exceeds remaining quota (${fmtNum(remaining)} requests).`));
+            left.appendChild(w);
           }
         } else if (estNow > 0 && estNow > remaining) {
-          left.appendChild(
-            api.createEl(
-              'p',
-              'text-xs text-amber-300',
-              `⚠ Prompt (~${api.formatCompactNumber(estNow)}) exceeds remaining quota (${api.formatCompactNumber(remaining)} tok).`
-            )
-          );
+          const w = api.createEl('p', 'inline-flex items-center gap-1.5 text-xs text-amber-300');
+          if (api.createIcon) w.appendChild(api.createIcon('i-alert', 'ds-icon-sm'));
+          w.appendChild(document.createTextNode(`Prompt (~${fmtNum(estNow)}) exceeds remaining quota (${fmtNum(remaining)} tokens).`));
+          left.appendChild(w);
         }
       }
 
@@ -460,7 +459,7 @@
     if (state.fallbackChains.length === 0) {
       const empty = api.createEl(
         'div',
-        'py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
+        'py-12 px-6 rounded-xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
       );
       empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No fallback chains yet'));
       empty.appendChild(
@@ -556,7 +555,7 @@
       const firstReady = pools.find((p) => isPoolReady(p)) || null;
       const earliest = !firstReady ? findEarliestAvailability(pools, nowMs) : null;
 
-      const card = api.createEl('article', 'rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 space-y-4');
+      const card = api.createEl('article', 'rounded-xl bg-surface border border-borderSubtle p-4 sm:p-5 space-y-4');
 
       // Chain header
       const top = api.createEl('div', 'flex items-start justify-between gap-3');
@@ -886,7 +885,13 @@
           renderChainFormFields(name, tt);
         });
 
-        const rm = api.createEl('button', 'min-h-[36px] px-2 rounded bg-surface border border-borderSubtle text-red-300 text-xs', '✕');
+        const rm = api.createEl('button', 'ds-btn ds-btn-destructive ds-btn-icon');
+        if (api.createIcon) {
+          rm.appendChild(api.createIcon('i-x', 'ds-icon-sm'));
+        } else {
+          rm.textContent = 'Remove';
+        }
+        rm.setAttribute('aria-label', 'Remove item');
         rm.type = 'button';
         rm.addEventListener('click', () => {
           const name = nameInput.value;

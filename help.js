@@ -493,7 +493,7 @@
     const actions = api.createEl('div', 'flex flex-wrap gap-2');
     const tourBtn = api.createEl(
       'button',
-      'min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors',
+      'ds-btn ds-btn-secondary ds-btn-md',
       c.replayTour
     );
     tourBtn.type = 'button';
@@ -509,7 +509,7 @@
       if (user && repoName) {
         const ghLink = api.createEl(
           'a',
-          'min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 inline-flex items-center',
+          'ds-btn ds-btn-secondary ds-btn-md',
           c.viewGithub
         );
         ghLink.href = `https://github.com/${user}/${repoName}`;

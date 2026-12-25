@@ -105,7 +105,7 @@
     haptic(12);
     const toast = api.createEl(
       'div',
-      'toast-item pointer-events-auto w-full px-4 py-2.5 rounded-xl border border-amber-500/40 bg-surface/95 text-slate-100 text-sm font-medium shadow-xl backdrop-blur-md flex items-center justify-between gap-3'
+      'toast-item pointer-events-auto w-full px-4 py-2.5 rounded-xl border border-amber-500/40 bg-surface/95 text-slate-100 text-sm font-medium flex items-center justify-between gap-3'
     );
     toast.setAttribute('role', 'status');
 
@@ -347,7 +347,7 @@
     body.innerHTML = '';
 
     if (wizardStep === 1) {
-      body.appendChild(api.createEl('h2', 'text-xl font-bold text-slate-100', I18N() ? I18N().t('onboardingTitle') : 'Welcome to AI Master Dashboard'));
+      body.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', I18N() ? I18N().t('onboardingTitle') : 'Welcome to AI Master Dashboard'));
       body.appendChild(api.createEl('p', 'text-sm text-slate-400 leading-relaxed', 'How many AI tools do you use? Pick 2 or more and we will set up your slots automatically.'));
 
       const chips = api.createEl('div', 'flex flex-wrap gap-2 pt-2');
@@ -402,7 +402,7 @@
     }
 
     if (wizardStep === 2) {
-      body.appendChild(api.createEl('h2', 'text-xl font-bold text-slate-100', 'Pick your primary AIs'));
+      body.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', 'Pick your primary AIs'));
       body.appendChild(api.createEl('p', 'text-sm text-slate-400 leading-relaxed', 'Which is your primary coding AI? And which one writes prompts best? We will pre-fill your role chains.'));
 
       const chosen = PRESET_TOOLS.filter((p) => wizardSelected.includes(p.id));
@@ -450,7 +450,7 @@
 
     if (wizardStep === 3) {
       const state = api.getState();
-      body.appendChild(api.createEl('h2', 'text-xl font-bold text-slate-100', 'Want reminders when AI is ready?'));
+      body.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', 'Want reminders when AI is ready?'));
       body.appendChild(api.createEl('p', 'text-sm text-slate-400 leading-relaxed', 'Get an alert when a cooldown timer reaches 00:00:00. Everything stays local in this browser.'));
 
       const notifRow = api.createEl('div', 'rounded-xl bg-canvas border border-borderSubtle p-4 flex items-center justify-between gap-3');
@@ -521,7 +521,7 @@
 
     // Step 4: You're all set!
     body.appendChild(api.createEl('p', 'text-3xl', '🎉'));
-    body.appendChild(api.createEl('h2', 'text-2xl font-bold text-slate-100', "You're all set!"));
+    body.appendChild(api.createEl('h2', 'text-2xl font-semibold text-slate-100', "You're all set!"));
     body.appendChild(api.createEl('p', 'text-sm text-slate-400 leading-relaxed', 'Your slots and default role chains are ready. Pick where you want to start.'));
 
     const btns = api.createEl('div', 'grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3');
@@ -859,7 +859,11 @@
     const nav = API().$('bottom-nav');
     const indicator = API().$('nav-tab-indicator');
     if (!nav || !indicator) return;
-    const active = nav.querySelector('.nav-tab[aria-selected="true"]');
+    if (nav.offsetParent === null) {
+      indicator.style.width = '0px';
+      return;
+    }
+    const active = nav.querySelector('.nav-tab[aria-current="page"]') || nav.querySelector('.nav-tab[aria-selected="true"]');
     if (!active) {
       indicator.style.width = '0px';
       return;

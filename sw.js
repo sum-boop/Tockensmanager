@@ -5,17 +5,24 @@
  * Bump CACHE_VERSION after major changes to force cache invalidation.
  */
 
-const CACHE_VERSION = 'v15';
+const CACHE_VERSION = 'v21';
 const CACHE_NAME = `ai-master-dashboard-${CACHE_VERSION}`;
 
 const APP_SHELL = [
   './',
   './index.html',
+  './theme-init.js',
+  './tailwind-config.js',
+  './tokens.css',
+  './base.css',
+  './components.css',
+  './layout.css',
   './a11y.css',
   './styles-ux.css',
   './i18n.js',
   './app.js',
   './pools.js',
+  './chart.js',
   './log.js',
   './router.js',
   './roles.js',

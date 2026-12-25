@@ -358,9 +358,13 @@
 
           const rm = api.createEl(
             'button',
-            'min-h-[44px] min-w-[44px] px-2 rounded bg-canvas border border-borderSubtle text-red-300 text-xs',
-            '✕'
+            'ds-btn ds-btn-destructive ds-btn-icon'
           );
+          if (api.createIcon) {
+            rm.appendChild(api.createIcon('i-x', 'ds-icon-sm'));
+          } else {
+            rm.textContent = 'Remove';
+          }
           rm.type = 'button';
           rm.setAttribute('aria-label', `Remove ${pool.label} from ${ROLE_LABELS[role]}`);
           rm.addEventListener('click', () => {

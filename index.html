@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -13,223 +13,199 @@
       property="og:description"
       content="Personal mobile-first dashboard to manage AI tool cooldowns, prompt queues, and launch shortcuts."
     />
-    <meta name="theme-color" content="#0f1115" />
+    <meta name="theme-color" content="#0e1117" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self';"
+    />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="AI Slots" />
+
+    <!-- Apply saved theme before CSS paints to prevent flash -->
+    <script src="./theme-init.js?v=3.13.0"></script>
 
     <!-- Relative paths so the app works at any GitHub Pages subpath or file:// -->
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./a11y.css?v=3.7.0" />
-    <link rel="stylesheet" href="./styles-ux.css?v=3.7.0" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="./tokens.css?v=3.13.0" />
+    <link rel="stylesheet" href="./base.css?v=3.13.0" />
+    <link rel="stylesheet" href="./components.css?v=3.13.0" />
+    <link rel="stylesheet" href="./layout.css?v=3.13.0" />
+    <link rel="stylesheet" href="./a11y.css?v=3.13.0" />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      if (window.tailwind) {
-        window.tailwind.config = {
-          darkMode: 'class',
-          theme: {
-            extend: {
-              colors: {
-                canvas: '#0f1115',
-                surface: '#1a1d24',
-                surfaceHover: '#20242d',
-                borderSubtle: '#262b36',
-                accent: '#22c55e',
-                accentHover: '#16a34a',
-              },
-              fontFamily: {
-                sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-                mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-              },
-            },
-          },
-        };
-      }
-    </script>
-
-    <style>
-      :root {
-        --bg: #0f1115;
-        --card: #1a1d24;
-        --border: #262b36;
-        --text: #f1f5f9;
-        --muted: #94a3b8;
-        --accent: #22c55e;
-        --amber: #f59e0b;
-        --red: #ef4444;
-      }
-
-      html,
-      body {
-        background-color: var(--bg);
-        color: var(--text);
-        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      .tabular-nums {
-        font-variant-numeric: tabular-nums;
-      }
-
-      /* Safe bottom padding for notched phones */
-      .pb-safe {
-        padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-      }
-
-      /* Modal enter animation (compositor-only) */
-      @keyframes sheetIn {
-        from {
-          opacity: 0;
-          transform: translateY(16px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      @keyframes fadeIn {
-        from {
-          opacity: 0;
-        }
-        to {
-          opacity: 1;
-        }
-      }
-
-      .modal-backdrop {
-        animation: fadeIn 150ms cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      .modal-panel {
-        animation: sheetIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      /* Toast animation */
-      @keyframes toastIn {
-        from {
-          opacity: 0;
-          transform: translate(-50%, 10px);
-        }
-        to {
-          opacity: 1;
-          transform: translate(-50%, 0);
-        }
-      }
-
-      .toast-item {
-        animation: toastIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      /* Focus ring consistency */
-      button:focus-visible,
-      input:focus-visible,
-      textarea:focus-visible,
-      select:focus-visible,
-      a:focus-visible {
-        outline: 2px solid #22c55e;
-        outline-offset: 2px;
-      }
-
-      /* Subtle custom scrollbar */
-      ::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #2b313e;
-        border-radius: 4px;
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .modal-backdrop,
-        .modal-panel,
-        .toast-item,
-        * {
-          animation-duration: 0.01ms !important;
-          transition-duration: 0.01ms !important;
-        }
-      }
-
-      /* Hidden utility backup if Tailwind CDN is unreachable offline */
-      .is-hidden {
-        display: none !important;
-      }
-
-      /* Bottom nav safe-area padding */
-      .nav-pb-safe {
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-      }
-
-      /* Smooth bottom nav & view spacing */
-      .main-pb-nav {
-        padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
-      }
-
-      /* Active tab indicator */
-      .nav-tab[aria-selected='true'] {
-        color: #22c55e;
-      }
-    </style>
+    <script src="./tailwind-config.js?v=3.13.0"></script>
   </head>
-  <body class="bg-canvas text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30">
+  <body class="min-h-screen antialiased">
+    <!-- Inline Lucide-style SVG Icon Sprite (1.5px stroke, currentColor) -->
+    <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true">
+      <defs>
+        <symbol id="i-plus" viewBox="0 0 24 24">
+          <path d="M12 5v14M5 12h14" />
+        </symbol>
+        <symbol id="i-help" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9.25a2.5 2.5 0 0 1 4.8.95c0 1.6-2.3 2.05-2.3 3.3" />
+          <circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24">
+          <polygon points="7 5 19 12 7 19 7 5" />
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </symbol>
+        <symbol id="i-home" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </symbol>
+        <symbol id="i-tasks" viewBox="0 0 24 24">
+          <path d="M9 11l3 3L21 5" />
+          <path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" />
+        </symbol>
+        <symbol id="i-accounts" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="6" rx="8" ry="3" />
+          <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
+          <path d="M4 6v12c0 1.66 3.58 3 8 3s8-1.34 8-3V6" />
+        </symbol>
+        <symbol id="i-router" viewBox="0 0 24 24">
+          <circle cx="6" cy="18" r="2.5" />
+          <circle cx="18" cy="6" r="2.5" />
+          <path d="M8.5 18H11a2 2 0 0 0 2-2V8a2 2 0 0 1 2-2h.5" />
+        </symbol>
+        <symbol id="i-log" viewBox="0 0 24 24">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+          <rect x="9" y="3" width="6" height="4" rx="1" />
+          <path d="M9 12h6M9 16h4" />
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+          <path d="M12 9v4M12 17h.01" />
+        </symbol>
+        <symbol id="i-star" viewBox="0 0 24 24">
+          <polygon points="12 2.5 15.09 8.76 22 9.76 17 14.63 18.18 21.5 12 18.25 5.82 21.5 7 14.63 2 9.76 8.91 8.76 12 2.5" />
+        </symbol>
+        <symbol id="i-star-filled" viewBox="0 0 24 24">
+          <polygon fill="currentColor" stroke="currentColor" points="12 2.5 15.09 8.76 22 9.76 17 14.63 18.18 21.5 12 18.25 5.82 21.5 7 14.63 2 9.76 8.91 8.76 12 2.5" />
+        </symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24">
+          <rect x="6" y="4" width="4" height="16" rx="1" />
+          <rect x="14" y="4" width="4" height="16" rx="1" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+          <path d="M20 6L9 17l-5-5" />
+        </symbol>
+        <symbol id="i-check-circle" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8.5 12.5l2.5 2.5 4.5-5" />
+        </symbol>
+        <symbol id="i-flame" viewBox="0 0 24 24">
+          <path d="M12 22c4 0 7-2.8 7-6.8 0-3.5-2.5-5.7-4-8.2-.4 1.9-1.5 3.1-2.8 3.6C12.3 7.6 10.6 4.7 9 2c-.4 3.4-4 6.2-4 13.2C5 19.2 8 22 12 22z" />
+        </symbol>
+        <symbol id="i-external" viewBox="0 0 24 24">
+          <path d="M15 3h6v6M10 14L21 3" />
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        </symbol>
+        <symbol id="i-more" viewBox="0 0 24 24">
+          <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-chevron-down" viewBox="0 0 24 24">
+          <path d="M6 9l6 6 6-6" />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24">
+          <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+        </symbol>
+        <symbol id="i-sidebar" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M9 4v16" />
+        </symbol>
+        <symbol id="i-info" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 16v-4M12 8h.01" />
+        </symbol>
+      </defs>
+    </svg>
+
     <!-- Skip to main content (visible on keyboard focus) -->
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
-    <!-- Sticky Top Header (compact, single-row, <= 60px) -->
-    <header
-      class="sticky top-0 z-30 border-b border-borderSubtle bg-canvas/90 backdrop-blur-md"
-    >
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <h1
-            data-i18n="appTitle"
-            class="text-base sm:text-lg font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0 truncate"
-          >
-            AI Master Dashboard
-          </h1>
+    <!-- Desktop Collapsible Sidebar (>= 1024px, 240px expanded / 64px collapsed) -->
+    <aside id="desktop-sidebar" aria-label="Sidebar navigation">
+      <div class="ds-sidebar-header">
+        <span data-i18n="appTitle" class="ds-sidebar-brand">AI Master Dashboard</span>
+        <button
+          id="btn-sidebar-toggle"
+          type="button"
+          aria-label="Collapse sidebar"
+          aria-expanded="true"
+          title="Collapse sidebar"
+          class="ds-btn ds-btn-ghost ds-btn-icon"
+        >
+          <svg class="ds-icon" aria-hidden="true"><use href="#i-sidebar" /></svg>
+        </button>
+      </div>
+      <nav class="ds-sidebar-nav" aria-label="Primary desktop navigation">
+        <button type="button" data-tab="dashboard" aria-current="page" class="ds-sidebar-btn sidebar-nav-btn" title="Home">
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-home" /></svg>
+          <span data-i18n="navHome" class="ds-sidebar-label">Home</span>
+        </button>
+        <button type="button" data-tab="tasks" class="ds-sidebar-btn sidebar-nav-btn" title="Tasks">
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-tasks" /></svg>
+          <span data-i18n="navTasks" class="ds-sidebar-label">Tasks</span>
+        </button>
+        <button type="button" data-tab="pools" class="ds-sidebar-btn sidebar-nav-btn" title="Accounts">
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-accounts" /></svg>
+          <span data-i18n="navPools" class="ds-sidebar-label">Accounts</span>
+        </button>
+        <button type="button" data-tab="router" class="ds-sidebar-btn sidebar-nav-btn" title="Best AI">
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-router" /></svg>
+          <span data-i18n="navRouter" class="ds-sidebar-label">Best AI</span>
+        </button>
+        <button type="button" data-tab="log" class="ds-sidebar-btn sidebar-nav-btn" title="Log">
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-log" /></svg>
+          <span data-i18n="navLog" class="ds-sidebar-label">Log</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Sticky Top Header (compact, single-row, 56px, solid surface) -->
+    <header class="ds-header">
+      <div class="ds-header-inner">
+        <div class="ds-header-left">
+          <h1 data-i18n="appTitle" class="ds-header-title">AI Master Dashboard</h1>
           <button
             id="active-task-pill"
             type="button"
             title="Quick-switch active task"
-            class="is-hidden min-h-[34px] max-w-[160px] sm:max-w-[240px] px-2.5 rounded-full border border-borderSubtle bg-surface hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors inline-flex items-center gap-1.5 shrink"
+            class="is-hidden ds-task-chip"
           >
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true"></span>
+            <span class="ds-task-chip-dot" aria-hidden="true"></span>
             <span id="active-task-pill-label" class="truncate">Now: Task</span>
           </button>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <button
-            id="btn-add-slot"
-            type="button"
-            class="min-h-[44px] px-3 sm:px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
-          >
-            <svg
-              class="w-4 h-4 shrink-0"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
-            </svg>
+        <div class="ds-header-actions">
+          <button id="btn-add-slot" type="button" class="ds-btn ds-btn-primary">
+            <svg class="ds-icon ds-icon-sm" aria-hidden="true"><use href="#i-plus" /></svg>
             <span data-i18n="addSlot">Add AI Tool</span>
           </button>
 
@@ -238,9 +214,9 @@
             type="button"
             aria-label="Open help and guide"
             title="Help (?)"
-            class="min-h-[44px] min-w-[44px] rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-300 hover:text-emerald-300 transition-colors inline-flex items-center justify-center shrink-0 text-base font-bold"
+            class="ds-btn ds-btn-secondary ds-btn-icon"
           >
-            <span aria-hidden="true">?</span>
+            <svg class="ds-icon" aria-hidden="true"><use href="#i-help" /></svg>
           </button>
 
           <button
@@ -248,52 +224,30 @@
             type="button"
             aria-label="Open settings"
             title="Settings"
-            class="min-h-[44px] min-w-[44px] rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-300 hover:text-slate-100 transition-colors inline-flex items-center justify-center shrink-0"
+            class="ds-btn ds-btn-secondary ds-btn-icon"
           >
-            <svg
-              class="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-              />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
+            <svg class="ds-icon" aria-hidden="true"><use href="#i-settings" /></svg>
           </button>
         </div>
       </div>
     </header>
 
     <!-- Main Workspace -->
-    <main id="main-content" tabindex="-1" class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 main-pb-nav">
+    <main id="main-content" tabindex="-1" class="ds-main main-pb-nav">
       <!-- Non-blocking notices (window alert / offline / storage fallback) -->
-      <div
-        id="window-alert-banner"
-        class="is-hidden mb-4 px-4 py-2.5 rounded-xl border border-red-500/40 bg-red-500/10 text-red-200 text-sm flex flex-wrap items-center justify-between gap-2"
-        role="status"
-      >
+      <div id="window-alert-banner" class="is-hidden ds-banner ds-banner-danger" role="status">
         <span id="window-alert-text" class="text-xs sm:text-sm font-medium"></span>
         <button
           id="btn-window-alert-go"
           type="button"
-          class="min-h-[44px] px-3 rounded-lg border border-red-400/40 bg-red-500/20 hover:bg-red-500/30 text-red-100 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+          class="ds-btn ds-btn-destructive ds-btn-sm"
           data-i18n="openExpiring"
         >
           View Expiring
         </button>
       </div>
 
-      <div
-        id="offline-banner"
-        class="is-hidden mb-4 px-4 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-sm flex items-center justify-between gap-3"
-        role="status"
-      >
+      <div id="offline-banner" class="is-hidden ds-banner ds-banner-warning" role="status">
         <span>Offline mode — local timers, pools, tasks, and prompt queues continue working normally.</span>
       </div>
 
@@ -326,7 +280,7 @@
         <!-- Dismissible "How it works" card (inline, remembered in settings.seenTooltips) -->
         <section
           id="home-how-it-works"
-          class="is-hidden mb-4 rounded-2xl bg-surface border border-borderSubtle p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          class="is-hidden mb-4 rounded-xl bg-surface border border-borderSubtle p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
           aria-label="How it works"
         >
           <div class="min-w-0">
@@ -432,7 +386,7 @@
         <!-- Empty State -->
         <div
           id="empty-state"
-          class="is-hidden mt-8 py-14 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center"
+          class="is-hidden mt-8 py-14 px-6 rounded-xl border border-dashed border-borderSubtle bg-surface/50 text-center"
         >
           <p id="empty-state-title" data-i18n="noToolsMatch" class="text-base font-semibold text-slate-200">No AI tools match</p>
           <p id="empty-state-subtitle" data-i18n="noToolsSubtitle" class="mt-1.5 text-sm text-slate-400">
@@ -485,7 +439,7 @@
 
         <div class="space-y-3">
           <!-- Group 1: Alerts & Telegram -->
-          <details class="help-faq-item rounded-2xl bg-surface border border-borderSubtle overflow-hidden">
+          <details class="help-faq-item rounded-xl bg-surface border border-borderSubtle overflow-hidden">
             <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
               <div class="min-w-0">
                 <h3 data-i18n="settingsAlertsTitle" class="text-sm font-semibold text-slate-100">Alerts &amp; Telegram</h3>
@@ -557,12 +511,14 @@
                     <button
                       id="btn-toggle-telegram-token"
                       type="button"
+                      aria-pressed="false"
                       aria-label="Show or hide bot token"
-                      class="min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300 transition-colors whitespace-nowrap shrink-0"
+                      class="ds-btn ds-btn-secondary"
                     >
                       Show
                     </button>
                   </div>
+                  <p class="mt-1 text-xs text-slate-400">Auto-hides after 10 seconds if revealed.</p>
                 </div>
                 <div>
                   <label for="input-telegram-chat-id" class="block text-xs font-medium text-slate-300 mb-1">
@@ -578,16 +534,18 @@
                     class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
                   />
                 </div>
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <button
                     id="btn-test-telegram"
                     type="button"
-                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
+                    aria-describedby="err-telegram-test"
+                    class="ds-btn ds-btn-secondary"
                   >
                     Send Test Message
                   </button>
                   <span id="telegram-status-text" class="text-xs text-slate-400 truncate"></span>
                 </div>
+                <p id="err-telegram-test" class="ds-field-error is-hidden" role="status" aria-live="polite"></p>
               </section>
 
               <!-- Window Radar Alerts -->
@@ -631,7 +589,7 @@
           </details>
 
           <!-- Group 2: Workflow & Preferences -->
-          <details class="help-faq-item rounded-2xl bg-surface border border-borderSubtle overflow-hidden">
+          <details class="help-faq-item rounded-xl bg-surface border border-borderSubtle overflow-hidden">
             <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
               <div class="min-w-0">
                 <h3 data-i18n="settingsWorkflowTitle" class="text-sm font-semibold text-slate-100">Workflow &amp; Preferences</h3>
@@ -790,7 +748,7 @@
           </details>
 
           <!-- Group 3: Display & Accessibility -->
-          <details class="help-faq-item rounded-2xl bg-surface border border-borderSubtle overflow-hidden">
+          <details class="help-faq-item rounded-xl bg-surface border border-borderSubtle overflow-hidden">
             <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
               <div class="min-w-0">
                 <h3 data-i18n="settingsDisplayTitle" class="text-sm font-semibold text-slate-100">Display &amp; Accessibility</h3>
@@ -800,6 +758,16 @@
             </summary>
             <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Theme control (System / Light / Dark, stored in ai_dashboard_theme) -->
+                <div class="space-y-2">
+                  <p data-i18n="themeLabel" class="text-xs font-medium text-slate-300">Theme</p>
+                  <div class="inline-flex items-center p-1 rounded-xl bg-canvas border border-borderSubtle" role="radiogroup" aria-label="Theme">
+                    <button type="button" data-theme-pref="system" role="radio" aria-checked="false" data-i18n="themeSystem" class="theme-mode-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">System</button>
+                    <button type="button" data-theme-pref="light" role="radio" aria-checked="false" data-i18n="themeLight" class="theme-mode-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">Light</button>
+                    <button type="button" data-theme-pref="dark" role="radio" aria-checked="true" data-i18n="themeDark" class="theme-mode-btn min-h-[44px] px-4 rounded-lg text-xs font-medium bg-surface text-slate-100 transition-colors">Dark</button>
+                  </div>
+                </div>
+
                 <!-- Font size control -->
                 <div class="space-y-2">
                   <p class="text-xs font-medium text-slate-300">Font Size</p>
@@ -809,24 +777,24 @@
                     <button type="button" data-font-size="large" role="radio" aria-checked="false" class="font-size-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">Large</button>
                   </div>
                 </div>
+              </div>
 
-                <!-- Quick actions -->
-                <div class="flex flex-wrap items-end gap-2">
-                  <button
-                    id="btn-replay-tour"
-                    type="button"
-                    class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
-                  >
-                    Show tour again
-                  </button>
-                  <button
-                    id="btn-settings-open-help"
-                    type="button"
-                    class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-                  >
-                    Open Help Guide
-                  </button>
-                </div>
+              <!-- Quick actions -->
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  id="btn-replay-tour"
+                  type="button"
+                  class="ds-btn ds-btn-secondary ds-btn-md"
+                >
+                  Show tour again
+                </button>
+                <button
+                  id="btn-settings-open-help"
+                  type="button"
+                  class="ds-btn ds-btn-secondary ds-btn-md"
+                >
+                  Open Help Guide
+                </button>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-borderSubtle">
@@ -903,7 +871,7 @@
           </details>
 
           <!-- Group 4: Backup & Install -->
-          <details class="help-faq-item rounded-2xl bg-surface border border-borderSubtle overflow-hidden">
+          <details class="help-faq-item rounded-xl bg-surface border border-borderSubtle overflow-hidden">
             <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
               <div class="min-w-0">
                 <h3 data-i18n="settingsBackupTitle" class="text-sm font-semibold text-slate-100">Backup &amp; Install</h3>
@@ -971,7 +939,7 @@
           </details>
 
           <!-- Group 5: Danger zone -->
-          <details class="help-faq-item rounded-2xl bg-surface border border-red-500/30 overflow-hidden">
+          <details class="help-faq-item rounded-xl bg-surface border border-red-500/30 overflow-hidden">
             <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-red-500/5 transition-colors">
               <div class="min-w-0">
                 <h3 data-i18n="settingsDangerTitle" class="text-sm font-semibold text-red-300">Danger zone</h3>
@@ -1010,127 +978,94 @@
     <!-- Global Quick Actions Bar (sticky above bottom nav, dismissible per session) -->
     <div
       id="quick-actions-bar"
-      class="is-hidden rounded-2xl border border-borderSubtle bg-surface/95 backdrop-blur-md shadow-2xl px-2 py-1.5 flex items-center justify-between gap-1.5"
+      class="is-hidden ds-quick-bar"
       role="region"
       aria-label="Quick actions"
     >
       <button
         id="qa-btn-task"
         type="button"
-        data-i18n="qaTask"
-        class="flex-1 min-h-[44px] px-2.5 rounded-xl bg-canvas hover:bg-surfaceHover text-xs font-semibold text-emerald-300 whitespace-nowrap"
+        class="ds-btn ds-btn-secondary"
       >
-        + Task
+        <svg class="ds-icon ds-icon-sm" aria-hidden="true"><use href="#i-plus" /></svg>
+        <span data-i18n="qaTask">Task</span>
       </button>
       <button
         id="qa-btn-log"
         type="button"
         aria-label="Log usage"
-        class="flex-1 min-h-[44px] px-2.5 rounded-xl bg-canvas hover:bg-surfaceHover text-xs font-semibold text-slate-200 whitespace-nowrap inline-flex items-center justify-center gap-1"
+        class="ds-btn ds-btn-secondary"
       >
-        <span aria-hidden="true" class="ux-emoji">⏱</span>
+        <svg class="ds-icon ds-icon-sm" aria-hidden="true"><use href="#i-clock" /></svg>
         <span data-i18n="qaLog">Log usage</span>
       </button>
       <button
         id="qa-btn-launch"
         type="button"
         aria-label="Launch ready AI"
-        class="flex-1 min-h-[44px] px-2.5 rounded-xl bg-accent hover:bg-accentHover text-xs font-semibold text-slate-950 whitespace-nowrap inline-flex items-center justify-center gap-1"
+        class="ds-btn ds-btn-primary"
       >
-        <span aria-hidden="true" class="ux-emoji">🚀</span>
+        <svg class="ds-icon ds-icon-sm" aria-hidden="true"><use href="#i-play" /></svg>
         <span data-i18n="qaLaunch">Launch ready AI</span>
       </button>
       <button
         id="qa-btn-dismiss"
         type="button"
         aria-label="Dismiss quick actions bar"
-        class="min-h-[44px] min-w-[44px] rounded-xl text-slate-400 hover:text-slate-100 hover:bg-canvas text-base inline-flex items-center justify-center shrink-0"
+        class="ds-btn ds-btn-ghost ds-quick-dismiss"
       >
-        ×
+        <svg class="ds-icon" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
     </div>
 
     <!-- Fixed Mobile-First Bottom Tab Bar (5 primary tabs) -->
-    <nav
-      id="bottom-nav"
-      aria-label="Primary navigation"
-      class="fixed bottom-0 left-0 right-0 z-40 border-t border-borderSubtle bg-canvas/95 backdrop-blur-md nav-pb-safe"
-    >
+    <nav id="bottom-nav" aria-label="Primary navigation">
       <div id="nav-tab-indicator" aria-hidden="true"></div>
-      <div class="max-w-6xl mx-auto grid grid-cols-5 h-[60px]">
+      <div class="ds-bottom-nav-inner">
         <button
           type="button"
           data-tab="dashboard"
-          role="tab"
-          aria-selected="true"
-          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-accent"
+          aria-current="page"
+          class="nav-tab"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="3" width="7" height="7" rx="1.5" />
-            <rect x="14" y="3" width="7" height="7" rx="1.5" />
-            <rect x="3" y="14" width="7" height="7" rx="1.5" />
-            <rect x="14" y="14" width="7" height="7" rx="1.5" />
-          </svg>
-          <span data-i18n="navHome" class="text-xs font-medium whitespace-nowrap leading-none tracking-tight">Home</span>
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-home" /></svg>
+          <span data-i18n="navHome" class="nav-tab-label">Home</span>
         </button>
 
         <button
           type="button"
           data-tab="tasks"
-          role="tab"
-          aria-selected="false"
-          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
+          class="nav-tab"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 11l3 3L22 4" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
-          </svg>
-          <span data-i18n="navTasks" class="text-xs font-medium whitespace-nowrap leading-none tracking-tight">Tasks</span>
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-tasks" /></svg>
+          <span data-i18n="navTasks" class="nav-tab-label">Tasks</span>
         </button>
 
         <button
           type="button"
           data-tab="pools"
-          role="tab"
-          aria-selected="false"
-          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
+          class="nav-tab"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7c0-1.66 3.58-3 8-3s8 1.34 8 3-3.58 3-8 3-8-1.34-8-3z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 1.66 3.58 3 8 3s8-1.34 8-3V7" />
-          </svg>
-          <span data-i18n="navPools" class="text-xs font-medium whitespace-nowrap leading-none tracking-tight">Accounts</span>
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-accounts" /></svg>
+          <span data-i18n="navPools" class="nav-tab-label">Accounts</span>
         </button>
 
         <button
           type="button"
           data-tab="router"
-          role="tab"
-          aria-selected="false"
-          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
+          class="nav-tab"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="6" cy="18" r="2.5" />
-            <circle cx="18" cy="6" r="2.5" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 18H11a2 2 0 002-2V8a2 2 0 012-2h.5" />
-          </svg>
-          <span data-i18n="navRouter" class="text-xs font-medium whitespace-nowrap leading-none tracking-tight">Best AI</span>
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-router" /></svg>
+          <span data-i18n="navRouter" class="nav-tab-label">Best AI</span>
         </button>
 
         <button
           type="button"
           data-tab="log"
-          role="tab"
-          aria-selected="false"
-          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
+          class="nav-tab"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
-            <rect x="9" y="3" width="6" height="4" rx="1" />
-            <path stroke-linecap="round" d="M9 12h6M9 16h4" />
-          </svg>
-          <span data-i18n="navLog" class="text-xs font-medium whitespace-nowrap leading-none tracking-tight">Log</span>
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-log" /></svg>
+          <span data-i18n="navLog" class="nav-tab-label">Log</span>
         </button>
       </div>
     </nav>
@@ -1140,13 +1075,13 @@
     <!-- ================================================================ -->
     <div
       id="modal-detail"
-      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="detail-title"
     >
       <div
-        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col ds-modal-rounded overflow-hidden"
       >
         <!-- Drag handle hint on mobile -->
         <div class="sm:hidden pt-2.5 flex justify-center shrink-0">
@@ -1274,14 +1209,14 @@
     <!-- ================================================================ -->
     <div
       id="modal-hit-limit"
-      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="hit-limit-title"
     >
       <form
         id="form-hit-limit"
-        class="modal-panel w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+        class="modal-panel w-full sm:max-w-md max-h-[90vh] flex flex-col ds-modal-rounded overflow-hidden"
       >
         <div class="sm:hidden pt-2.5 flex justify-center shrink-0">
           <div class="w-10 h-1 rounded-full bg-slate-600"></div>
@@ -1433,14 +1368,14 @@
     <!-- ================================================================ -->
     <div
       id="modal-slot-form"
-      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="slot-form-title"
     >
       <form
         id="form-slot"
-        class="modal-panel w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+        class="modal-panel w-full sm:max-w-md max-h-[90vh] flex flex-col ds-modal-rounded overflow-hidden"
       >
         <div class="sm:hidden pt-2.5 flex justify-center shrink-0">
           <div class="w-10 h-1 rounded-full bg-slate-600"></div>
@@ -1486,18 +1421,19 @@
                 placeholder="e.g. ChatGPT Plus"
                 class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 placeholder:text-slate-500"
               />
+              <p id="err-slot-name" class="ds-field-error is-hidden" role="alert"></p>
             </div>
           </div>
 
           <div class="flex flex-wrap gap-1.5" id="emoji-picks" aria-label="Quick emoji suggestions">
-            <button type="button" data-emoji="✨" class="min-h-[38px] min-w-[38px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">✨</button>
-            <button type="button" data-emoji="🧠" class="min-h-[38px] min-w-[38px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">🧠</button>
-            <button type="button" data-emoji="⚡" class="min-h-[38px] min-w-[38px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">⚡</button>
-            <button type="button" data-emoji="🎨" class="min-h-[38px] min-w-[38px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">🎨</button>
-            <button type="button" data-emoji="🤖" class="min-h-[38px] min-w-[38px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">🤖</button>
-            <button type="button" data-emoji="💬" class="min-h-[38px] min-w-[38px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">💬</button>
-            <button type="button" data-emoji="💻" class="min-h-[38px] min-w-[38px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">💻</button>
-            <button type="button" data-emoji="🔍" class="min-h-[38px] min-w-[38px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">🔍</button>
+            <button type="button" data-emoji="✨" class="min-h-[44px] min-w-[44px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">✨</button>
+            <button type="button" data-emoji="🧠" class="min-h-[44px] min-w-[44px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">🧠</button>
+            <button type="button" data-emoji="⚡" class="min-h-[44px] min-w-[44px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">⚡</button>
+            <button type="button" data-emoji="🎨" class="min-h-[44px] min-w-[44px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">🎨</button>
+            <button type="button" data-emoji="🤖" class="min-h-[44px] min-w-[44px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">🤖</button>
+            <button type="button" data-emoji="💬" class="min-h-[44px] min-w-[44px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">💬</button>
+            <button type="button" data-emoji="💻" class="min-h-[44px] min-w-[44px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">💻</button>
+            <button type="button" data-emoji="🔍" class="min-h-[44px] min-w-[44px] rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-base">🔍</button>
           </div>
 
           <div>
@@ -1512,6 +1448,7 @@
               class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 placeholder:text-slate-500"
             />
             <p class="mt-1 text-xs text-slate-500">Must start with http:// or https://</p>
+            <p id="err-slot-url" class="ds-field-error is-hidden" role="alert"></p>
           </div>
 
           <div>
@@ -1536,12 +1473,14 @@
             <input
               id="input-slot-custom-minutes"
               type="number"
+              inputmode="numeric"
               min="1"
               max="43200"
               step="1"
               placeholder="e.g. 180"
               class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 tabular-nums placeholder:text-slate-500"
             />
+            <p id="err-slot-custom-minutes" class="ds-field-error is-hidden" role="alert"></p>
           </div>
         </div>
 
@@ -1549,14 +1488,14 @@
           <button
             type="button"
             data-close-modal="modal-slot-form"
-            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-200 text-sm font-medium transition-colors"
+            class="ds-btn ds-btn-secondary"
           >
             Cancel
           </button>
           <button
             id="btn-slot-submit"
             type="submit"
-            class="min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors"
+            class="ds-btn ds-btn-primary"
           >
             Save Slot
           </button>
@@ -1569,14 +1508,14 @@
     <!-- ================================================================ -->
     <div
       id="modal-pool-form"
-      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pool-form-title"
     >
       <form
         id="form-pool"
-        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col ds-modal-rounded overflow-hidden"
       >
         <div class="sm:hidden pt-2.5 flex justify-center shrink-0">
           <div class="w-10 h-1 rounded-full bg-slate-600"></div>
@@ -1621,14 +1560,14 @@
     <!-- ================================================================ -->
     <div
       id="modal-chain-form"
-      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="chain-form-title"
     >
       <form
         id="form-chain"
-        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col ds-modal-rounded overflow-hidden"
       >
         <div class="sm:hidden pt-2.5 flex justify-center shrink-0">
           <div class="w-10 h-1 rounded-full bg-slate-600"></div>
@@ -1673,27 +1612,27 @@
     <!-- ================================================================ -->
     <div
       id="modal-confirm"
-      class="is-hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-[60] flex items-center justify-center p-4 modal-backdrop"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="confirm-title"
       aria-describedby="confirm-message"
     >
-      <div class="modal-panel w-full max-w-sm rounded-2xl bg-surface border border-borderSubtle p-5 shadow-2xl">
+      <div class="modal-panel w-full max-w-sm ds-modal-dialog p-5">
         <h2 id="confirm-title" class="text-base font-semibold text-slate-100">Confirm</h2>
         <p id="confirm-message" class="mt-2 text-sm text-slate-400 leading-relaxed"></p>
         <div class="mt-5 flex items-center justify-end gap-2.5">
           <button
             id="btn-confirm-cancel"
             type="button"
-            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-slate-200 text-sm font-medium transition-colors"
+            class="ds-btn ds-btn-secondary"
           >
             Cancel
           </button>
           <button
             id="btn-confirm-ok"
             type="button"
-            class="min-h-[44px] px-4 rounded-lg bg-red-500 hover:bg-red-400 text-white text-sm font-semibold transition-colors"
+            class="ds-btn ds-btn-destructive"
           >
             Delete
           </button>
@@ -1706,14 +1645,14 @@
     <!-- ================================================================ -->
     <div
       id="modal-task-form"
-      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="task-form-title"
     >
       <form
         id="form-task"
-        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col ds-modal-rounded overflow-hidden"
       >
         <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
           <h2 id="task-form-title" class="text-lg font-semibold text-slate-100">New Task</h2>
@@ -1753,12 +1692,12 @@
     <!-- ================================================================ -->
     <div
       id="modal-handoff"
-      class="is-hidden fixed inset-0 z-[55] flex items-center justify-center sm:p-4 bg-black/80 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-[55] flex items-center justify-center sm:p-4 modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="handoff-title"
     >
-      <div class="modal-panel w-full h-full sm:h-[88vh] sm:max-w-2xl flex flex-col sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden">
+      <div class="modal-panel w-full h-full sm:h-[88vh] sm:max-w-2xl flex flex-col ds-modal-dialog overflow-hidden">
         <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
           <div class="min-w-0">
             <h2 id="handoff-title" class="text-lg font-semibold text-slate-100">Handoff Prompt</h2>
@@ -1806,12 +1745,12 @@
     <!-- ================================================================ -->
     <div
       id="modal-task-switch"
-      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="task-switch-title"
     >
-      <div class="modal-panel w-full sm:max-w-md max-h-[80vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden">
+      <div class="modal-panel w-full sm:max-w-md max-h-[80vh] flex flex-col ds-modal-rounded overflow-hidden">
         <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
           <div>
             <h2 id="task-switch-title" class="text-base font-semibold text-slate-100">Switch Active Task</h2>
@@ -1837,14 +1776,14 @@
     <!-- ================================================================ -->
     <div
       id="modal-roles"
-      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="roles-modal-title"
     >
       <form
         id="form-roles"
-        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col ds-modal-rounded overflow-hidden"
       >
         <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
           <div>
@@ -1886,14 +1825,14 @@
     <!-- ================================================================ -->
     <div
       id="modal-add-response"
-      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-response-title"
     >
       <form
         id="form-add-response"
-        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden"
+        class="modal-panel w-full sm:max-w-lg max-h-[90vh] flex flex-col ds-modal-rounded overflow-hidden"
       >
         <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
           <h2 id="add-response-title" class="text-lg font-semibold text-slate-100">Add AI Response</h2>
@@ -1957,14 +1896,14 @@
     <!-- ================================================================ -->
     <div
       id="modal-checkpoint"
-      class="is-hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="checkpoint-title"
     >
       <form
         id="form-checkpoint"
-        class="modal-panel w-full max-w-sm rounded-2xl bg-surface border border-borderSubtle p-5 shadow-2xl space-y-4"
+        class="modal-panel w-full max-w-sm ds-modal-dialog p-5 space-y-4"
       >
         <h2 id="checkpoint-title" class="text-base font-semibold text-slate-100">Save Checkpoint</h2>
         <div>
@@ -2002,14 +1941,14 @@
     <!-- ================================================================ -->
     <div
       id="help-drawer"
-      class="is-hidden fixed inset-0 z-[65] flex justify-end bg-black/75 backdrop-blur-sm modal-backdrop"
+      class="is-hidden fixed inset-0 z-[65] flex justify-end modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="help-drawer-title"
     >
       <aside
         id="help-drawer-panel"
-        class="w-full sm:max-w-md h-full bg-surface border-l border-borderSubtle flex flex-col shadow-2xl overflow-hidden"
+        class="w-full sm:max-w-md h-full bg-surface border-l border-borderSubtle flex flex-col overflow-hidden"
       >
         <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
           <div>
@@ -2020,11 +1959,9 @@
             type="button"
             data-close-modal="help-drawer"
             aria-label="Close help drawer"
-            class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas transition-colors inline-flex items-center justify-center shrink-0"
+            class="ds-btn ds-btn-ghost ds-btn-icon -mr-2"
           >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-x" /></svg>
           </button>
         </div>
         <div id="help-drawer-body" class="p-5 overflow-y-auto space-y-5 flex-1 pb-safe"></div>
@@ -2032,35 +1969,23 @@
     </div>
 
     <!-- ================================================================ -->
-    <!-- FIRST-RUN GUIDED TOUR OVERLAY (5 Steps)                          -->
+    <!-- FIRST-RUN GUIDED TOUR OVERLAY (6 Steps)                          -->
     <!-- ================================================================ -->
     <div id="tour-overlay" class="is-hidden" role="dialog" aria-modal="true" aria-labelledby="tour-title">
       <div id="tour-backdrop"></div>
-      <div id="tour-card" class="rounded-2xl bg-surface border border-emerald-500/50 p-4 shadow-2xl space-y-3">
+      <div id="tour-card" class="p-4 space-y-3">
         <p id="tour-step-count" class="text-xs font-mono font-semibold text-emerald-400">Step 1 of 6</p>
         <h2 id="tour-title" class="text-base font-semibold text-slate-100">Welcome</h2>
         <p id="tour-text" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
         <div class="flex items-center justify-between gap-2 pt-1">
-          <button
-            id="btn-tour-skip"
-            type="button"
-            class="min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300"
-          >
+          <button id="btn-tour-skip" type="button" class="ds-btn ds-btn-secondary ds-btn-sm">
             Skip
           </button>
           <div class="flex items-center gap-2">
-            <button
-              id="btn-tour-back"
-              type="button"
-              class="is-hidden min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200"
-            >
+            <button id="btn-tour-back" type="button" class="is-hidden ds-btn ds-btn-secondary ds-btn-sm">
               Back
             </button>
-            <button
-              id="btn-tour-next"
-              type="button"
-              class="min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-xs font-semibold"
-            >
+            <button id="btn-tour-next" type="button" class="ds-btn ds-btn-primary ds-btn-sm">
               Next
             </button>
           </div>
@@ -2073,14 +1998,14 @@
     <!-- ================================================================ -->
     <div
       id="modal-onboarding"
-      class="is-hidden fixed inset-0 z-[80] flex items-center justify-center bg-canvas/95 backdrop-blur-md p-4 modal-backdrop"
+      class="is-hidden fixed inset-0 z-[80] flex items-center justify-center p-4 modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label="Welcome onboarding wizard"
     >
-      <div class="modal-panel w-full max-w-lg rounded-2xl bg-surface border border-borderSubtle shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="modal-panel ds-modal-dialog w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]">
         <div class="h-1 bg-canvas w-full">
-          <div id="onboarding-progress" class="h-full bg-accent transition-[width] duration-200" style="width: 25%"></div>
+          <div id="onboarding-progress" class="h-full w-1/4 bg-accent transition-[width] duration-200"></div>
         </div>
         <div class="px-5 pt-4 pb-2 flex items-center justify-between gap-2">
           <p id="onboarding-step-label" class="text-xs font-mono font-semibold text-emerald-400">Step 1 of 4</p>
@@ -2088,9 +2013,9 @@
             type="button"
             data-close-modal="modal-onboarding"
             aria-label="Close onboarding wizard"
-            class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas inline-flex items-center justify-center"
+            class="ds-btn ds-btn-ghost ds-btn-icon -mr-2"
           >
-            ×
+            <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-x" /></svg>
           </button>
         </div>
         <div id="onboarding-body" class="px-5 pb-5 space-y-4 overflow-y-auto"></div>
@@ -2108,15 +2033,16 @@
     ></div>
 
     <!-- Modular vanilla JS (classic defer scripts so file:// works without CORS errors) -->
-    <script src="./i18n.js?v=3.7.0" defer></script>
-    <script src="./app.js?v=3.7.0" defer></script>
-    <script src="./pools.js?v=3.7.0" defer></script>
-    <script src="./log.js?v=3.7.0" defer></script>
-    <script src="./router.js?v=3.7.0" defer></script>
-    <script src="./roles.js?v=3.7.0" defer></script>
-    <script src="./radar.js?v=3.7.0" defer></script>
-    <script src="./tasks.js?v=3.7.0" defer></script>
-    <script src="./help.js?v=3.7.0" defer></script>
-    <script src="./ux.js?v=3.7.0" defer></script>
+    <script src="./i18n.js?v=3.13.0" defer></script>
+    <script src="./app.js?v=3.13.0" defer></script>
+    <script src="./pools.js?v=3.13.0" defer></script>
+    <script src="./chart.js?v=3.13.0" defer></script>
+    <script src="./log.js?v=3.13.0" defer></script>
+    <script src="./router.js?v=3.13.0" defer></script>
+    <script src="./roles.js?v=3.13.0" defer></script>
+    <script src="./radar.js?v=3.13.0" defer></script>
+    <script src="./tasks.js?v=3.13.0" defer></script>
+    <script src="./help.js?v=3.13.0" defer></script>
+    <script src="./ux.js?v=3.13.0" defer></script>
   </body>
 </html>

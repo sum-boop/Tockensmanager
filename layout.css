@@ -1,0 +1,219 @@
+/**
+ * AI Master Dashboard — Layout & Utilities (layout.css)
+ * Shell positioning, safe-area padding, responsive containers, and utility classes.
+ */
+
+@layer components {
+  .ds-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    border-bottom: 1px solid var(--color-border);
+    background-color: var(--color-bg);
+  }
+
+  .ds-header-inner {
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: 0 var(--space-4);
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .ds-header-left {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .ds-header-title {
+    margin: 0;
+    font-size: var(--text-16);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ds-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+
+  .ds-main {
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 640px) {
+    .ds-header-inner {
+      padding: 0 var(--space-5);
+    }
+
+    .ds-header-title {
+      font-size: var(--text-18);
+    }
+
+    .ds-main {
+      padding-left: var(--space-5);
+      padding-right: var(--space-5);
+    }
+  }
+
+  :root {
+    --sidebar-offset: 0px;
+  }
+
+  #desktop-sidebar {
+    display: none;
+  }
+
+  .ds-sticky-bar {
+    position: fixed;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    left: 0;
+    right: 0;
+    z-index: 30;
+    border-top: 1px solid var(--color-border);
+    background-color: var(--color-bg);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  @media (min-width: 1024px) {
+    :root {
+      --sidebar-offset: var(--sidebar-width);
+    }
+
+    body.sidebar-collapsed {
+      --sidebar-offset: 64px;
+    }
+
+    #desktop-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-offset);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--color-border);
+      background-color: var(--color-bg-subtle);
+      transition: width var(--dur-med) var(--ease-out);
+      overflow: hidden;
+    }
+
+    .ds-header {
+      margin-left: var(--sidebar-offset);
+      transition: margin-left var(--dur-med) var(--ease-out);
+    }
+
+    .ds-main {
+      margin-left: var(--sidebar-offset);
+      padding-bottom: var(--space-7);
+      transition: margin-left var(--dur-med) var(--ease-out);
+    }
+
+    .main-pb-nav {
+      padding-bottom: var(--space-7) !important;
+    }
+
+    body.has-quick-bar .main-pb-nav {
+      padding-bottom: 6.5rem !important;
+    }
+
+    #bottom-nav {
+      display: none;
+    }
+
+    #quick-actions-bar {
+      left: calc(var(--sidebar-offset) + (100% - var(--sidebar-offset)) / 2);
+      bottom: var(--space-4);
+      transition: left var(--dur-med) var(--ease-out);
+    }
+
+    #toast-container {
+      left: calc(var(--sidebar-offset) + (100% - var(--sidebar-offset)) / 2) !important;
+      bottom: 84px !important;
+    }
+
+    .ds-sticky-bar {
+      bottom: 0;
+      left: var(--sidebar-offset);
+      right: 0;
+      transition: left var(--dur-med) var(--ease-out);
+    }
+  }
+
+  #bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    border-top: 1px solid var(--color-border);
+    background-color: var(--color-bg-subtle);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .ds-bottom-nav-inner {
+    max-width: var(--content-max);
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--nav-height);
+  }
+
+  #quick-actions-bar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    z-index: 38;
+    width: min(calc(100vw - 24px), 520px);
+    animation: uxSlideDownIn 180ms var(--ease-out);
+  }
+
+  body.compact-mode #quick-actions-bar {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #toast-container {
+    bottom: calc(122px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .main-pb-nav {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.has-quick-bar .main-pb-nav {
+    padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pb-safe {
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+
+  .nav-pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .is-hidden {
+    display: none !important;
+  }
+}

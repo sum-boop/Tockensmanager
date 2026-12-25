@@ -162,7 +162,7 @@
     const titleWrap = api.createEl('div');
     titleWrap.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', t('logTitle', 'Usage Log')));
     titleWrap.appendChild(
-      api.createEl('p', 'text-sm text-slate-400 mt-0.5', t('logSubtitle', 'Estimate prompt size and track how much you used.'))
+      api.createEl('p', 'text-sm text-slate-400 mt-0.5', t('logEstimateNote', 'Amounts are rough estimates logged manually.'))
     );
     head.appendChild(titleWrap);
 
@@ -177,7 +177,7 @@
     view.appendChild(head);
 
     // Estimator + Log Usage Form card
-    const formCard = api.createEl('form', 'rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 space-y-4 mb-6');
+    const formCard = api.createEl('form', 'rounded-xl bg-surface border border-borderSubtle p-4 sm:p-5 space-y-4 mb-6');
 
     const promptWrap = api.createEl('div');
     const pLabelRow = api.createEl('div', 'flex flex-wrap items-baseline justify-between gap-2 mb-1.5');
@@ -198,9 +198,6 @@
     promptInput.value = draftPrompt;
     promptWrap.appendChild(pLabelRow);
     promptWrap.appendChild(promptInput);
-    promptWrap.appendChild(
-      api.createEl('p', 'mt-1 text-xs text-slate-500', 'Approximate English heuristic (chars / 4). Adjust manually if needed.')
-    );
     formCard.appendChild(promptWrap);
 
     // Pool, Task Type, Tokens
@@ -376,18 +373,28 @@
             }
       );
       const loggedAmount = typeof entry.units === 'number' ? entry.units : entry.tokensEstimated;
-      const unitLabel = isReq ? 'req' : 'tok';
+      const unitLabel = isReq
+        ? (loggedAmount === 1 ? 'request' : 'requests')
+        : (loggedAmount === 1 ? 'token' : 'tokens');
       draftPrompt = '';
       draftNote = '';
       visibleCount = PAGE_SIZE;
       api.notifyDataChanged();
       api.showToast(
-        `Logged ${api.formatCompactNumber(loggedAmount)} ${unitLabel} to ${pool ? pool.label : 'pool'}`,
+        `Logged ${typeof api.formatNumber === 'function' ? api.formatNumber(loggedAmount) : loggedAmount} ${unitLabel} to ${pool ? pool.label : 'pool'}`,
         'success'
       );
     });
 
     view.appendChild(formCard);
+
+    // Inline SVG usage chart (Daily/Weekly, Tokens/Requests, strictly separated)
+    const chartHost = api.createEl('div');
+    chartHost.id = 'log-chart-host';
+    view.appendChild(chartHost);
+    if (window.UsageChartModule && typeof window.UsageChartModule.render === 'function') {
+      window.UsageChartModule.render(chartHost, state.usageLog);
+    }
 
     // Filter bar for log history
     const filterRow = api.createEl('div', 'mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5');
@@ -474,7 +481,7 @@
     if (filteredLogs.length === 0) {
       const empty = api.createEl(
         'div',
-        'py-10 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
+        'py-10 px-6 rounded-xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
       );
       empty.appendChild(
         api.createEl(
@@ -505,7 +512,7 @@
       return;
     }
 
-    const listCard = api.createEl('div', 'rounded-2xl bg-surface border border-borderSubtle divide-y divide-borderSubtle overflow-hidden');
+    const listCard = api.createEl('div', 'rounded-xl bg-surface border border-borderSubtle divide-y divide-borderSubtle overflow-hidden');
     const slice = filteredLogs.slice(0, visibleCount);
 
     slice.forEach((entry) => {
@@ -513,37 +520,48 @@
       const row = api.createEl('div', 'px-4 py-3 flex items-start justify-between gap-3');
 
       const info = api.createEl('div', 'min-w-0 flex-1');
-      const top = api.createEl('div', 'flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm');
-      top.appendChild(
+      const amountVal = typeof entry.units === 'number' ? entry.units : entry.tokensEstimated;
+      const isReqEntry = pool && pool.quotaUnit === 'requests';
+      const unitWord = isReqEntry
+        ? (amountVal === 1 ? 'request' : 'requests')
+        : (amountVal === 1 ? 'token' : 'tokens');
+      const formattedAmt = typeof api.formatNumber === 'function'
+        ? api.formatNumber(amountVal)
+        : Number(amountVal || 0).toLocaleString();
+      const timeStr = typeof api.formatDateTime === 'function'
+        ? api.formatDateTime(entry.ts)
+        : new Date(entry.ts).toLocaleString([], {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+
+      const top = api.createEl('div', 'flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm');
+      const metaLeft = api.createEl('div', 'flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0');
+      metaLeft.appendChild(
         api.createEl('span', 'font-medium text-slate-100 truncate', pool ? pool.label : 'Deleted pool')
       );
       const sep1 = api.createEl('span', 'text-slate-600', '·');
       sep1.setAttribute('aria-hidden', 'true');
-      top.appendChild(sep1);
-      top.appendChild(
+      metaLeft.appendChild(sep1);
+      metaLeft.appendChild(
         api.createEl('span', 'text-xs text-slate-300', api.TASK_TYPE_LABELS[entry.taskType] || entry.taskType)
       );
-      const sep2 = api.createEl('span', 'text-slate-600', '·');
-      sep2.setAttribute('aria-hidden', 'true');
-      top.appendChild(sep2);
+      top.appendChild(metaLeft);
       top.appendChild(
         api.createEl(
           'span',
-          'font-mono tabular-nums text-xs font-semibold text-emerald-400',
-          `${(typeof entry.units === 'number' ? entry.units : entry.tokensEstimated).toLocaleString()} ${pool && pool.quotaUnit === 'requests' ? 'req' : 'tok'}`
+          'font-mono tabular-nums text-xs font-semibold text-emerald-400 whitespace-nowrap',
+          `${formattedAmt} ${unitWord}`
         )
       );
       info.appendChild(top);
 
-      const timeStr = new Date(entry.ts).toLocaleString([], {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-      const subParts = [timeStr];
-      if (entry.note) subParts.push(entry.note);
-      info.appendChild(api.createEl('p', 'text-xs text-slate-400 mt-0.5 break-words', subParts.join(' · ')));
+      info.appendChild(api.createEl('p', 'text-xs text-slate-400 mt-0.5 tabular-nums', timeStr));
+      if (entry.note) {
+        info.appendChild(api.createEl('p', 'text-xs text-slate-300 mt-1 break-words', entry.note));
+      }
 
       const delBtn = api.createEl(
         'button',

@@ -70,7 +70,7 @@
     const r = 21;
     const circ = 2 * Math.PI * r;
     const targetOffset = circ * (1 - clampedPct / 100);
-    const strokeColor = clampedPct >= 90 ? '#ef4444' : clampedPct >= 70 ? '#f59e0b' : '#22c55e';
+    const strokeColor = clampedPct > 90 ? '#dc5252' : clampedPct >= 70 ? '#d99b26' : '#10b981';
 
     const btn = api.createEl('button', 'pool-ring-btn');
     btn.type = 'button';
@@ -356,15 +356,18 @@
       if (forecast.willExhaustBeforeReset) {
         const warn = api.createEl(
           'span',
-          'text-xs font-semibold text-amber-400 whitespace-nowrap shrink-0',
-          pct !== null ? `⚠ Early exhaust (${pct}%)` : '⚠ Early exhaust'
+          'inline-flex items-center gap-1 text-xs font-semibold text-amber-400 whitespace-nowrap shrink-0'
         );
+        if (api.createIcon) warn.appendChild(api.createIcon('i-alert', 'ds-icon-sm'));
+        warn.appendChild(document.createTextNode(pct !== null ? `Early exhaust (${pct}%)` : 'Early exhaust'));
         top.appendChild(warn);
       } else if (pct !== null) {
         top.appendChild(
           api.createEl(
             'span',
-            `text-xs tabular-nums whitespace-nowrap shrink-0 ${pct > 80 ? 'text-amber-400 font-semibold' : 'text-slate-400'}`,
+            `text-xs tabular-nums whitespace-nowrap shrink-0 ${
+              pct > 90 ? 'text-red-300 font-semibold' : pct >= 70 ? 'text-amber-300 font-semibold' : 'text-slate-400'
+            }`,
             `${pct}% used`
           )
         );
@@ -389,7 +392,7 @@
         const fill = api.createEl(
           'div',
           `h-full rounded-full transition-[width] duration-300 ${
-            pct >= 100 ? 'bg-red-500' : pct > 80 ? 'bg-amber-500' : 'bg-accent'
+            pct > 90 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : 'bg-slate-400'
           }`
         );
         fill.style.width = `${pct}%`;
@@ -424,15 +427,19 @@
     );
     view.appendChild(head);
 
-    // >80% warning banner if any pool exceeds 80% quota
-    const highUsagePools = state.pools.filter((p) => p.quotaTotal > 0 && p.quotaUsed / p.quotaTotal > 0.8);
+    // Warning banner if any limited pool is at >= 70% quota
+    const highUsagePools = state.pools.filter((p) => p.quotaTotal > 0 && p.quotaUsed / p.quotaTotal >= 0.7);
     if (highUsagePools.length > 0) {
       const names = highUsagePools.map((p) => p.label).join(', ');
+      const hasDanger = highUsagePools.some((p) => p.quotaUsed / p.quotaTotal > 0.9);
       const banner = api.createEl(
         'div',
-        'mb-5 px-4 py-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-sm',
-        `⚠ High quota usage (>80%): ${names}`
+        `ds-banner ${hasDanger ? 'ds-banner-danger' : 'ds-banner-warning'}`
       );
+      const inner = api.createEl('span', 'inline-flex items-center gap-2 text-sm');
+      if (api.createIcon) inner.appendChild(api.createIcon('i-alert', 'ds-icon-sm'));
+      inner.appendChild(document.createTextNode(hasDanger ? `Near limit (>90%): ${names}` : `High usage (70–90%): ${names}`));
+      banner.appendChild(inner);
       banner.setAttribute('role', 'status');
       view.appendChild(banner);
     }
@@ -441,7 +448,7 @@
     if (state.pools.length === 0) {
       const empty = api.createEl(
         'div',
-        'mt-4 py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
+        'mt-4 py-12 px-6 rounded-xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
       );
       empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No accounts yet'));
       empty.appendChild(
@@ -555,7 +562,7 @@
     if (visiblePools.length === 0) {
       const empty = api.createEl(
         'div',
-        'py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-3'
+        'py-12 px-6 rounded-xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-3'
       );
       empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', t('noAccountsMatch', 'No accounts match')));
       empty.appendChild(api.createEl('p', 'text-sm text-slate-400', t('noAccountsMatchSub', 'Try a different search or filter.')));
@@ -583,14 +590,15 @@
       const isUnlimited = !pool.quotaTotal || pool.quotaTotal <= 0;
       const pct = getPercentUsed(pool);
       const remaining = isUnlimited ? null : Math.max(0, pool.quotaTotal - pool.quotaUsed);
-      const isHigh = pct !== null && pct > 80;
+      const isWarning = pct !== null && pct >= 70 && pct <= 90;
+      const isDanger = pct !== null && pct > 90;
       const isExhausted = pct !== null && pool.quotaUsed >= pool.quotaTotal;
       const forecast = computeBurnRate(pool, nowMs);
 
       const card = api.createEl(
         'article',
-        `pool-card ${pIdx === 0 ? 'ux-enter' : ''} rounded-2xl bg-surface border ${
-          isExhausted ? 'border-red-500/40' : isHigh ? 'border-amber-500/40' : 'border-borderSubtle'
+        `pool-card ${pIdx === 0 ? 'ux-enter' : ''} rounded-xl bg-surface border ${
+          isDanger ? 'border-red-500/35' : isWarning ? 'border-amber-500/35' : 'border-borderSubtle'
         } p-4 sm:p-5 flex flex-col gap-3.5`
       );
       card.dataset.poolId = pool.id;
@@ -625,13 +633,17 @@
 
       const starBtn = api.createEl(
         'button',
-        `min-h-[44px] min-w-[44px] rounded-lg border transition-colors inline-flex items-center justify-center shrink-0 text-base ${
+        `ds-btn ds-btn-icon ${
           pool.starred
-            ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-            : 'border-borderSubtle bg-canvas text-slate-500 hover:text-slate-200'
-        }`,
-        pool.starred ? '★' : '☆'
+            ? 'ds-btn-secondary ds-star-active'
+            : 'ds-btn-ghost'
+        }`
       );
+      if (api.createIcon) {
+        starBtn.appendChild(api.createIcon(pool.starred ? 'i-star-filled' : 'i-star', 'ds-icon-sm'));
+      } else {
+        starBtn.textContent = pool.starred ? 'Starred' : 'Star';
+      }
       starBtn.type = 'button';
       starBtn.title = pool.starred ? 'Preferred pool (click to unstar)' : 'Mark as preferred for Router';
       starBtn.setAttribute('aria-label', pool.starred ? `Unstar ${pool.label}` : `Star ${pool.label}`);
@@ -645,29 +657,19 @@
       top.appendChild(starBtn);
       card.appendChild(top);
 
-      // High-usage inline warning
-      if (isHigh) {
-        card.appendChild(
-          api.createEl(
-            'p',
-            `text-xs font-medium px-2.5 py-1.5 rounded-lg border ${
-              isExhausted
-                ? 'border-red-500/35 bg-red-500/10 text-red-300'
-                : 'border-amber-500/35 bg-amber-500/10 text-amber-300'
-            }`,
-            isExhausted ? '⚠ Quota exhausted for this cycle' : `⚠ ${pct}% of cycle quota used`
-          )
-        );
-      }
+      // Quota display: large Intl-formatted remaining/total + unified bar (<70 neutral, 70-90 warning, >90 danger)
+      const fmtNum = api.formatNumber || ((n) => String(Math.round(Number(n) || 0)));
+      const unitWord = pool.quotaUnit === 'requests' ? 'requests' : 'tokens';
+      const quotaBlock = api.createEl('div', 'space-y-2');
 
-      // Quota stats + smooth progress bar (hidden if quotaTotal === 0 / unlimited)
-      const unitLabel = pool.quotaUnit === 'requests' ? 'req' : 'tokens';
-      const quotaBlock = api.createEl('div', 'space-y-1.5');
       if (isUnlimited) {
+        quotaBlock.appendChild(
+          api.createEl('p', 'text-xl font-semibold text-slate-100 tracking-tight', t('unlimited', 'Unlimited'))
+        );
         const unlEl = api.createEl(
           'p',
-          'font-mono tabular-nums text-sm font-semibold text-emerald-400 px-1 -mx-1',
-          `Unlimited · ${api.formatCompactNumber(pool.quotaUsed)} ${unitLabel} used`
+          'font-mono tabular-nums text-xs text-slate-400 px-1 -mx-1',
+          `${fmtNum(pool.quotaUsed)} ${unitWord} used`
         );
         makeInlineEdit(unlEl, pool.quotaUsed, {
           numeric: true,
@@ -688,20 +690,34 @@
         });
         quotaBlock.appendChild(unlEl);
       } else {
-        const statsRow = api.createEl('div', 'flex items-baseline justify-between gap-2');
-        statsRow.appendChild(
-          api.createEl(
-            'span',
-            'font-mono tabular-nums text-sm font-semibold text-slate-100',
-            `${api.formatCompactNumber(remaining)} ${unitLabel} left`
+        // Large primary remaining / total line (e.g. "12,450 / 50,000 tokens left")
+        const heroLine = api.createEl(
+          'p',
+          'font-mono tabular-nums text-xl font-semibold text-slate-100 leading-tight tracking-tight',
+          `${fmtNum(remaining)} / ${fmtNum(pool.quotaTotal)} ${unitWord} left`
+        );
+        quotaBlock.appendChild(heroLine);
+
+        // Status word + icon (never color alone) + inline-editable used count
+        const statusRow = api.createEl('div', 'flex items-center justify-between gap-2 text-xs');
+        const statusWord = api.createEl(
+          'span',
+          `inline-flex items-center gap-1 font-medium ${
+            isDanger ? 'text-red-300' : isWarning ? 'text-amber-300' : 'text-slate-400'
+          }`
+        );
+        if (api.createIcon) {
+          statusWord.appendChild(api.createIcon(isDanger || isWarning ? 'i-alert' : 'i-check-circle', 'ds-icon-sm'));
+        }
+        statusWord.appendChild(
+          document.createTextNode(
+            isExhausted ? 'Limit reached' : isDanger ? `Almost full · ${pct}% used` : isWarning ? `Warning · ${pct}% used` : `${pct}% used`
           )
         );
-        const rightStats = api.createEl(
-          'span',
-          `font-mono tabular-nums text-xs inline-flex items-center gap-0.5 ${isExhausted ? 'text-red-400' : isHigh ? 'text-amber-400' : 'text-slate-400'}`
-        );
-        rightStats.appendChild(api.createEl('span', '', `${pct}% (`));
-        const usedSpan = api.createEl('span', 'px-1 underline decoration-dotted', api.formatCompactNumber(pool.quotaUsed));
+        statusRow.appendChild(statusWord);
+
+        const usedWrap = api.createEl('span', 'font-mono tabular-nums text-slate-400 inline-flex items-center gap-1');
+        const usedSpan = api.createEl('span', 'px-0.5 underline decoration-dotted', fmtNum(pool.quotaUsed));
         makeInlineEdit(usedSpan, pool.quotaUsed, {
           numeric: true,
           label: 'quota used',
@@ -719,57 +735,61 @@
             }
           },
         });
-        rightStats.appendChild(usedSpan);
-        rightStats.appendChild(api.createEl('span', '', '/'));
-        const totSpan = api.createEl('span', 'px-1 underline decoration-dotted', api.formatCompactNumber(pool.quotaTotal));
-        makeInlineEdit(totSpan, pool.quotaTotal, {
-          numeric: true,
-          label: 'quota total',
-          onSave: (val) => {
-            const n = Math.max(0, Math.round(Number(val.replace(/[^\d.]/g, ''))));
-            if (Number.isFinite(n)) {
-              pool.quotaTotal = n;
-              api.saveState();
-              api.notifyDataChanged();
-            } else {
-              render();
-            }
-          },
-        });
-        rightStats.appendChild(totSpan);
-        rightStats.appendChild(api.createEl('span', '', ')'));
-        statsRow.appendChild(rightStats);
-        quotaBlock.appendChild(statsRow);
+        usedWrap.appendChild(usedSpan);
+        usedWrap.appendChild(document.createTextNode('used'));
+        statusRow.appendChild(usedWrap);
+        quotaBlock.appendChild(statusRow);
+
+        // Unified progress bar: neutral <70%, warning 70-90%, danger >90%
+        const track = api.createEl('div', 'h-2 rounded-full bg-canvas overflow-hidden');
+        const barFillColor = isDanger ? 'bg-red-500' : isWarning ? 'bg-amber-500' : 'bg-slate-400';
+        const fill = api.createEl('div', `h-full rounded-full transition-[width] duration-300 ${barFillColor}`);
+        fill.dataset.role = 'progress-fill';
+        fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        track.appendChild(fill);
+        quotaBlock.appendChild(track);
       }
       card.appendChild(quotaBlock);
 
-      // Burn-rate forecast & reset countdown
+      // Single calm reset line using Intl.RelativeTimeFormat
       const metaBlock = api.createEl('div', 'space-y-1 text-xs');
-      const burnRow = api.createEl(
-        'p',
-        `tabular-nums ${forecast.willExhaustBeforeReset ? 'text-amber-300 font-medium' : 'text-slate-400'}`,
-        forecast.hasUsage
-          ? `${forecast.willExhaustBeforeReset ? '⚠ ' : ''}${forecast.label} · ${api.formatCompactNumber(forecast.avgPerHour)}/hr avg`
-          : 'No recent usage'
-      );
-      metaBlock.appendChild(burnRow);
-
       const resetRow = api.createEl('p', 'text-slate-400 tabular-nums');
       resetRow.dataset.role = 'pool-reset';
       resetRow.textContent = pool.resetAt
-        ? `${api.formatClockTime(pool.resetAt)} (${api.formatCountdown(pool.resetAt - nowMs)})`
+        ? (api.formatRelativeReset ? api.formatRelativeReset(pool.resetAt, nowMs) : `Resets ${api.formatClockTime(pool.resetAt)}`)
         : isRollingRule(pool.resetRule)
           ? 'Window starts on first use'
-          : 'Reset cycle starts on first log or edit';
+          : 'Reset cycle starts on first use';
       metaBlock.appendChild(resetRow);
+
+      if (forecast.hasUsage && !isExhausted) {
+        metaBlock.appendChild(
+          api.createEl(
+            'p',
+            `tabular-nums ${forecast.willExhaustBeforeReset ? 'text-amber-300' : 'text-slate-400'}`,
+            `${forecast.label} · ${api.formatCompactNumber(forecast.avgPerHour)}/hr`
+          )
+        );
+      }
 
       if (pool.rpmLimit > 0 || pool.rpdLimit > 0) {
         const limits = [];
-        if (pool.rpmLimit > 0) limits.push(`${pool.rpmLimit} RPM`);
-        if (pool.rpdLimit > 0) limits.push(`${pool.rpdLimit} RPD`);
-        metaBlock.appendChild(api.createEl('p', 'text-slate-500 tabular-nums', `Limits: ${limits.join(' · ')}`));
+        if (pool.rpmLimit > 0) limits.push(`${fmtNum(pool.rpmLimit)} RPM`);
+        if (pool.rpdLimit > 0) limits.push(`${fmtNum(pool.rpdLimit)} RPD`);
+        metaBlock.appendChild(api.createEl('p', 'text-slate-400 tabular-nums', `Limits: ${limits.join(' · ')}`));
       }
       card.appendChild(metaBlock);
+
+      // Limit reached: calm single line + one action ("Show another AI")
+      if (isExhausted) {
+        const altRow = api.createEl('div', 'flex items-center justify-between gap-2 pt-1');
+        altRow.appendChild(api.createEl('span', 'text-xs text-slate-400', 'Switch to an available account.'));
+        const showAltBtn = api.createEl('button', 'ds-btn ds-btn-primary ds-btn-sm', t('showAnotherAi', 'Show another AI'));
+        showAltBtn.type = 'button';
+        showAltBtn.addEventListener('click', () => api.switchTab('router'));
+        altRow.appendChild(showAltBtn);
+        card.appendChild(altRow);
+      }
 
       // Task types unboxed list
       const tasksText = pool.taskTypes.map((t) => api.TASK_TYPE_LABELS[t] || t).join(' · ');
@@ -866,7 +886,9 @@
       if (!pool || !pool.resetAt) return;
       const el = card.querySelector('[data-role="pool-reset"]');
       if (el) {
-        el.textContent = `${api.formatClockTime(pool.resetAt)} (${api.formatCountdown(pool.resetAt - nowMs)})`;
+        el.textContent = api.formatRelativeReset
+          ? api.formatRelativeReset(pool.resetAt, nowMs)
+          : `${api.formatClockTime(pool.resetAt)} (${api.formatCountdown(pool.resetAt - nowMs)})`;
       }
     });
   }
@@ -924,7 +946,14 @@
     labelInput.maxLength = 50;
     labelInput.placeholder = 'e.g. Gemini Free #1';
     labelInput.value = pool ? pool.label : '';
+    const labelErr = api.createEl('p', 'ds-field-error is-hidden');
+    labelErr.id = 'err-pool-label';
+    labelErr.setAttribute('role', 'alert');
+    labelInput.addEventListener('input', () => {
+      if (typeof api.setFieldError === 'function') api.setFieldError(labelInput, labelErr, '');
+    });
     labelWrap.appendChild(labelInput);
+    labelWrap.appendChild(labelErr);
     container.appendChild(labelWrap);
 
     // 3. Limit + Unit
@@ -1096,7 +1125,7 @@
     starCb.checked = Boolean(pool && pool.starred);
     starCb.className = 'w-4 h-4 accent-amber-400 rounded';
     starLabel.appendChild(starCb);
-    starLabel.appendChild(api.createEl('span', '', '★ Star as preferred account in Best AI'));
+    starLabel.appendChild(api.createEl('span', '', 'Star as preferred account in Best AI'));
     moreBody.appendChild(starLabel);
 
     // Notes
@@ -1145,10 +1174,16 @@
     const api = API();
     const state = api.getState();
 
-    const label = api.$('pool-label').value.trim();
+    const labelEl = api.$('pool-label');
+    const labelErr = api.$('err-pool-label');
+    const label = labelEl.value.trim();
     if (!label) {
-      api.showToast('Please enter a pool label', 'warning');
-      api.$('pool-label').focus();
+      if (typeof api.setFieldError === 'function') {
+        api.setFieldError(labelEl, labelErr, t('errNameRequired', 'Enter a name for this account.'));
+      } else {
+        api.showToast('Please enter a pool label', 'warning');
+      }
+      labelEl.focus();
       return;
     }
 

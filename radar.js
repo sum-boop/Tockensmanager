@@ -53,6 +53,7 @@
       let urgency = 'fresh'; // 'urgent' | 'soon' | 'fresh' | 'cooling'
       let borderClass = 'border-borderSubtle';
       let chipClass = 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30';
+      let chipIcon = 'i-check-circle';
       let chipText = '';
       let barClass = 'bg-accent';
 
@@ -60,48 +61,55 @@
         urgency = 'cooling';
         borderClass = 'border-borderSubtle';
         chipClass = 'text-slate-300 bg-canvas border-borderSubtle';
-        chipText = `⏸ Cooldown until ${roles ? roles.formatClockHHMM(slot.resetAt) : ''}`;
+        chipIcon = 'i-pause';
+        chipText = `Cooldown until ${roles ? roles.formatClockHHMM(slot.resetAt) : ''}`;
         barClass = 'bg-slate-600';
       } else if (quotaFull) {
         urgency = 'cooling';
         borderClass = 'border-red-500/35';
         chipClass = 'text-red-300 bg-red-500/10 border-red-500/35';
+        chipIcon = 'i-pause';
         chipText = pool.resetAt && pool.resetAt > nowMs
-          ? `⏸ Quota full until ${roles ? roles.formatClockHHMM(pool.resetAt) : ''}`
-          : '⏸ Quota full';
+          ? `Quota full until ${roles ? roles.formatClockHHMM(pool.resetAt) : ''}`
+          : 'Quota full';
         barClass = 'bg-red-500';
       } else if (closesInMs !== null && closesInMs < HOUR_MS && taskCount > 0) {
         urgency = 'urgent';
         borderClass = 'border-red-500/45';
         chipClass = 'text-red-200 bg-red-500/15 border-red-500/45';
-        chipText = `🔥 USE NOW — ${taskCount} ${taskCount === 1 ? 'task' : 'tasks'} queued, closes in ${closeDuration}`;
+        chipIcon = 'i-flame';
+        chipText = `USE NOW — ${taskCount} ${taskCount === 1 ? 'task' : 'tasks'} queued, closes in ${closeDuration}`;
         barClass = 'bg-red-500';
       } else if (closesInMs !== null && closesInMs < HOUR_MS) {
         urgency = 'urgent';
         borderClass = 'border-red-500/35';
         chipClass = 'text-red-300 bg-red-500/10 border-red-500/35';
-        chipText = `⚠️ Closing soon — no tasks queued`;
+        chipIcon = 'i-alert';
+        chipText = 'Closing soon — no tasks queued';
         barClass = 'bg-red-500';
       } else if (closesInMs !== null && closesInMs < 3 * HOUR_MS && taskCount > 0) {
         urgency = 'soon';
         borderClass = 'border-amber-500/45';
         chipClass = 'text-amber-200 bg-amber-500/15 border-amber-500/45';
-        chipText = `🔥 USE NOW — ${taskCount} ${taskCount === 1 ? 'task' : 'tasks'} queued, closes in ${closeDuration}`;
+        chipIcon = 'i-flame';
+        chipText = `USE NOW — ${taskCount} ${taskCount === 1 ? 'task' : 'tasks'} queued, closes in ${closeDuration}`;
         barClass = 'bg-amber-500';
       } else if (closesInMs !== null && closesInMs < 3 * HOUR_MS) {
         urgency = 'soon';
         borderClass = 'border-amber-500/35';
         chipClass = 'text-amber-300 bg-amber-500/10 border-amber-500/35';
-        chipText = `⚠️ Closing soon — no tasks queued`;
+        chipIcon = 'i-alert';
+        chipText = 'Closing soon — no tasks queued';
         barClass = 'bg-amber-500';
       } else {
         urgency = 'fresh';
         borderClass = taskCount > 0 ? 'border-emerald-500/35' : 'border-borderSubtle';
         chipClass = 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30';
+        chipIcon = 'i-check-circle';
         chipText = closeDuration
-          ? `✅ Fresh — ${closeDuration} left`
-          : '✅ Ready — no reset timer';
-        barClass = pct > 80 ? 'bg-amber-500' : 'bg-accent';
+          ? `Fresh — ${closeDuration} left`
+          : 'Ready — no reset timer';
+        barClass = pct > 90 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : 'bg-slate-400';
       }
 
       return {
@@ -120,6 +128,7 @@
         urgency,
         borderClass,
         chipClass,
+        chipIcon,
         chipText,
         barClass,
       };
@@ -163,7 +172,7 @@
 
     const textEl = api.$('window-alert-text');
     if (textEl) {
-      textEl.textContent = `⏰ ${urgent.pool.label} closes in ${urgent.closeDuration} — ${urgent.taskCount} ${urgent.taskCount === 1 ? 'task' : 'tasks'} queued. Switch now?`;
+      textEl.textContent = `${urgent.pool.label} closes in ${urgent.closeDuration} — ${urgent.taskCount} ${urgent.taskCount === 1 ? 'task' : 'tasks'} queued. Switch now?`;
     }
     api.showEl(banner);
   }
@@ -222,9 +231,10 @@
 
     // Recommendation chip
     const chipRow = api.createEl('div', 'flex flex-wrap items-center justify-between gap-2');
-    chipRow.appendChild(
-      api.createEl('span', `inline-flex items-center px-2.5 py-1 rounded-lg border text-xs font-medium ${chipClass}`, chipText)
-    );
+    const chip = api.createEl('span', `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${chipClass}`);
+    if (api.createIcon && entry.chipIcon) chip.appendChild(api.createIcon(entry.chipIcon, 'ds-icon-sm'));
+    chip.appendChild(document.createTextNode(chipText));
+    chipRow.appendChild(chip);
 
     if (!compact && slot && !isCooling && !entry.quotaFull) {
       const openBtn = api.createEl(
@@ -248,13 +258,16 @@
           null
         )
       );
+      const fmtNum = api.formatNumber || api.formatCompactNumber;
+      const unitWord = pool.quotaUnit === 'requests' ? 'requests' : 'tokens';
       const qMeta = qWrap.firstChild;
-      qMeta.appendChild(api.createEl('span', '', `Quota used: ${pct}%`));
+      const tierWord = pct > 90 ? 'Almost full' : pct >= 70 ? 'Warning' : 'OK';
+      qMeta.appendChild(api.createEl('span', '', `${tierWord} · ${pct}% used`));
       qMeta.appendChild(
         api.createEl(
           'span',
           'font-mono',
-          `${api.formatCompactNumber(pool.quotaUsed)} / ${api.formatCompactNumber(pool.quotaTotal)}`
+          `${fmtNum(pool.quotaUsed)} / ${fmtNum(pool.quotaTotal)} ${unitWord}`
         )
       );
       const track = api.createEl('div', 'h-1.5 rounded-full bg-canvas overflow-hidden');
@@ -373,7 +386,7 @@
     if (state.pools.length === 0) {
       const empty = api.createEl(
         'div',
-        'py-14 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center'
+        'py-14 px-6 rounded-xl border border-dashed border-borderSubtle bg-surface/50 text-center'
       );
       empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No pools to track yet'));
       empty.appendChild(

@@ -713,7 +713,7 @@
     if (filtered.length === 0) {
       const empty = api.createEl(
         'div',
-        'py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
+        'py-12 px-6 rounded-xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
       );
       empty.appendChild(
         api.createEl('p', 'text-base font-semibold text-slate-200', allTasks.length === 0 ? 'No tasks yet' : 'No tasks in this view')
@@ -797,11 +797,11 @@
 
     const card = api.createEl(
       'article',
-      `task-card ${isFirst ? 'ux-enter' : ''} rounded-2xl bg-surface border ${
+      `task-card ${isFirst ? 'ux-enter' : ''} rounded-xl bg-surface border ${
         task.needsSwitch
-          ? 'border-amber-500/50'
+          ? 'border-amber-500/35'
           : task.status === 'blocked'
-            ? 'border-red-500/40'
+            ? 'border-red-500/35'
             : 'border-borderSubtle'
       } p-4 flex flex-col gap-3 transition-colors hover:bg-surfaceHover cursor-pointer`
     );
@@ -832,13 +832,13 @@
 
     // Deleted pool warning
     if (missingRefs.length > 0) {
-      card.appendChild(
-        api.createEl(
-          'p',
-          'px-2.5 py-1.5 rounded-lg border border-red-500/35 bg-red-500/10 text-red-200 text-xs',
-          '⚠ Referenced pool was deleted — open task to reassign.'
-        )
+      const warnEl = api.createEl(
+        'p',
+        'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-red-500/35 bg-red-500/10 text-red-200 text-xs'
       );
+      if (api.createIcon) warnEl.appendChild(api.createIcon('i-alert', 'ds-icon-sm'));
+      warnEl.appendChild(document.createTextNode('Referenced pool was deleted — open task to reassign.'));
+      card.appendChild(warnEl);
     }
 
     // Smart switch banner
@@ -979,7 +979,7 @@
         if (window.UXModule && typeof window.UXModule.celebrateTaskComplete === 'function') {
           window.UXModule.celebrateTaskComplete();
         }
-        api.showToast('🎉 Task completed!', 'success');
+        api.showToast('Task completed', 'success');
       } else {
         api.showToast('Task reopened', 'success');
       }
@@ -1024,7 +1024,7 @@
 
     // Goal & header card (inline-editable title)
     const statusMeta = STATUS_META[task.status] || STATUS_META.active;
-    const goalCard = api.createEl('section', 'rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 mb-4 space-y-2.5');
+    const goalCard = api.createEl('section', 'rounded-xl bg-surface border border-borderSubtle p-4 sm:p-5 mb-4 space-y-2.5');
     const titleRow = api.createEl('div', 'flex flex-wrap items-center justify-between gap-2');
     const h2 = api.createEl('h2', 'text-xl font-semibold text-slate-100 px-1 -mx-1', task.title);
     makeInlineTitleEdit(h2, task);
@@ -1063,7 +1063,7 @@
     // Role Router bar (Prompt-writer | Executor | Reviewer)
     if (roles) {
       const summary = roles.getRoleSummary(task, nowMs);
-      const roleCard = api.createEl('section', 'rounded-2xl bg-surface border border-borderSubtle p-4 mb-4 space-y-2.5');
+      const roleCard = api.createEl('section', 'rounded-xl bg-surface border border-borderSubtle p-4 mb-4 space-y-2.5');
       const rHead = api.createEl('div', 'flex items-center justify-between gap-2');
       const rTitleWrap = api.createEl('div', 'flex items-center gap-1');
       rTitleWrap.appendChild(api.createEl('h3', 'text-sm font-semibold text-slate-200', 'Role Router'));
@@ -1132,7 +1132,7 @@
     }
 
     // Running context editor (auto-saved debounced on every keystroke)
-    const ctxCard = api.createEl('section', 'rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 mb-4 space-y-4');
+    const ctxCard = api.createEl('section', 'rounded-xl bg-surface border border-borderSubtle p-4 sm:p-5 mb-4 space-y-4');
     const ctxHead = api.createEl('div', 'flex items-center justify-between gap-2');
     ctxHead.appendChild(api.createEl('h3', 'text-sm font-semibold text-slate-200', 'Context for Handoffs'));
     const saveBadge = api.createEl('span', 'text-xs text-slate-500', 'Auto-saves');
@@ -1165,7 +1165,13 @@
     qList.forEach((qText, idx) => {
       const qRow = api.createEl('div', 'flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-canvas border border-borderSubtle text-xs text-slate-200');
       qRow.appendChild(api.createEl('span', 'break-words min-w-0', `• ${qText}`));
-      const rmQ = api.createEl('button', 'text-slate-500 hover:text-red-300 shrink-0 px-1', '✕');
+      const rmQ = api.createEl('button', 'ds-btn ds-btn-ghost ds-btn-icon');
+      if (api.createIcon) {
+        rmQ.appendChild(api.createIcon('i-x', 'ds-icon-sm'));
+      } else {
+        rmQ.textContent = 'Remove';
+      }
+      rmQ.setAttribute('aria-label', 'Remove open question');
       rmQ.type = 'button';
       rmQ.addEventListener('click', () => {
         task.context.openQuestions.splice(idx, 1);
@@ -1251,7 +1257,7 @@
     view.appendChild(ctxCard);
 
     // Queued Sub-prompts
-    const spCard = api.createEl('section', 'rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 mb-4 space-y-3');
+    const spCard = api.createEl('section', 'rounded-xl bg-surface border border-borderSubtle p-4 sm:p-5 mb-4 space-y-3');
     spCard.appendChild(
       api.createEl('h3', 'text-sm font-semibold text-slate-200', `Queued Sub-prompts (${(task.queuedSubprompts || []).length})`)
     );
@@ -1340,7 +1346,7 @@
     // Checkpoints list (with restore confirmation)
     const cps = Array.isArray(task.checkpoints) ? task.checkpoints : [];
     if (cps.length > 0) {
-      const cpCard = api.createEl('section', 'rounded-2xl bg-surface border border-borderSubtle p-4 mb-4 space-y-2');
+      const cpCard = api.createEl('section', 'rounded-xl bg-surface border border-borderSubtle p-4 mb-4 space-y-2');
       cpCard.appendChild(api.createEl('h3', 'text-sm font-semibold text-slate-200', `Checkpoints (${cps.length})`));
       const cpList = api.createEl('div', 'space-y-1.5 max-h-56 overflow-y-auto');
       cps.forEach((cp, idx) => {
@@ -1386,7 +1392,7 @@
     }
 
     // History timeline (newest first, paginated at 100)
-    const histCard = api.createEl('section', 'rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 mb-20 space-y-3');
+    const histCard = api.createEl('section', 'rounded-xl bg-surface border border-borderSubtle p-4 sm:p-5 mb-20 space-y-3');
     const history = Array.isArray(task.history) ? task.history : [];
     histCard.appendChild(api.createEl('h3', 'text-sm font-semibold text-slate-200 tabular-nums', `History Timeline (${history.length})`));
 
@@ -1445,10 +1451,7 @@
     view.appendChild(spacer);
 
     // Sticky Bottom Action Bar (context-aware next action)
-    const sticky = api.createEl(
-      'div',
-      'fixed bottom-[calc(60px+env(safe-area-inset-bottom,0px))] left-0 right-0 z-30 border-t border-borderSubtle bg-canvas/95 backdrop-blur-md px-4 py-2.5'
-    );
+    const sticky = api.createEl('div', 'ds-sticky-bar');
     const stickyInner = api.createEl('div', 'max-w-6xl mx-auto flex items-center justify-between gap-3');
     const pool = api.findPool(task.currentPoolId);
     const slot = pool ? api.findSlot(pool.slotId) : null;
@@ -1593,8 +1596,15 @@
     tIn.maxLength = 80;
     tIn.placeholder = 'e.g. Refactor auth module';
     tIn.value = task ? task.title : '';
+    const tErr = api.createEl('p', 'ds-field-error is-hidden');
+    tErr.id = 'err-tf-title';
+    tErr.setAttribute('role', 'alert');
+    tIn.addEventListener('input', () => {
+      if (typeof api.setFieldError === 'function') api.setFieldError(tIn, tErr, '');
+    });
     tWrap.appendChild(tLbl);
     tWrap.appendChild(tIn);
+    tWrap.appendChild(tErr);
     fields.appendChild(tWrap);
 
     // 2. Goal
@@ -1728,10 +1738,16 @@
     const roles = Roles();
     const state = api.getState();
 
-    const title = api.$('tf-title').value.trim();
+    const titleEl = api.$('tf-title');
+    const titleErr = api.$('err-tf-title');
+    const title = titleEl.value.trim();
     if (!title) {
-      api.showToast('Please enter a task title', 'warning');
-      api.$('tf-title').focus();
+      if (typeof api.setFieldError === 'function') {
+        api.setFieldError(titleEl, titleErr, t('errTaskTitleRequired', 'Enter a task title.'));
+      } else {
+        api.showToast('Please enter a task title', 'warning');
+      }
+      titleEl.focus();
       return;
     }
 

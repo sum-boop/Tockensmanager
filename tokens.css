@@ -1,0 +1,179 @@
+/**
+ * AI Master Dashboard — Design Tokens (tokens.css)
+ * Layer order declared here so all design system files share a predictable cascade.
+ * Default theme stays dark until Step 6 wires theme switching.
+ */
+
+@layer reset, tokens, base, components, utilities;
+
+@layer tokens {
+  :root,
+  [data-theme='dark'] {
+    /* 10-step cool gray scale (no pure #000000 or #ffffff) */
+    --gray-50: #e8edf5;
+    --gray-100: #d5dceb;
+    --gray-200: #b8c3d6;
+    --gray-300: #8e9cb4;
+    --gray-400: #6b7890;
+    --gray-500: #4c576c;
+    --gray-600: #353f51;
+    --gray-700: #252c3a;
+    --gray-800: #1b212c;
+    --gray-900: #141820;
+    --gray-950: #0e1117;
+
+    /* Semantic surface & text roles (dark default) */
+    --color-bg: var(--gray-950);
+    --color-bg-subtle: var(--gray-900);
+    --color-surface: var(--gray-900);
+    --color-surface-elevated: var(--gray-800);
+    --color-surface-hover: #1f2633;
+    --color-border: rgba(232, 237, 245, 0.09);
+    --color-border-strong: rgba(232, 237, 245, 0.16);
+    --color-overlay: rgba(14, 17, 23, 0.72);
+
+    --color-text: var(--gray-50);
+    --color-text-secondary: var(--gray-200);
+    --color-text-muted: var(--gray-300);
+
+    /* Single primary accent (~8% usage) */
+    --color-accent: #10b981;
+    --color-accent-hover: #0ea271;
+    --color-accent-bg: rgba(16, 185, 129, 0.12);
+    --color-accent-border: rgba(16, 185, 129, 0.30);
+    --color-accent-text: #6ee7b7;
+    --color-accent-contrast: #06281e;
+
+    /* Status tokens (~2% usage: bg / border / text) */
+    --color-success-bg: rgba(16, 185, 129, 0.12);
+    --color-success-border: rgba(16, 185, 129, 0.28);
+    --color-success-text: #6ee7b7;
+    --color-success-solid: #10b981;
+
+    --color-warning-bg: rgba(217, 155, 38, 0.12);
+    --color-warning-border: rgba(217, 155, 38, 0.30);
+    --color-warning-text: #f3c86a;
+    --color-warning-solid: #d99b26;
+
+    --color-danger-bg: rgba(220, 82, 82, 0.12);
+    --color-danger-border: rgba(220, 82, 82, 0.30);
+    --color-danger-text: #f4a4a4;
+    --color-danger-solid: #dc5252;
+
+    --color-info-bg: rgba(96, 165, 250, 0.12);
+    --color-info-border: rgba(96, 165, 250, 0.28);
+    --color-info-text: #9cc6fb;
+    --color-info-solid: #60a5fa;
+
+    /* Legacy variable aliases for gradual migration */
+    --bg: var(--color-bg);
+    --card: var(--color-surface);
+    --border: var(--color-border);
+    --text: var(--color-text);
+    --muted: var(--color-text-muted);
+    --accent: var(--color-accent);
+    --amber: var(--color-warning-solid);
+    --red: var(--color-danger-solid);
+    --focus-ring: var(--color-accent);
+
+    /* Typography */
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Fluid type scale: 12 / 14 / 16 / 18 / 20 / 24 / 32 / 40 */
+    --text-12: 0.75rem;
+    --text-14: 0.875rem;
+    --text-16: clamp(0.95rem, 0.92rem + 0.15vw, 1rem);
+    --text-18: clamp(1.0625rem, 1.02rem + 0.2vw, 1.125rem);
+    --text-20: clamp(1.125rem, 1.06rem + 0.3vw, 1.25rem);
+    --text-24: clamp(1.375rem, 1.26rem + 0.5vw, 1.5rem);
+    --text-32: clamp(1.75rem, 1.55rem + 0.8vw, 2rem);
+    --text-40: clamp(2.125rem, 1.85rem + 1.1vw, 2.5rem);
+
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+
+    /* Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+
+    /* Radii: 8 (buttons/inputs), 12 (cards), 16 (modals) */
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-modal: 16px;
+    --radius-pill: 9999px;
+
+    /* Max 3 soft shadows (no glows or neon) */
+    --shadow-1: 0 1px 2px rgba(14, 17, 23, 0.28);
+    --shadow-2: 0 4px 12px rgba(14, 17, 23, 0.32);
+    --shadow-3: 0 12px 32px rgba(14, 17, 23, 0.42);
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-fast: 140ms;
+    --dur-med: 180ms;
+
+    /* Layout dimensions */
+    --header-height: 56px;
+    --nav-height: 60px;
+    --sidebar-width: 240px;
+    --content-max: 1120px;
+
+    /* Font scaling hook (controlled by a11y.css) */
+    --font-scale: 1;
+  }
+
+  /* Light theme tokens prepared for Step 6 theme switcher */
+  [data-theme='light'] {
+    --color-bg: #f4f6fa;
+    --color-bg-subtle: #ebeff5;
+    --color-surface: #fbfcfe;
+    --color-surface-elevated: #f9fbfd;
+    --color-surface-hover: #edf1f7;
+    --color-border: rgba(20, 24, 32, 0.10);
+    --color-border-strong: rgba(20, 24, 32, 0.18);
+    --color-overlay: rgba(20, 24, 32, 0.48);
+
+    --color-text: #141820;
+    --color-text-secondary: #374151;
+    --color-text-muted: #526075;
+
+    --color-accent: #10b981;
+    --color-accent-hover: #059669;
+    --color-accent-bg: rgba(16, 185, 129, 0.10);
+    --color-accent-border: rgba(16, 185, 129, 0.32);
+    --color-accent-text: #047857;
+    --color-accent-contrast: #06281e;
+
+    --color-success-bg: rgba(16, 185, 129, 0.10);
+    --color-success-border: rgba(16, 185, 129, 0.28);
+    --color-success-text: #047857;
+    --color-success-solid: #10b981;
+
+    --color-warning-bg: rgba(217, 155, 38, 0.12);
+    --color-warning-border: rgba(217, 155, 38, 0.34);
+    --color-warning-text: #8a5a0a;
+    --color-warning-solid: #b7791f;
+
+    --color-danger-bg: rgba(220, 82, 82, 0.10);
+    --color-danger-border: rgba(220, 82, 82, 0.30);
+    --color-danger-text: #a52a2a;
+    --color-danger-solid: #c53030;
+
+    --color-info-bg: rgba(59, 130, 246, 0.10);
+    --color-info-border: rgba(59, 130, 246, 0.28);
+    --color-info-text: #1d4ed8;
+    --color-info-solid: #2563eb;
+
+    --shadow-1: 0 1px 2px rgba(20, 24, 32, 0.06);
+    --shadow-2: 0 4px 12px rgba(20, 24, 32, 0.08);
+    --shadow-3: 0 12px 28px rgba(20, 24, 32, 0.12);
+  }
+}

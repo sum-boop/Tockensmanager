@@ -186,6 +186,25 @@
     return el;
   }
 
+  /** Creates a crisp inline SVG icon referencing the sprite in index.html. */
+  function createIcon(symbolId, extraClass = '') {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', extraClass ? `ds-icon ${extraClass}` : 'ds-icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', `#${symbolId}`);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  /** Safe translation helper (delegates to window.I18nModule when loaded). */
+  function t(key, fallback) {
+    return window.I18nModule && typeof window.I18nModule.t === 'function'
+      ? window.I18nModule.t(key, fallback)
+      : fallback;
+  }
+
   /** Validates that a URL is safe http/https. Returns normalized href or null. */
   function getSafeUrl(rawUrl) {
     if (typeof rawUrl !== 'string') return null;
@@ -220,6 +239,52 @@
     if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(abs % 1_000_000 === 0 ? 0 : 1)}M`;
     if (abs >= 1_000) return `${(n / 1_000).toFixed(abs % 1_000 === 0 ? 0 : 1)}k`;
     return String(Math.round(n));
+  }
+
+  /** Full locale-formatted integer using Intl.NumberFormat (e.g. 12,450). */
+  function formatNumber(num) {
+    const n = Math.round(Number(num) || 0);
+    try {
+      return new Intl.NumberFormat(undefined).format(n);
+    } catch {
+      return String(n);
+    }
+  }
+
+  /** Formats a future reset timestamp as a single human line using Intl.RelativeTimeFormat. */
+  function formatRelativeReset(resetAtMs, nowMs = Date.now()) {
+    if (!resetAtMs) return '';
+    const diffMs = resetAtMs - nowMs;
+    if (diffMs <= 0) return 'Resets now';
+    const diffSec = Math.round(diffMs / 1000);
+    const diffMin = Math.round(diffSec / 60);
+    const diffHr = Math.round(diffMin / 60);
+    const diffDay = Math.round(diffHr / 24);
+    try {
+      const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+      if (diffMin < 1) return `Resets ${rtf.format(Math.max(1, diffSec), 'second')}`;
+      if (diffMin < 60) return `Resets ${rtf.format(diffMin, 'minute')}`;
+      if (diffHr < 48) return `Resets ${rtf.format(diffHr, 'hour')}`;
+      return `Resets ${rtf.format(diffDay, 'day')}`;
+    } catch {
+      if (diffHr >= 1) return `Resets in ${diffHr} hours`;
+      return `Resets in ${Math.max(1, diffMin)} min`;
+    }
+  }
+
+  /** Formats an epoch timestamp with Intl.DateTimeFormat. */
+  function formatDateTime(epochMs) {
+    if (!epochMs) return '';
+    try {
+      return new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      }).format(new Date(epochMs));
+    } catch {
+      return new Date(epochMs).toLocaleString();
+    }
   }
 
   function getTabFromHash() {
@@ -859,32 +924,34 @@
 
   function getStatusDisplay(slot) {
     const queueLen = slot.queuedTasks.length;
-    const cb = Boolean(state.settings && state.settings.colorblindMode);
     if (slot.status === 'ready') {
-      const base = queueLen > 0 ? `Ready + ${queueLen} queued` : 'Ready';
+      const readyText = t('statusReady', 'Ready');
       return {
-        label: cb ? `✓ ${base}` : base,
+        icon: 'i-check-circle',
+        label: queueLen > 0 ? `${readyText} · ${queueLen}` : readyText,
         textClass: 'text-emerald-400',
         dotBg: 'bg-emerald-500',
         barBg: 'bg-emerald-500',
-        cardBorder: queueLen > 0 ? 'border-emerald-500/35' : 'border-borderSubtle',
+        cardBorder: queueLen > 0 ? 'border-emerald-500/30' : 'border-borderSubtle',
       };
     }
     if (slot.status === 'exhausted') {
       return {
-        label: cb ? '✕ Exhausted' : 'Exhausted',
-        textClass: 'text-red-400',
-        dotBg: 'bg-red-500',
-        barBg: 'bg-red-500',
-        cardBorder: 'border-red-500/35',
+        icon: 'i-pause',
+        label: t('statusLimitReached', 'Limit reached'),
+        textClass: 'text-amber-300',
+        dotBg: 'bg-amber-500',
+        barBg: 'bg-amber-500',
+        cardBorder: 'border-borderSubtle',
       };
     }
     return {
-      label: cb ? '⏳ Cooldown' : 'Cooldown',
-      textClass: 'text-amber-400',
+      icon: 'i-clock',
+      label: t('statusCooling', 'Cooling'),
+      textClass: 'text-amber-300',
       dotBg: 'bg-amber-500',
       barBg: 'bg-amber-500',
-      cardBorder: 'border-amber-500/35',
+      cardBorder: 'border-borderSubtle',
     };
   }
 
@@ -909,7 +976,7 @@
 
     const toast = createEl(
       'div',
-      `toast-item pointer-events-auto px-4 py-2.5 rounded-xl border text-sm font-medium shadow-xl backdrop-blur-md text-center ${
+      `toast-item pointer-events-auto px-4 py-2.5 rounded-xl border text-sm font-medium text-center ${
         toneClasses[tone] || toneClasses.neutral
       }`,
       message
@@ -991,13 +1058,62 @@
     return Notification.permission; // 'default' | 'granted' | 'denied'
   }
 
-  /** Sends a best-effort Telegram reminder directly from the client. */
-  async function sendTelegramMessage(text, { silent = true } = {}) {
+  const TELEGRAM_TIMEOUT_MS = 10000;
+  const TELEGRAM_REVEAL_MS = 10000;
+  let telegramRevealTimerId = null;
+
+  /** Shows or clears an inline field error linked via aria-describedby. */
+  function setFieldError(inputEl, errorEl, message = '') {
+    if (!inputEl) return;
+    const msg = String(message || '').trim();
+    if (errorEl) {
+      if (!errorEl.id) errorEl.id = `err-${inputEl.id || 'field'}`;
+      errorEl.textContent = msg;
+      errorEl.classList.toggle('is-hidden', !msg);
+      const described = (inputEl.getAttribute('aria-describedby') || '')
+        .split(/\s+/)
+        .filter((id) => id && id !== errorEl.id);
+      if (msg) described.push(errorEl.id);
+      if (described.length > 0) {
+        inputEl.setAttribute('aria-describedby', described.join(' '));
+      } else {
+        inputEl.removeAttribute('aria-describedby');
+      }
+    }
+    if (msg) {
+      inputEl.setAttribute('aria-invalid', 'true');
+    } else {
+      inputEl.removeAttribute('aria-invalid');
+    }
+  }
+
+  /** Re-masks the Telegram bot token field and clears any reveal timer. */
+  function hideTelegramToken() {
+    if (telegramRevealTimerId) {
+      window.clearTimeout(telegramRevealTimerId);
+      telegramRevealTimerId = null;
+    }
+    const input = $('input-telegram-token');
+    const toggleBtn = $('btn-toggle-telegram-token');
+    if (input) input.type = 'password';
+    if (toggleBtn) {
+      toggleBtn.textContent = t('showToken', 'Show');
+      toggleBtn.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  /** Sends a Telegram reminder directly from the client with a 10s timeout. Never logs token. */
+  async function sendTelegramRequest(text) {
     const token = (state.settings.telegramBotToken || '').trim();
     const chatId = (state.settings.telegramChatId || '').trim();
-    if (!token || !chatId) return false;
+    if (!token || !chatId) return { ok: false, reason: 'missing' };
     // Basic sanity check to prevent malformed URLs while keeping ':' in bot token
-    if (/[\s/?#]/.test(token)) return false;
+    if (/[\s/?#]/.test(token)) return { ok: false, reason: 'invalid' };
+
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeoutId = controller
+      ? window.setTimeout(() => controller.abort(), TELEGRAM_TIMEOUT_MS)
+      : null;
 
     const endpoint = `https://api.telegram.org/bot${token}/sendMessage`;
     try {
@@ -1008,16 +1124,34 @@
           chat_id: chatId,
           text,
         }),
+        ...(controller ? { signal: controller.signal } : {}),
       });
       if (!response.ok) {
-        if (!silent) showToast('Telegram rejected the request — check token and chat ID', 'warning');
-        return false;
+        return { ok: false, reason: 'rejected' };
       }
-      return true;
-    } catch {
-      if (!silent) showToast('Could not reach Telegram API', 'warning');
-      return false;
+      return { ok: true, reason: 'ok' };
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return { ok: false, reason: 'timeout' };
+      }
+      return { ok: false, reason: 'network' };
+    } finally {
+      if (timeoutId) window.clearTimeout(timeoutId);
     }
+  }
+
+  async function sendTelegramMessage(text, { silent = true } = {}) {
+    const result = await sendTelegramRequest(text);
+    if (!result.ok && !silent) {
+      if (result.reason === 'timeout') {
+        showToast(t('telegramTimeout', 'Timed out after 10s. Check your connection and try again.'), 'warning');
+      } else if (result.reason === 'rejected' || result.reason === 'invalid') {
+        showToast(t('telegramFailed', 'Telegram rejected the request. Check token and chat ID.'), 'warning');
+      } else if (result.reason === 'network') {
+        showToast(t('telegramNetworkErr', 'Could not reach Telegram. Try again.'), 'warning');
+      }
+    }
+    return result.ok;
   }
 
   function sendReadyNotification(slot) {
@@ -1195,7 +1329,7 @@
 
     const overlay = createEl(
       'div',
-      'fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-4'
+      'fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-4'
     );
     overlay.id = 'slot-quick-menu-overlay';
     overlay.setAttribute('role', 'dialog');
@@ -1204,14 +1338,15 @@
 
     const sheet = createEl(
       'div',
-      'ux-enter w-full max-w-xs rounded-2xl bg-surface border border-borderSubtle p-3 shadow-2xl space-y-1.5'
+      'ux-enter modal-panel ds-modal-dialog w-full max-w-xs p-3 space-y-1.5'
     );
     const header = createEl(
       'div',
       'px-2 py-1.5 flex items-center justify-between border-b border-borderSubtle mb-1'
     );
     header.appendChild(createEl('span', 'text-sm font-semibold text-slate-100 truncate', `${slot.emoji} ${slot.name}`));
-    const closeBtn = createEl('button', 'min-h-[44px] min-w-[44px] rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas text-lg inline-flex items-center justify-center shrink-0', '×');
+    const closeBtn = createEl('button', 'ds-btn ds-btn-ghost ds-btn-icon');
+    closeBtn.appendChild(createIcon('i-x'));
     closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', 'Close menu');
     closeBtn.addEventListener('click', () => overlay.remove());
@@ -1300,7 +1435,7 @@
 
     const card = createEl(
       'article',
-      `slot-card slot-card-foreground group relative rounded-2xl bg-surface border ${info.cardBorder} p-4 sm:p-5 flex flex-col gap-4 transition-colors hover:bg-surfaceHover cursor-pointer overflow-hidden`
+      `slot-card slot-card-foreground group relative rounded-xl bg-surface border ${info.cardBorder} p-4 sm:p-5 flex flex-col gap-4 transition-colors hover:bg-surfaceHover cursor-pointer overflow-hidden`
     );
     card.dataset.slotId = slot.id;
     card.dataset.status = slot.status;
@@ -1351,9 +1486,10 @@
     const statusWrap = createEl('div', 'flex flex-col items-end gap-0.5 shrink-0 pt-1');
     const statusBadge = createEl(
       'span',
-      `text-xs font-semibold whitespace-nowrap ${info.textClass}`,
-      info.label
+      `ds-status-chip ${info.textClass}`
     );
+    statusBadge.appendChild(createIcon(info.icon, 'ds-icon-sm'));
+    statusBadge.appendChild(document.createTextNode(info.label));
     statusBadge.dataset.role = 'status';
 
     const pctRounded = Math.round(getProgressPercent(slot, nowMs));
@@ -1379,9 +1515,9 @@
 
     const moreMenuBtn = createEl(
       'button',
-      'min-h-[44px] min-w-[44px] -mr-1.5 -mt-1 rounded-lg border border-borderSubtle bg-canvas/60 hover:bg-surfaceHover text-slate-300 hover:text-slate-100 text-xl leading-none font-bold inline-flex items-center justify-center transition-colors shrink-0',
-      '⋯'
+      'ds-btn ds-btn-secondary ds-btn-icon -mr-1.5 -mt-1'
     );
+    moreMenuBtn.appendChild(createIcon('i-more'));
     moreMenuBtn.type = 'button';
     moreMenuBtn.dataset.role = 'quick-menu';
     moreMenuBtn.title = t('moreActions', 'More actions');
@@ -1402,23 +1538,23 @@
     // Center readout: tap toggles inline queued tasks preview
     const center = createEl('div', 'min-h-[60px] flex flex-col justify-center rounded-lg px-1 -mx-1 hover:bg-canvas/40 transition-colors');
     center.setAttribute('title', queueLen > 0 ? 'Tap to expand queued prompts' : 'Tap to preview queue');
-    const coolingTone = slot.status === 'exhausted' ? 'text-red-300' : 'text-amber-300';
+    const coolingTone = 'text-slate-100';
     const timerEl = createEl(
       'p',
       isCooling
-        ? `font-mono tabular-nums text-3xl sm:text-[32px] font-bold leading-tight tracking-tight ${coolingTone}`
-        : 'text-3xl sm:text-[32px] font-bold leading-tight tracking-tight text-emerald-400',
+        ? `font-mono tabular-nums text-3xl sm:text-[32px] font-semibold leading-tight tracking-tight ${coolingTone}`
+        : 'text-3xl sm:text-[32px] font-semibold leading-tight tracking-tight text-emerald-400',
       isCooling ? formatCountdown(remaining) : t('statusReady', 'Ready')
     );
     timerEl.dataset.role = 'countdown';
 
     const subEl = createEl(
       'p',
-      'text-xs text-slate-400 mt-1 truncate tabular-nums',
+      'ds-cooling-note mt-1 truncate tabular-nums',
       isCooling
-        ? `${t('resetsAt', 'Resets')} ${formatClockTime(slot.resetAt)}${queueLen > 0 ? ` · ${queueLen} queued` : ''}`
+        ? `${t('resetsAt', 'Resets')} ${formatClockTime(slot.resetAt)}`
         : queueLen > 0
-          ? `${queueLen} ${queueLen === 1 ? 'prompt' : 'prompts'} ready to send · tap to ${isExpanded ? 'hide' : 'peek'}`
+          ? `${queueLen} ${queueLen === 1 ? 'prompt' : 'prompts'} ready · tap to ${isExpanded ? 'hide' : 'peek'}`
           : t('noQueuedTasks', 'No queued tasks')
     );
     subEl.dataset.role = 'sub';
@@ -1488,9 +1624,9 @@
 
       const yesBtn = createEl(
         'button',
-        'min-h-[44px] min-w-[44px] px-2.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-sm font-semibold transition-colors',
-        '✓'
+        'ds-btn ds-btn-secondary ds-btn-icon'
       );
+      yesBtn.appendChild(createIcon('i-check', 'ds-icon-sm ds-icon-success'));
       yesBtn.type = 'button';
       yesBtn.setAttribute('aria-label', `Confirm ${slot.name} reset on time`);
       yesBtn.addEventListener('click', (e) => {
@@ -1513,9 +1649,9 @@
 
       const noBtn = createEl(
         'button',
-        'min-h-[44px] min-w-[44px] px-2.5 rounded-md border border-borderSubtle bg-surface hover:bg-red-500/15 hover:border-red-500/35 text-slate-300 hover:text-red-300 text-sm font-semibold transition-colors',
-        '✗'
+        'ds-btn ds-btn-secondary ds-btn-icon'
       );
+      noBtn.appendChild(createIcon('i-x', 'ds-icon-sm'));
       noBtn.type = 'button';
       noBtn.setAttribute('aria-label', `Report ${slot.name} did not reset on time`);
       noBtn.addEventListener('click', (e) => {
@@ -1536,61 +1672,73 @@
       card.appendChild(verifyRow);
     }
 
-    // Card footer actions (stop propagation so card tap opens detail modal)
+    // Card footer actions: cooling cards show one calm action ("Go to ready AI")
     const actions = createEl('div', 'mt-auto pt-1 flex items-center gap-2');
 
-    const hitBtn = createEl(
-      'button',
-      'flex-1 min-h-[44px] px-3 rounded-lg border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-sm font-semibold transition-colors whitespace-nowrap',
-      t('hitLimit', 'Hit Limit')
-    );
-    hitBtn.type = 'button';
-    hitBtn.setAttribute('aria-label', `${t('hitLimit', 'Hit Limit')} on ${slot.name}`);
-    hitBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(10);
-      openHitLimitModal(slot.id);
-    });
-
-    const openBtn = createEl(
-      'button',
-      isCooling
-        ? 'flex-1 min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-slate-800 text-slate-200 text-sm font-medium transition-colors whitespace-nowrap'
-        : 'flex-1 min-h-[44px] px-3 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors whitespace-nowrap',
-      t('openTool', 'Open Tool')
-    );
-    openBtn.type = 'button';
-    openBtn.setAttribute('aria-label', `${t('openTool', 'Open Tool')}: ${slot.name}`);
-    openBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(8);
-      openToolUrl(slot);
-    });
-
     if (isCooling) {
-      actions.appendChild(hitBtn);
-      actions.appendChild(openBtn);
-    } else {
-      actions.appendChild(openBtn);
-      actions.appendChild(hitBtn);
-    }
-
-    if (queueLen > 0) {
-      const copyBtn = createEl(
+      const readyAlt = state.slots.find((s) => s.id !== slot.id && s.status === 'ready') || null;
+      const altBtn = createEl(
         'button',
-        'min-h-[44px] min-w-[44px] px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 transition-colors inline-flex items-center justify-center shrink-0'
+        'flex-1 ds-btn ds-btn-secondary',
+        readyAlt ? `${t('goToReadyAi', 'Go to ready AI')}: ${readyAlt.name}` : t('viewBestAi', 'Find ready AI')
       );
-      copyBtn.type = 'button';
-      copyBtn.title = 'Copy next queued prompt';
-      copyBtn.setAttribute('aria-label', `Copy next queued prompt for ${slot.name}`);
-      copyBtn.innerHTML =
-        '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-      copyBtn.addEventListener('click', (e) => {
+      altBtn.type = 'button';
+      altBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(8);
-        copyText(slot.queuedTasks[0], `Copied next prompt for ${slot.name}`);
+        if (readyAlt) {
+          openToolUrl(readyAlt);
+        } else {
+          switchTab('router');
+        }
       });
-      actions.appendChild(copyBtn);
+      actions.appendChild(altBtn);
+    } else {
+      const hitBtn = createEl(
+        'button',
+        'flex-1 ds-btn ds-btn-secondary',
+        t('hitLimit', 'Hit Limit')
+      );
+      hitBtn.type = 'button';
+      hitBtn.setAttribute('aria-label', `${t('hitLimit', 'Hit Limit')} on ${slot.name}`);
+      hitBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(10);
+        openHitLimitModal(slot.id);
+      });
+
+      const openBtn = createEl(
+        'button',
+        'flex-1 ds-btn ds-btn-primary',
+        t('openTool', 'Open Tool')
+      );
+      openBtn.type = 'button';
+      openBtn.setAttribute('aria-label', `${t('openTool', 'Open Tool')}: ${slot.name}`);
+      openBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(8);
+        openToolUrl(slot);
+      });
+
+      actions.appendChild(openBtn);
+      actions.appendChild(hitBtn);
+
+      if (queueLen > 0) {
+        const copyBtn = createEl(
+          'button',
+          'ds-btn ds-btn-secondary ds-btn-icon'
+        );
+        copyBtn.type = 'button';
+        copyBtn.title = 'Copy next queued prompt';
+        copyBtn.setAttribute('aria-label', `Copy next queued prompt for ${slot.name}`);
+        copyBtn.appendChild(createIcon('i-copy', 'ds-icon-sm'));
+        copyBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(8);
+          copyText(slot.queuedTasks[0], `Copied next prompt for ${slot.name}`);
+        });
+        actions.appendChild(copyBtn);
+      }
     }
 
     card.appendChild(actions);
@@ -2173,6 +2321,10 @@
     $('input-slot-rule').value = slot ? slot.resetRule : 'rolling_5h';
     $('input-slot-custom-minutes').value = slot && slot.customMinutes ? slot.customMinutes : 180;
 
+    setFieldError($('input-slot-name'), $('err-slot-name'), '');
+    setFieldError($('input-slot-url'), $('err-slot-url'), '');
+    setFieldError($('input-slot-custom-minutes'), $('err-slot-custom-minutes'), '');
+
     toggleSlotCustomMinutesField();
     openModal('modal-slot-form');
   }
@@ -2379,6 +2531,17 @@
       btn.classList.toggle('text-slate-100', selected);
       btn.classList.toggle('text-slate-300', !selected);
     });
+    const themePref =
+      window.ThemePref && typeof window.ThemePref.getPreference === 'function'
+        ? window.ThemePref.getPreference()
+        : 'dark';
+    document.querySelectorAll('.theme-mode-btn').forEach((btn) => {
+      const selected = btn.dataset.themePref === themePref;
+      btn.setAttribute('aria-checked', String(selected));
+      btn.classList.toggle('bg-surface', selected);
+      btn.classList.toggle('text-slate-100', selected);
+      btn.classList.toggle('text-slate-300', !selected);
+    });
     setSwitchUI('toggle-high-contrast', 'toggle-high-contrast-knob', cfg.highContrast);
     setSwitchUI('toggle-reduce-motion', 'toggle-reduce-motion-knob', cfg.reduceMotion);
     setSwitchUI('toggle-colorblind', 'toggle-colorblind-knob', cfg.colorblindMode);
@@ -2498,6 +2661,9 @@
 
   function switchTab(tab, updateHash = true) {
     const next = VALID_TABS.includes(tab) ? tab : 'dashboard';
+    if (activeTab === 'settings' && next !== 'settings') {
+      hideTelegramToken();
+    }
     activeTab = next;
 
     const reduceMotion =
@@ -2520,14 +2686,13 @@
       }
     });
 
-    // Highlight 'router' (Best AI) tab when viewing #router, #radar, or #chains
+    // Highlight 'router' (Best AI) nav item when viewing #router, #radar, or #chains
     const navMatch = next === 'chains' || next === 'radar' ? 'router' : next;
-    document.querySelectorAll('.nav-tab').forEach((btn) => {
-      const isSelected = btn.dataset.tab === navMatch;
-      btn.setAttribute('aria-selected', String(isSelected));
-      btn.classList.toggle('border-accent', isSelected);
-      btn.classList.toggle('border-transparent', !isSelected);
-      btn.classList.toggle('text-slate-400', !isSelected);
+    document.querySelectorAll('.nav-tab, .sidebar-nav-btn').forEach((btn) => {
+      const isActive = btn.dataset.tab === navMatch;
+      if (isActive) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+      btn.removeAttribute('aria-selected');
     });
 
     if (window.UXModule) {
@@ -2633,10 +2798,38 @@
     // Storage-warning quick export
     $('btn-storage-export').addEventListener('click', exportStateJson);
 
-    // Bottom navigation tabs
-    document.querySelectorAll('.nav-tab').forEach((btn) => {
+    // Bottom & desktop sidebar navigation
+    document.querySelectorAll('.nav-tab, .sidebar-nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
+
+    // Collapsible desktop sidebar toggle (persisted separately in ai_dashboard_sidebar)
+    const sidebarToggle = $('btn-sidebar-toggle');
+    if (sidebarToggle) {
+      const syncSidebarBtn = (collapsed) => {
+        const label = collapsed ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar');
+        sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+        sidebarToggle.setAttribute('aria-label', label);
+        sidebarToggle.title = label;
+      };
+      try {
+        const saved = localStorage.getItem('ai_dashboard_sidebar') === 'collapsed';
+        document.body.classList.toggle('sidebar-collapsed', saved);
+        syncSidebarBtn(saved);
+      } catch {
+        syncSidebarBtn(false);
+      }
+      sidebarToggle.addEventListener('click', () => {
+        const nextCollapsed = !document.body.classList.contains('sidebar-collapsed');
+        document.body.classList.toggle('sidebar-collapsed', nextCollapsed);
+        syncSidebarBtn(nextCollapsed);
+        try {
+          localStorage.setItem('ai_dashboard_sidebar', nextCollapsed ? 'collapsed' : 'expanded');
+        } catch {
+          // Ignore storage quota errors
+        }
+      });
+    }
 
     // Browser back / forward hash routing + tour & modal dismissal on Android back
     window.addEventListener('popstate', () => {
@@ -2941,19 +3134,24 @@
       const resetRule = $('input-slot-rule').value;
       const customMinutes = Number($('input-slot-custom-minutes').value);
 
+      setFieldError($('input-slot-name'), $('err-slot-name'), '');
+      setFieldError($('input-slot-url'), $('err-slot-url'), '');
+      setFieldError($('input-slot-custom-minutes'), $('err-slot-custom-minutes'), '');
+
       if (!name) {
-        showToast('Please enter a name for the slot', 'warning');
+        setFieldError($('input-slot-name'), $('err-slot-name'), t('errNameRequired', 'Enter a name for this tool.'));
         if (window.UXModule && window.UXModule.shakeEl) window.UXModule.shakeEl($('input-slot-name'));
+        $('input-slot-name').focus();
         return;
       }
       if (launchUrl && !getSafeUrl(launchUrl)) {
-        showToast('Launch URL must start with http:// or https://', 'warning');
+        setFieldError($('input-slot-url'), $('err-slot-url'), t('errUrlInvalid', 'URL must start with http:// or https://.'));
         if (window.UXModule && window.UXModule.shakeEl) window.UXModule.shakeEl($('input-slot-url'));
         $('input-slot-url').focus();
         return;
       }
       if (resetRule === 'custom_minutes' && (!Number.isFinite(customMinutes) || customMinutes <= 0)) {
-        showToast('Enter default cooldown minutes (at least 1)', 'warning');
+        setFieldError($('input-slot-custom-minutes'), $('err-slot-custom-minutes'), t('errCooldownInvalid', 'Enter cooldown minutes (at least 1).'));
         if (window.UXModule && window.UXModule.shakeEl) window.UXModule.shakeEl($('input-slot-custom-minutes'));
         $('input-slot-custom-minutes').focus();
         return;
@@ -3040,29 +3238,89 @@
       }
     });
 
-    // Telegram reminder settings
+    // Clear slot form inline errors as user types
+    $('input-slot-name').addEventListener('input', () => setFieldError($('input-slot-name'), $('err-slot-name'), ''));
+    $('input-slot-url').addEventListener('input', () => setFieldError($('input-slot-url'), $('err-slot-url'), ''));
+    $('input-slot-custom-minutes').addEventListener('input', () => setFieldError($('input-slot-custom-minutes'), $('err-slot-custom-minutes'), ''));
+
+    // Telegram reminder settings (never logs token; auto-hides revealed token after 10s)
+    const resetTelegramTestState = () => {
+      const btn = $('btn-test-telegram');
+      const errEl = $('err-telegram-test');
+      if (btn && !btn.classList.contains('is-loading')) {
+        btn.textContent = 'Send Test Message';
+      }
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('is-hidden');
+      }
+    };
+
     $('input-telegram-token').addEventListener('input', (e) => {
       state.settings.telegramBotToken = e.target.value.trim();
       saveState();
+      resetTelegramTestState();
       updateTelegramSettingsUI();
     });
 
     $('input-telegram-chat-id').addEventListener('input', (e) => {
       state.settings.telegramChatId = e.target.value.trim();
       saveState();
+      resetTelegramTestState();
       updateTelegramSettingsUI();
     });
 
     $('btn-toggle-telegram-token').addEventListener('click', (e) => {
       const input = $('input-telegram-token');
       const isHidden = input.type === 'password';
-      input.type = isHidden ? 'text' : 'password';
-      e.currentTarget.textContent = isHidden ? 'Hide' : 'Show';
+      if (isHidden) {
+        input.type = 'text';
+        e.currentTarget.textContent = t('hideToken', 'Hide');
+        e.currentTarget.setAttribute('aria-pressed', 'true');
+        if (telegramRevealTimerId) window.clearTimeout(telegramRevealTimerId);
+        telegramRevealTimerId = window.setTimeout(hideTelegramToken, TELEGRAM_REVEAL_MS);
+      } else {
+        hideTelegramToken();
+      }
     });
 
-    $('btn-test-telegram').addEventListener('click', async () => {
-      const ok = await sendTelegramMessage('⏰ AI Master Dashboard test reminder', { silent: false });
-      if (ok) showToast('Telegram test message sent', 'success');
+    $('btn-test-telegram').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const errEl = $('err-telegram-test');
+      if (btn.classList.contains('is-loading')) return;
+
+      btn.disabled = true;
+      btn.classList.add('is-loading');
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = t('sending', 'Sending…');
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('is-hidden');
+      }
+
+      const result = await sendTelegramRequest('⏰ AI Master Dashboard test reminder');
+
+      btn.classList.remove('is-loading');
+      btn.removeAttribute('aria-busy');
+      updateTelegramSettingsUI();
+
+      if (result.ok) {
+        btn.textContent = 'Send Test Message';
+        showToast(t('telegramSent', 'Test message sent'), 'success');
+      } else {
+        btn.textContent = t('tryAgain', 'Try again');
+        const msg =
+          result.reason === 'timeout'
+            ? t('telegramTimeout', 'Timed out after 10s. Check your connection and try again.')
+            : result.reason === 'network'
+              ? t('telegramNetworkErr', 'Could not reach Telegram. Try again.')
+              : t('telegramFailed', 'Telegram rejected the request. Check token and chat ID.');
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.classList.remove('is-hidden');
+        }
+        showToast(msg, 'warning');
+      }
     });
 
     $('btn-install-pwa').addEventListener('click', async () => {
@@ -3235,6 +3493,31 @@
         saveState();
         showToast('Reset to default handoff template');
       });
+    }
+
+    // Theme selector (System / Light / Dark, separate key: ai_dashboard_theme)
+    document.querySelectorAll('.theme-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pref = btn.dataset.themePref;
+        if (window.ThemePref && typeof window.ThemePref.setPreference === 'function') {
+          window.ThemePref.setPreference(pref);
+        }
+        updateAccessibilitySettingsUI();
+      });
+    });
+
+    if (window.matchMedia) {
+      const lightQuery = window.matchMedia('(prefers-color-scheme: light)');
+      const onSchemeChange = () => {
+        if (window.ThemePref && window.ThemePref.getPreference() === 'system') {
+          window.ThemePref.applyTheme('system');
+        }
+      };
+      if (typeof lightQuery.addEventListener === 'function') {
+        lightQuery.addEventListener('change', onSchemeChange);
+      } else if (typeof lightQuery.addListener === 'function') {
+        lightQuery.addListener(onSchemeChange);
+      }
     }
 
     // Accessibility & Help settings
@@ -3439,9 +3722,13 @@
     hideEl,
     isVisible,
     createEl,
+    createIcon,
     getSafeUrl,
     generateId,
     formatCompactNumber,
+    formatNumber,
+    formatRelativeReset,
+    formatDateTime,
     sanitizeKeyHint,
     getResetRuleLabel,
     calculateResetTimestamp,
@@ -3453,6 +3740,7 @@
     openModal,
     closeModal,
     openConfirm,
+    setFieldError,
     getState: () => state,
     saveState,
     findSlot,
