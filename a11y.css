@@ -69,18 +69,18 @@ button.min-w-\[44px\],
   padding: 12px 18px;
   min-height: 44px;
   border-radius: var(--radius-pill, 9999px);
-  background: var(--accent-btn-gradient, #f1f3f4);
-  color: var(--color-accent-contrast, #1f1f1f);
-  font-weight: 600;
+  background: var(--accent-btn-gradient, #2c52d4);
+  color: var(--color-accent-contrast, #ffffff);
+  font-weight: 500;
   font-size: 0.95rem;
   text-decoration: none;
-  box-shadow: var(--shadow-2, 0 8px 24px rgba(0, 0, 0, 0.38));
+  box-shadow: var(--shadow-2, 0 10px 28px rgba(0, 0, 0, 0.65));
   transition: top 120ms ease;
 }
 
 .skip-link:focus {
   top: 12px;
-  outline: 3px solid var(--color-text, #e8eaed);
+  outline: 3px solid var(--color-text, #f1f3f4);
   outline-offset: 2px;
 }
 
@@ -398,48 +398,68 @@ body.hc-mode .ctx-tooltip-popover {
 /* DARK THEME NOTEBOOKLM STUDIO BRIDGE                                      */
 /* ======================================================================== */
 
+html:not([data-theme='light']) {
+  background-color: var(--color-bg, #000000);
+}
+
 html:not([data-theme='light']) body:not(.hc-mode) {
-  background-color: var(--color-bg, #202124);
-  color: var(--color-text, #e8eaed);
+  background-color: transparent;
+  color: var(--color-text, #f1f3f4);
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-canvas {
-  background-color: var(--color-input-bg, #1b1c1f) !important;
+  background-color: var(--color-input-bg, #121316) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-canvas\/60,
 html:not([data-theme='light']) body:not(.hc-mode) .bg-canvas\/40,
 html:not([data-theme='light']) body:not(.hc-mode) .bg-canvas\/70 {
-  background-color: rgba(27, 28, 31, 0.78) !important;
+  background-color: rgba(12, 13, 15, 0.85) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-surface {
-  background-color: var(--color-surface, #282a2e) !important;
+  background-color: var(--color-surface, #1b1c1f) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-surface\/50 {
-  background-color: rgba(40, 42, 46, 0.72) !important;
+  background-color: rgba(27, 28, 31, 0.72) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-slate-700 {
-  background-color: var(--gray-700, #36383e) !important;
+  background-color: var(--gray-700, #2a2b30) !important;
+}
+
+html:not([data-theme='light']) body:not(.hc-mode) .border-borderSubtle {
+  border-color: rgba(255, 255, 255, 0.05) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-accent {
-  background: var(--accent-btn-gradient, #f1f3f4) !important;
-  color: var(--color-accent-contrast, #1f1f1f) !important;
-  border-color: rgba(255, 255, 255, 0.20) !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  background: var(--accent-btn-gradient, #2c52d4) !important;
+  color: var(--color-accent-contrast, #ffffff) !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 16px -4px rgba(44, 82, 212, 0.50);
+}
+
+html:not([data-theme='light']) body:not(.hc-mode) button.bg-accent:not([role='switch']) {
+  border-radius: var(--radius-pill, 9999px) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) [role='switch'].bg-accent,
 html:not([data-theme='light']) body:not(.hc-mode) [data-role='progress-fill'].bg-accent,
 html:not([data-theme='light']) body:not(.hc-mode) #onboarding-progress.bg-accent {
-  background: var(--color-accent, #8ab4f8) !important;
+  background: var(--color-accent, #2c52d4) !important;
+}
+
+html:not([data-theme='light']) body:not(.hc-mode) [role='switch'][aria-checked='true'] > span {
+  background-color: #ffffff !important;
+}
+
+html:not([data-theme='light']) body:not(.hc-mode) [role='switch'][aria-checked='false'] > span {
+  background-color: #9aa0a6 !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .hover\:bg-accentHover:hover {
-  background: var(--accent-btn-gradient-hover, #ffffff) !important;
+  background: var(--accent-btn-gradient-hover, #3860e8) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-emerald-500 {
@@ -448,11 +468,11 @@ html:not([data-theme='light']) body:not(.hc-mode) .bg-emerald-500 {
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-emerald-500\/10,
 html:not([data-theme='light']) body:not(.hc-mode) .bg-emerald-500\/15 {
-  background-color: var(--color-accent-bg, rgba(138, 180, 248, 0.14)) !important;
+  background-color: rgba(38, 39, 43, 0.90) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .hover\:bg-emerald-500\/20:hover {
-  background-color: rgba(138, 180, 248, 0.22) !important;
+  background-color: #303238 !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .text-emerald-400 {
@@ -460,21 +480,22 @@ html:not([data-theme='light']) body:not(.hc-mode) .text-emerald-400 {
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .slot-card .text-3xl.text-emerald-400 {
+  color: #f1f3f4 !important;
   font-weight: 500 !important;
   letter-spacing: -0.02em;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) #home-how-it-works h2 {
-  color: var(--color-accent-text, #d2e3fc) !important;
+  color: #f1f3f4 !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .text-emerald-300,
 html:not([data-theme='light']) body:not(.hc-mode) .text-emerald-200 {
-  color: var(--color-accent, #a8c7fa) !important;
+  color: #7da2ff !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .hover\:text-emerald-300:hover {
-  color: var(--color-accent-hover, #aecbfa) !important;
+  color: #a8c7fa !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .border-emerald-500\/30,
@@ -483,19 +504,19 @@ html:not([data-theme='light']) body:not(.hc-mode) .border-emerald-500\/40,
 html:not([data-theme='light']) body:not(.hc-mode) .border-emerald-500\/45,
 html:not([data-theme='light']) body:not(.hc-mode) .border-emerald-500\/50,
 html:not([data-theme='light']) body:not(.hc-mode) .border-emerald-500\/60 {
-  border-color: var(--color-accent-border, rgba(168, 199, 250, 0.28)) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .hover\:border-emerald-500\/50:hover {
-  border-color: rgba(168, 199, 250, 0.45) !important;
+  border-color: rgba(125, 162, 255, 0.35) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-emerald-950\/95 {
-  background-color: rgba(40, 42, 46, 0.96) !important;
+  background-color: rgba(27, 28, 31, 0.96) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .accent-emerald-500 {
-  accent-color: var(--color-accent, #8ab4f8);
+  accent-color: #2c52d4;
 }
 
 /* Synced Warning (Butter Yellow) across cards, bars, banners & buttons */
@@ -511,18 +532,18 @@ html:not([data-theme='light']) body:not(.hc-mode) .bg-amber-500 {
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-amber-500\/10,
 html:not([data-theme='light']) body:not(.hc-mode) .bg-amber-500\/15 {
-  background-color: var(--color-warning-bg, rgba(253, 226, 147, 0.12)) !important;
+  background-color: var(--color-warning-bg, rgba(253, 226, 147, 0.11)) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-amber-950\/95 {
-  background-color: rgba(44, 41, 34, 0.96) !important;
+  background-color: rgba(34, 31, 24, 0.96) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .border-amber-500\/30,
 html:not([data-theme='light']) body:not(.hc-mode) .border-amber-500\/35,
 html:not([data-theme='light']) body:not(.hc-mode) .border-amber-500\/40,
 html:not([data-theme='light']) body:not(.hc-mode) .border-amber-500\/50 {
-  border-color: var(--color-warning-border, rgba(253, 226, 147, 0.30)) !important;
+  border-color: var(--color-warning-border, rgba(253, 226, 147, 0.26)) !important;
 }
 
 /* Synced Danger / Blocked (Muted Material 3 Coral) */
@@ -538,60 +559,91 @@ html:not([data-theme='light']) body:not(.hc-mode) .bg-red-500 {
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-red-500\/10,
 html:not([data-theme='light']) body:not(.hc-mode) .bg-red-500\/15 {
-  background-color: var(--color-danger-bg, rgba(242, 139, 130, 0.12)) !important;
+  background-color: var(--color-danger-bg, rgba(242, 139, 130, 0.11)) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-red-950\/95 {
-  background-color: rgba(46, 34, 34, 0.96) !important;
+  background-color: rgba(36, 24, 24, 0.96) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .border-red-500\/30,
 html:not([data-theme='light']) body:not(.hc-mode) .border-red-500\/35,
 html:not([data-theme='light']) body:not(.hc-mode) .border-red-500\/40 {
-  border-color: var(--color-danger-border, rgba(242, 139, 130, 0.32)) !important;
+  border-color: var(--color-danger-border, rgba(242, 139, 130, 0.26)) !important;
 }
 
-/* Synced Info (Soft Periwinkle) */
+/* Synced Info (Cobalt Periwinkle) */
 html:not([data-theme='light']) body:not(.hc-mode) .text-sky-300,
 html:not([data-theme='light']) body:not(.hc-mode) .text-blue-300 {
   color: var(--color-info-text, #a8c7fa) !important;
 }
 
-/* Matte 20px studio cards, Smart Suggestion ambient rim & crisp pill active states */
+/* Borderless 24px Gemini Notebook floating pebbles on #000000 OLED */
 html:not([data-theme='light']) body:not(.hc-mode) .rounded-xl.bg-surface {
-  border-radius: var(--radius-card, 20px);
-  background-image: var(--surface-sheen);
+  border-radius: var(--radius-card, 24px);
   border-color: var(--card-glow-border);
   box-shadow: var(--card-glow-shadow);
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) #smart-suggestions-widget > div {
-  background:
-    linear-gradient(125deg, rgba(138, 180, 248, 0.08) 0%, rgba(157, 214, 173, 0.05) 52%, rgba(215, 174, 251, 0.06) 100%),
-    var(--color-surface, #282a2e) !important;
-  border-color: rgba(168, 199, 250, 0.24) !important;
-  box-shadow: var(--specular-rim-strong), 0 0 26px -10px rgba(138, 180, 248, 0.22), 0 4px 16px -4px rgba(0, 0, 0, 0.28);
+  background-color: var(--color-surface, #1b1c1f) !important;
+  border-color: rgba(255, 255, 255, 0.05) !important;
+  box-shadow: var(--card-glow-shadow);
 }
 
-html:not([data-theme='light']) body:not(.hc-mode) [role='radiogroup'] .bg-surface,
+/* Screenshot 1: Top Filter Tabs (#filter-bar) -> transparent track, #26272b pill active */
+html:not([data-theme='light']) body:not(.hc-mode) #filter-bar {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  gap: 4px;
+  padding: 0;
+}
+
+html:not([data-theme='light']) body:not(.hc-mode) #filter-bar .filter-tab {
+  border-radius: 9999px !important;
+}
+
 html:not([data-theme='light']) body:not(.hc-mode) #filter-bar [aria-selected='true'] {
-  background: var(--color-accent-bg, rgba(138, 180, 248, 0.15)) !important;
-  color: var(--color-accent-text, #d2e3fc) !important;
-  box-shadow: inset 0 0 0 1px var(--color-accent-border, rgba(168, 199, 250, 0.30));
+  background: #26272b !important;
+  color: #f1f3f4 !important;
+  box-shadow: none !important;
+}
+
+/* Screenshot 2: Sources / Chat / Studio style segmented switcher ([role='radiogroup']) */
+html:not([data-theme='light']) body:not(.hc-mode) [role='radiogroup'] {
+  border-radius: 9999px !important;
+  background-color: #26272b !important;
+  border-color: transparent !important;
+  padding: 4px !important;
+}
+
+html:not([data-theme='light']) body:not(.hc-mode) [role='radiogroup'] button {
+  border-radius: 9999px !important;
+}
+
+html:not([data-theme='light']) body:not(.hc-mode) [role='radiogroup'] .bg-surface {
+  background: #000000 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) input,
 html:not([data-theme='light']) body:not(.hc-mode) select,
 html:not([data-theme='light']) body:not(.hc-mode) textarea {
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24);
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none;
 }
 
 /* ======================================================================== */
 /* LIGHT THEME COMPATIBILITY OVERRIDES (NotebookLM Light Studio)            */
 /* ======================================================================== */
 
-html[data-theme='light'] body:not(.hc-mode) {
+html[data-theme='light'] {
   background-color: var(--color-bg, #f8f9fa);
+}
+
+html[data-theme='light'] body:not(.hc-mode) {
+  background-color: transparent;
   color: var(--color-text, #1f1f1f);
 }
 

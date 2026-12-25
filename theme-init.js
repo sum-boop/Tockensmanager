@@ -43,7 +43,7 @@
     }
     var metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', resolved === 'light' ? '#f8f9fa' : '#202124');
+      metaTheme.setAttribute('content', resolved === 'light' ? '#f8f9fa' : '#000000');
     }
     return resolved;
   }

@@ -181,9 +181,9 @@
       x2: '0',
       y2: '0',
     });
-    barGrad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#9dd6ad' }));
-    barGrad.appendChild(svgEl('stop', { offset: '55%', 'stop-color': '#8ab4f8' }));
-    barGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#d7aefb' }));
+    barGrad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#2c52d4' }));
+    barGrad.appendChild(svgEl('stop', { offset: '55%', 'stop-color': '#5c82ff' }));
+    barGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#c58af9' }));
     defs.appendChild(barGrad);
     svg.appendChild(defs);
 

@@ -1,6 +1,8 @@
 /**
  * AI Master Dashboard — Design Tokens (tokens.css)
- * Authentic Google NotebookLM Studio Dark (#202124 canvas / #282a2e cards) & Light (#f8f9fa) palette.
+ * Exact match to Gemini Notebook / NotebookLM Mobile Dark UI:
+ * Pure OLED black (#000000) canvas, bottom cobalt ambient glow (#2c52d4),
+ * borderless matte charcoal cards (#1b1c1f), and vibrant cobalt blue pill CTA (#2c52d4).
  */
 
 @layer reset, tokens, base, components, utilities;
@@ -8,102 +10,99 @@
 @layer tokens {
   :root,
   [data-theme='dark'] {
-    /* NotebookLM / Google Material 3 Dark Studio Slate Scale */
-    --gray-50: #e8eaed;
-    --gray-100: #dadce0;
+    /* Pure OLED Black -> Gemini Notebook Charcoal Scale */
+    --gray-50: #f1f3f4;
+    --gray-100: #e3e3e3;
     --gray-200: #c4c7c5;
     --gray-300: #9aa0a6;
-    --gray-400: #80868b;
-    --gray-500: #5f6368;
-    --gray-600: #444746;
-    --gray-700: #36383e;
-    --gray-800: #2f3136;
-    --gray-900: #282a2e;
-    --gray-950: #202124;
+    --gray-400: #75787d;
+    --gray-500: #55575c;
+    --gray-600: #3a3c42;
+    --gray-700: #2a2b30;
+    --gray-800: #232429;
+    --gray-900: #1b1c1f;
+    --gray-950: #000000;
 
-    /* NotebookLM Studio Surface & Chrome Ladder */
-    --color-bg: var(--gray-950);
-    --color-bg-subtle: #1c1d20;
-    --color-chrome-bg: rgba(32, 33, 36, 0.94);
-    --color-surface: var(--gray-900);
-    --color-surface-elevated: var(--gray-800);
-    --color-surface-hover: #34373e;
-    --color-input-bg: #1b1c1f;
-    --color-border: rgba(232, 234, 237, 0.09);
-    --color-border-strong: rgba(232, 234, 237, 0.16);
-    --color-overlay: rgba(14, 15, 18, 0.72);
+    /* OLED Surface & Chrome Ladder */
+    --color-bg: #000000;
+    --color-bg-subtle: #0c0d0f;
+    --color-chrome-bg: rgba(0, 0, 0, 0.92);
+    --color-surface: #1b1c1f;
+    --color-surface-elevated: #222327;
+    --color-surface-hover: #26272c;
+    --color-input-bg: #121316;
+    --color-border: rgba(255, 255, 255, 0.05);
+    --color-border-strong: rgba(255, 255, 255, 0.11);
+    --color-overlay: rgba(0, 0, 0, 0.78);
 
-    --color-text: var(--gray-50);
-    --color-text-secondary: var(--gray-100);
-    --color-text-muted: var(--gray-300);
+    --color-text: #f1f3f4;
+    --color-text-secondary: #e3e3e3;
+    --color-text-muted: #9aa0a6;
 
-    /* NotebookLM Studio Accents */
-    --accent-blue: #a8c7fa;
-    --accent-cornflower: #8ab4f8;
+    /* Signature Gemini Notebook Accents */
+    --accent-blue: #2c52d4;
+    --accent-cornflower: #4d73f0;
     --accent-mint: #9dd6ad;
-    --accent-lavender: #d7aefb;
+    --accent-lavender: #c58af9;
     --accent-gold: #fde293;
-    --accent-pink: #d7aefb;
-    --accent-gradient: linear-gradient(135deg, #8ab4f8 0%, #9dd6ad 52%, #c58af9 100%);
-    --accent-btn-gradient: #f1f3f4;
-    --accent-btn-gradient-hover: #ffffff;
+    --accent-pink: #c58af9;
+    --accent-gradient: linear-gradient(90deg, #2c52d4 0%, #5e82ff 100%);
+    --accent-btn-gradient: #2c52d4;
+    --accent-btn-gradient-hover: #3860e8;
 
-    /* Primary & Tonal Pill Tokens */
-    --color-accent: #8ab4f8;
-    --color-accent-hover: #aecbfa;
-    --color-accent-bg: rgba(138, 180, 248, 0.15);
-    --color-accent-border: rgba(168, 199, 250, 0.30);
-    --color-accent-text: #d2e3fc;
-    --color-accent-gold-text: #d2e3fc;
-    --color-accent-contrast: #1f1f1f;
+    /* Primary Cobalt Blue Pill Tokens */
+    --color-accent: #2c52d4;
+    --color-accent-hover: #3860e8;
+    --color-accent-bg: #26272b;
+    --color-accent-border: rgba(255, 255, 255, 0.08);
+    --color-accent-text: #f1f3f4;
+    --color-accent-gold-text: #a8c7fa;
+    --color-accent-contrast: #ffffff;
 
-    /* Tonal Slate-Blue Card Action Pill (NotebookLM card button style) */
-    --color-tonal-bg: #323c4e;
-    --color-tonal-bg-hover: #3c485e;
-    --color-tonal-border: rgba(168, 199, 250, 0.24);
-    --color-tonal-text: #d2e3fc;
+    /* Card-Level Dark Charcoal/Cobalt Tonal Pill */
+    --color-tonal-bg: #23293d;
+    --color-tonal-bg-hover: #2c344f;
+    --color-tonal-border: rgba(128, 160, 255, 0.16);
+    --color-tonal-text: #e4ebff;
 
-    /* Secondary Interactive Hover Tints */
-    --color-secondary-bg: rgba(232, 234, 237, 0.08);
-    --color-secondary-border: rgba(168, 199, 250, 0.26);
-    --color-secondary-text: #e8eaed;
+    /* Secondary Dark Circle / Pill Buttons */
+    --color-secondary-bg: #232428;
+    --color-secondary-border: rgba(255, 255, 255, 0.08);
+    --color-secondary-text: #f1f3f4;
 
-    /* NotebookLM Studio Specular Lighting & Border Glows */
-    --specular-rim: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    --specular-rim-strong: inset 0 1px 0 rgba(255, 255, 255, 0.13);
-    --surface-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.032) 0%, rgba(40, 42, 46, 0) 42%);
-    --focus-halo: rgba(138, 180, 248, 0.24);
+    /* Minimal Borderless Floating Card Lighting */
+    --specular-rim: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    --specular-rim-strong: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --surface-sheen: none;
+    --focus-halo: rgba(44, 82, 212, 0.35);
 
-    --card-glow-border: rgba(232, 234, 237, 0.10);
-    --card-glow-shadow: var(--specular-rim),
-      0 2px 10px -2px rgba(0, 0, 0, 0.26);
+    --card-glow-border: rgba(255, 255, 255, 0.04);
+    --card-glow-shadow: 0 2px 8px rgba(0, 0, 0, 0.40);
     --card-glow-hover: var(--specular-rim-strong),
-      0 0 0 1px rgba(168, 199, 250, 0.28),
-      0 0 28px -8px rgba(138, 180, 248, 0.20),
-      0 12px 26px -10px rgba(0, 0, 0, 0.42);
-    --card-glow-ready: var(--specular-rim),
-      0 2px 10px -2px rgba(0, 0, 0, 0.26);
+      0 0 0 1px rgba(92, 130, 255, 0.24),
+      0 10px 28px -8px rgba(44, 82, 212, 0.26);
+    --card-glow-ready: 0 2px 8px rgba(0, 0, 0, 0.40);
 
-    /* Material 3 Dark Semantic Status Tokens (Calm Studio Hues) */
-    --color-success-bg: rgba(129, 201, 149, 0.12);
-    --color-success-border: rgba(129, 201, 149, 0.26);
-    --color-success-text: #9dd6ad;
+    /* Semantic Status Tokens */
+    --color-success-bg: rgba(157, 214, 173, 0.11);
+    --color-success-border: rgba(157, 214, 173, 0.24);
+    --color-success-text: #a8dab5;
     --color-success-solid: #81c995;
 
-    --color-warning-bg: rgba(253, 226, 147, 0.12);
-    --color-warning-border: rgba(253, 226, 147, 0.28);
+    --color-warning-bg: rgba(253, 226, 147, 0.11);
+    --color-warning-border: rgba(253, 226, 147, 0.26);
     --color-warning-text: #fde293;
     --color-warning-solid: #fdd663;
 
-    --color-danger-bg: rgba(242, 139, 130, 0.12);
-    --color-danger-border: rgba(242, 139, 130, 0.30);
+    --color-danger-bg: rgba(242, 139, 130, 0.11);
+    --color-danger-border: rgba(242, 139, 130, 0.26);
     --color-danger-text: #f6aea9;
     --color-danger-solid: #f28b82;
 
-    --color-info-bg: rgba(138, 180, 248, 0.12);
-    --color-info-border: rgba(138, 180, 248, 0.26);
+    --color-info-bg: rgba(44, 82, 212, 0.18);
+    --color-info-border: rgba(128, 160, 255, 0.28);
     --color-info-text: #a8c7fa;
-    --color-info-solid: #8ab4f8;
+    --color-info-solid: #5c82ff;
 
     /* Legacy variable aliases */
     --bg: var(--color-bg);
@@ -111,10 +110,10 @@
     --border: var(--color-border);
     --text: var(--color-text);
     --muted: var(--color-text-muted);
-    --accent: var(--color-accent);
+    --accent: #7da2ff;
     --amber: var(--color-warning-solid);
     --red: var(--color-danger-solid);
-    --focus-ring: var(--color-accent);
+    --focus-ring: #7da2ff;
 
     /* Typography */
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -144,16 +143,16 @@
     --space-7: 48px;
     --space-8: 64px;
 
-    /* Radii: NotebookLM generous rounded cards (20px) & pill controls */
-    --radius-control: 12px;
-    --radius-card: 20px;
-    --radius-modal: 24px;
+    /* Radii: Gemini Notebook 24px cards & full pill buttons */
+    --radius-control: 14px;
+    --radius-card: 24px;
+    --radius-modal: 28px;
     --radius-pill: 9999px;
 
-    /* Studio elevation shadows */
-    --shadow-1: 0 1px 4px rgba(0, 0, 0, 0.22);
-    --shadow-2: 0 8px 24px -4px rgba(0, 0, 0, 0.38);
-    --shadow-3: 0 20px 48px -8px rgba(0, 0, 0, 0.54);
+    /* Elevation shadows */
+    --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.36);
+    --shadow-2: 0 10px 28px -4px rgba(0, 0, 0, 0.65);
+    --shadow-3: 0 22px 54px -8px rgba(0, 0, 0, 0.80);
 
     /* Material 3 Motion Curves */
     --ease-out: cubic-bezier(0.2, 0, 0, 1);
@@ -170,7 +169,7 @@
     --font-scale: 1;
   }
 
-  /* NotebookLM Light Studio Theme */
+  /* Light Studio Theme */
   [data-theme='light'] {
     --color-bg: #f8f9fa;
     --color-bg-subtle: #f0f4f9;
@@ -179,33 +178,33 @@
     --color-surface-elevated: #fafbfd;
     --color-surface-hover: #edf2fa;
     --color-input-bg: #f1f3f4;
-    --color-border: rgba(31, 31, 31, 0.10);
-    --color-border-strong: rgba(31, 31, 31, 0.18);
+    --color-border: rgba(31, 31, 31, 0.08);
+    --color-border-strong: rgba(31, 31, 31, 0.16);
     --color-overlay: rgba(20, 24, 32, 0.44);
 
     --color-text: #1f1f1f;
     --color-text-secondary: #3c4043;
     --color-text-muted: #5f6368;
 
-    --accent-btn-gradient: #1f1f1f;
-    --accent-btn-gradient-hover: #333539;
+    --accent-btn-gradient: #2c52d4;
+    --accent-btn-gradient-hover: #2142b5;
 
-    --color-accent: #0b57d0;
-    --color-accent-hover: #0842a0;
-    --color-accent-bg: rgba(11, 87, 208, 0.10);
-    --color-accent-border: rgba(11, 87, 208, 0.28);
-    --color-accent-text: #0b57d0;
+    --color-accent: #2c52d4;
+    --color-accent-hover: #2142b5;
+    --color-accent-bg: rgba(44, 82, 212, 0.10);
+    --color-accent-border: rgba(44, 82, 212, 0.26);
+    --color-accent-text: #2c52d4;
     --color-accent-contrast: #ffffff;
 
-    --color-tonal-bg: #d3e3fd;
-    --color-tonal-bg-hover: #c2d7fa;
-    --color-tonal-border: rgba(11, 87, 208, 0.18);
-    --color-tonal-text: #041e49;
+    --color-tonal-bg: #e1e8fc;
+    --color-tonal-bg-hover: #d1dcfa;
+    --color-tonal-border: rgba(44, 82, 212, 0.18);
+    --color-tonal-text: #122873;
 
-    --surface-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(253, 253, 254, 0) 40%);
-    --card-glow-border: rgba(31, 31, 31, 0.10);
+    --surface-sheen: none;
+    --card-glow-border: rgba(31, 31, 31, 0.08);
     --card-glow-shadow: 0 1px 3px rgba(31, 31, 31, 0.06);
-    --card-glow-hover: 0 0 0 1px rgba(11, 87, 208, 0.22), 0 6px 18px -4px rgba(11, 87, 208, 0.10);
+    --card-glow-hover: 0 0 0 1px rgba(44, 82, 212, 0.22), 0 6px 18px -4px rgba(44, 82, 212, 0.12);
     --card-glow-ready: 0 1px 3px rgba(31, 31, 31, 0.06);
 
     --color-success-bg: rgba(19, 115, 51, 0.09);
@@ -223,10 +222,10 @@
     --color-danger-text: #a50e0e;
     --color-danger-solid: #c5221f;
 
-    --color-info-bg: rgba(11, 87, 208, 0.09);
-    --color-info-border: rgba(11, 87, 208, 0.26);
-    --color-info-text: #0b57d0;
-    --color-info-solid: #1a73e8;
+    --color-info-bg: rgba(44, 82, 212, 0.09);
+    --color-info-border: rgba(44, 82, 212, 0.26);
+    --color-info-text: #2c52d4;
+    --color-info-solid: #2c52d4;
 
     --shadow-1: 0 1px 3px rgba(31, 31, 31, 0.08);
     --shadow-2: 0 4px 12px rgba(31, 31, 31, 0.10);

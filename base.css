@@ -1,6 +1,6 @@
 /**
  * AI Master Dashboard — Base Styles (base.css)
- * Minimal reset, element defaults, and NotebookLM Studio ambient breathing glow.
+ * Pure OLED black background + Gemini Notebook bottom cobalt ambient lighting glow.
  */
 
 @layer reset {
@@ -47,25 +47,25 @@
     color-scheme: light;
   }
 
-  @keyframes nlmStudioGlow {
+  @keyframes nlmBottomGlow {
     0% {
-      opacity: 0.72;
-      transform: translate3d(-2%, -1%, 0) scale(1);
+      opacity: 0.78;
+      transform: translate3d(-2%, 2%, 0) scale(0.98);
     }
     50% {
       opacity: 1;
-      transform: translate3d(2%, 1%, 0) scale(1.04);
+      transform: translate3d(2%, 0%, 0) scale(1.04);
     }
     100% {
-      opacity: 0.78;
-      transform: translate3d(-1%, 2%, 0) scale(0.99);
+      opacity: 0.84;
+      transform: translate3d(-1%, 1%, 0) scale(1);
     }
   }
 
   body {
     position: relative;
     min-height: 100vh;
-    background-color: var(--color-bg);
+    background-color: transparent;
     color: var(--color-text);
     font-family: var(--font-sans);
     font-size: var(--text-14);
@@ -76,24 +76,26 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Subtle living NotebookLM Studio ambient lighting layer */
+  /* Gemini Notebook bottom cobalt-blue ambient lighting wash over pure #000000 */
   body::before {
     content: '';
     position: fixed;
-    inset: -12% -8% auto -8%;
-    height: 62vh;
+    left: -12%;
+    right: -12%;
+    bottom: -6%;
+    height: 58vh;
     pointer-events: none;
     z-index: -1;
     background:
-      radial-gradient(ellipse 56% 58% at 22% 14%, rgba(138, 180, 248, 0.12) 0%, transparent 72%),
-      radial-gradient(ellipse 50% 52% at 54% 8%, rgba(129, 201, 149, 0.07) 0%, transparent 70%),
-      radial-gradient(ellipse 48% 54% at 82% 16%, rgba(197, 138, 249, 0.08) 0%, transparent 72%);
-    animation: nlmStudioGlow 16s ease-in-out infinite alternate;
+      radial-gradient(ellipse 80% 70% at 50% 94%, rgba(44, 82, 212, 0.50) 0%, rgba(28, 56, 168, 0.25) 42%, rgba(0, 0, 0, 0) 78%),
+      radial-gradient(ellipse 50% 50% at 22% 92%, rgba(77, 115, 240, 0.22) 0%, transparent 72%),
+      radial-gradient(ellipse 50% 50% at 78% 92%, rgba(36, 70, 198, 0.24) 0%, transparent 72%);
+    animation: nlmBottomGlow 14s ease-in-out infinite alternate;
   }
 
   [data-theme='light'] body::before {
     background:
-      radial-gradient(ellipse 60% 55% at 50% 0%, rgba(11, 87, 208, 0.06) 0%, transparent 72%);
+      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(44, 82, 212, 0.08) 0%, transparent 72%);
     animation: none;
   }
 
@@ -111,8 +113,8 @@
   }
 
   ::selection {
-    background-color: rgba(138, 180, 248, 0.30);
-    color: var(--color-text);
+    background-color: rgba(44, 82, 212, 0.45);
+    color: #ffffff;
   }
 
   button:focus-visible,
@@ -129,7 +131,7 @@
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {
-    box-shadow: 0 0 0 3px var(--focus-halo, rgba(138, 180, 248, 0.24));
+    box-shadow: 0 0 0 3px var(--focus-halo, rgba(44, 82, 212, 0.35));
   }
 
   /* Subtle scrollbars */

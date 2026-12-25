@@ -1,5 +1,5 @@
 /**
- * AI Master Dashboard — Tailwind CDN Configuration (NotebookLM Studio Slate Theme)
+ * AI Master Dashboard — Tailwind CDN Configuration (Gemini Notebook OLED Theme)
  * Loaded after https://cdn.tailwindcss.com so utility colors match tokens.css cleanly.
  */
 window.tailwind = window.tailwind || {};
@@ -8,15 +8,15 @@ window.tailwind.config = {
   theme: {
     extend: {
       colors: {
-        canvas: '#202124',
-        surface: '#282a2e',
-        surfaceHover: '#34373e',
-        borderSubtle: '#3c4043',
-        accent: '#8ab4f8',
-        accentHover: '#aecbfa',
+        canvas: '#000000',
+        surface: '#1b1c1f',
+        surfaceHover: '#26272c',
+        borderSubtle: '#2a2b30',
+        accent: '#2c52d4',
+        accentHover: '#3860e8',
         gold: '#fde293',
         mint: '#9dd6ad',
-        blush: '#d7aefb',
+        blush: '#c58af9',
       },
       fontFamily: {
         sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
