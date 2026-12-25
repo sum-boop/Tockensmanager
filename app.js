@@ -3401,25 +3401,10 @@
     if (tickIntervalId) clearInterval(tickIntervalId);
     tickIntervalId = window.setInterval(tick, 1000);
 
-    // First-launch 4-step Onboarding Wizard (replaces stacked initial tour)
-    if (!state.settings.onboarded && window.UXModule && typeof window.UXModule.openWizard === 'function') {
-      window.setTimeout(() => {
-        if (!getTopmostOpenModal()) {
-          window.UXModule.openWizard(false);
-        }
-      }, 250);
-    } else if (!state.settings.tourShown && window.HelpModule && typeof window.HelpModule.startTour === 'function') {
-      window.setTimeout(() => {
-        if (!getTopmostOpenModal()) {
-          window.HelpModule.startTour(false);
-        }
-      }, 350);
-    }
-
     registerServiceWorker();
   }
 
-  if (document.readyState === 'loading') {
+  if (document.readyState !== 'complete') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
