@@ -1,10 +1,8 @@
 /**
  * AI Master Dashboard — Reusable Components (components.css)
- * Calm, crisp, hand-crafted UI primitives with thin borders and minimal shadows.
- * Absorbs inline <style> animations and styles-ux.css components.
+ * Calm, crisp, hand-crafted NotebookLM Studio UI primitives.
+ * Unlayered with >= (0,2,0) variant selectors so Tailwind CDN Preflight never strips button fills.
  */
-
-@layer components {
   /* ====================================================================== */
   /* Inline SVG Sprite Icon Primitive (Lucide-style 1.5px stroke)           */
   /* ====================================================================== */
@@ -36,7 +34,7 @@
   }
 
   /* ====================================================================== */
-  /* Buttons (radius 8px, weights 500/600, min touch target >= 44px)        */
+  /* Buttons (NotebookLM pill buttons, weights 500/600, min touch >= 44px)  */
   /* ====================================================================== */
   .ds-btn {
     display: inline-flex;
@@ -44,8 +42,8 @@
     justify-content: center;
     gap: 6px;
     min-height: 44px;
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-control);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
     border: 1px solid transparent;
     font-size: var(--text-14);
     font-weight: var(--weight-medium);
@@ -55,12 +53,13 @@
     cursor: pointer;
     background: transparent;
     color: var(--color-text);
-    transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-      color var(--dur-fast) ease, transform 90ms ease;
+    transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out),
+      transform 120ms var(--ease-out);
   }
 
   .ds-btn:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: scale(0.97);
   }
 
   .ds-btn:disabled {
@@ -68,46 +67,70 @@
     cursor: not-allowed;
   }
 
-  .ds-btn-primary {
-    background-color: var(--color-accent);
+  .ds-btn.ds-btn-primary {
+    background: var(--accent-btn-gradient);
+    border-color: rgba(255, 255, 255, 0.20);
     color: var(--color-accent-contrast);
     font-weight: var(--weight-semibold);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
   }
 
-  .ds-btn-primary:hover:not(:disabled) {
-    background-color: var(--color-accent-hover);
+  .ds-btn.ds-btn-primary:hover:not(:disabled) {
+    background: var(--accent-btn-gradient-hover);
+    border-color: rgba(255, 255, 255, 0.36);
+    box-shadow: 0 3px 12px -2px rgba(255, 255, 255, 0.16);
   }
 
-  .ds-btn-secondary {
+  /* Card-level primary action uses NotebookLM calm tonal slate-blue pill */
+  .slot-card .ds-btn.ds-btn-primary,
+  .pool-card .ds-btn.ds-btn-primary,
+  .task-card .ds-btn.ds-btn-primary {
+    background: var(--color-tonal-bg);
+    border-color: var(--color-tonal-border);
+    color: var(--color-tonal-text);
+    font-weight: var(--weight-medium);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .slot-card .ds-btn.ds-btn-primary:hover:not(:disabled),
+  .pool-card .ds-btn.ds-btn-primary:hover:not(:disabled),
+  .task-card .ds-btn.ds-btn-primary:hover:not(:disabled) {
+    background: var(--color-tonal-bg-hover);
+    border-color: rgba(168, 199, 250, 0.38);
+    box-shadow: 0 2px 10px -2px rgba(138, 180, 248, 0.18);
+  }
+
+  .ds-btn.ds-btn-secondary {
     background-color: var(--color-surface);
     border-color: var(--color-border-strong);
     color: var(--color-text-secondary);
   }
 
-  .ds-btn-secondary:hover:not(:disabled) {
+  .ds-btn.ds-btn-secondary:hover:not(:disabled) {
     background-color: var(--color-surface-hover);
+    border-color: var(--color-secondary-border);
     color: var(--color-text);
   }
 
-  .ds-btn-ghost {
+  .ds-btn.ds-btn-ghost {
     background-color: transparent;
     border-color: transparent;
     color: var(--color-text-muted);
   }
 
-  .ds-btn-ghost:hover:not(:disabled) {
-    background-color: var(--color-surface-hover);
-    color: var(--color-text);
+  .ds-btn.ds-btn-ghost:hover:not(:disabled) {
+    background-color: var(--color-secondary-bg);
+    color: var(--color-secondary-text);
   }
 
-  .ds-btn-destructive {
+  .ds-btn.ds-btn-destructive {
     background-color: var(--color-danger-bg);
     border-color: var(--color-danger-border);
     color: var(--color-danger-text);
   }
 
-  .ds-btn-destructive:hover:not(:disabled) {
-    background-color: rgba(220, 82, 82, 0.2);
+  .ds-btn.ds-btn-destructive:hover:not(:disabled) {
+    background-color: rgba(242, 139, 130, 0.20);
   }
 
   .ds-btn:focus-visible {
@@ -190,16 +213,18 @@
     padding: 0 var(--space-3);
     border-radius: var(--radius-control);
     border: 1px solid var(--color-border-strong);
-    background-color: var(--color-bg);
+    background-color: var(--color-input-bg, var(--color-bg));
     color: var(--color-text);
     font-size: var(--text-14);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
     transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
   }
 
   .ds-input:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
     border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--focus-halo, rgba(168, 199, 250, 0.22));
   }
 
   .ds-input[aria-invalid='true'],
@@ -229,7 +254,7 @@
   }
 
   /* Subtle active task header pill */
-  .ds-task-chip {
+  button.ds-task-chip {
     min-height: 36px;
     max-width: 220px;
     padding: 0 10px;
@@ -255,26 +280,72 @@
     width: 6px;
     height: 6px;
     border-radius: var(--radius-pill);
-    background-color: var(--color-accent);
+    background: var(--accent-gradient);
     flex-shrink: 0;
   }
 
   /* ====================================================================== */
-  /* Cards (radius 12px, flat thin border, subtle hover surface shift)      */
+  /* Cards (radius 20px, NotebookLM studio surface, hover lift & glow)      */
   /* ====================================================================== */
+  @keyframes nlmCardRise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   .ds-card,
   .slot-card,
   .pool-card,
   .task-card {
     border-radius: var(--radius-card);
-    transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+    background-image: var(--surface-sheen);
+    border-color: var(--card-glow-border);
+    box-shadow: var(--card-glow-shadow);
+    animation: nlmCardRise 280ms var(--ease-emphasized) both;
+    transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-med) var(--ease-out),
+      box-shadow var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out);
+  }
+
+  .slot-swipe-wrap:nth-child(2) .slot-card,
+  .pool-card:nth-child(2),
+  .task-card:nth-child(2) {
+    animation-delay: 25ms;
+  }
+
+  .slot-swipe-wrap:nth-child(3) .slot-card,
+  .pool-card:nth-child(3),
+  .task-card:nth-child(3) {
+    animation-delay: 50ms;
+  }
+
+  .slot-swipe-wrap:nth-child(4) .slot-card,
+  .pool-card:nth-child(4),
+  .task-card:nth-child(4) {
+    animation-delay: 75ms;
+  }
+
+  .slot-swipe-wrap:nth-child(n + 5) .slot-card,
+  .pool-card:nth-child(n + 5),
+  .task-card:nth-child(n + 5) {
+    animation-delay: 95ms;
+  }
+
+  .slot-card[data-status='ready'] {
+    box-shadow: var(--card-glow-ready);
   }
 
   @media (hover: hover) {
     .slot-card:hover,
     .pool-card:hover,
     .task-card:hover {
-      border-color: var(--color-border-strong);
+      border-color: var(--color-accent-border);
+      box-shadow: var(--card-glow-hover);
+      transform: translateY(-2px);
     }
   }
 
@@ -323,11 +394,11 @@
   @keyframes dsSheetIn {
     from {
       opacity: 0;
-      transform: translateY(14px);
+      transform: translateY(12px) scale(0.975);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: translateY(0) scale(1);
     }
   }
 
@@ -335,14 +406,15 @@
     position: fixed;
     inset: 0;
     background-color: var(--color-overlay);
-    animation: dsFadeIn 150ms var(--ease-out);
+    animation: dsFadeIn 180ms var(--ease-out);
   }
 
   .modal-panel {
     background-color: var(--color-surface-elevated);
+    background-image: var(--surface-sheen);
     border: 1px solid var(--color-border-strong);
-    box-shadow: var(--shadow-3);
-    animation: dsSheetIn 180ms var(--ease-out);
+    box-shadow: var(--specular-rim-strong), var(--shadow-3);
+    animation: dsSheetIn 260ms var(--ease-emphasized);
   }
 
   .ds-modal-rounded {
@@ -375,17 +447,18 @@
 
   .toast-item {
     animation: dsToastUp 160ms var(--ease-out);
-    box-shadow: var(--shadow-2);
+    box-shadow: var(--specular-rim), var(--shadow-2);
   }
 
   /* ====================================================================== */
-  /* Quick Actions Bar (clean elevated bar, no glass/blur)                  */
+  /* Quick Actions Bar (precision lit bar)                                  */
   /* ====================================================================== */
   .ds-quick-bar {
-    border-radius: var(--radius-card);
+    border-radius: var(--radius-modal);
     border: 1px solid var(--color-border-strong);
     background-color: var(--color-surface-elevated);
-    box-shadow: var(--shadow-2);
+    background-image: var(--surface-sheen);
+    box-shadow: var(--specular-rim-strong), var(--shadow-2);
     padding: 6px;
     display: flex;
     align-items: center;
@@ -414,9 +487,9 @@
     top: 0;
     left: 0;
     height: 2px;
-    background-color: var(--color-accent);
+    background: var(--accent-gradient);
     border-radius: var(--radius-pill);
-    transition: transform 200ms var(--ease-out), width 200ms var(--ease-out);
+    transition: transform 240ms var(--ease-emphasized), width 240ms var(--ease-emphasized);
     pointer-events: none;
     z-index: 2;
   }
@@ -442,7 +515,7 @@
 
   .nav-tab[aria-current='page'],
   .nav-tab[aria-selected='true'] {
-    color: var(--color-accent-text);
+    color: var(--color-accent);
   }
 
   .nav-tab-label {
@@ -496,7 +569,7 @@
     min-height: 44px;
     width: 100%;
     padding: 0 var(--space-3);
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-pill);
     border: 1px solid transparent;
     background: transparent;
     color: var(--color-text-muted);
@@ -521,7 +594,7 @@
   }
 
   .ds-sidebar-btn[aria-current='page'] {
-    background-color: var(--color-accent-bg);
+    background: var(--color-accent-bg);
     border-color: var(--color-accent-border);
     color: var(--color-accent-text);
     font-weight: var(--weight-semibold);
@@ -584,7 +657,7 @@
   @keyframes tabFadeIn {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(6px);
     }
     to {
       opacity: 1;
@@ -593,7 +666,7 @@
   }
 
   .tab-view.tab-entering {
-    animation: tabFadeIn 160ms var(--ease-out);
+    animation: tabFadeIn 240ms var(--ease-emphasized);
   }
 
   /* ====================================================================== */
@@ -607,7 +680,9 @@
 
   .slot-swipe-actions {
     position: absolute;
-    inset: 0 0 0 auto;
+    inset: 2px 2px 2px auto;
+    border-radius: calc(var(--radius-card) - 2px);
+    overflow: hidden;
     display: flex;
     align-items: stretch;
     z-index: 1;
@@ -791,13 +866,14 @@
   }
 
   /* ====================================================================== */
-  /* Tour Card (calm crisp border, zero glow)                               */
+  /* Tour Card (calm lit border, soft atmospheric depth)                    */
   /* ====================================================================== */
   #tour-card {
     border-radius: var(--radius-modal);
     background-color: var(--color-surface-elevated);
+    background-image: var(--surface-sheen);
     border: 1px solid var(--color-accent-border);
-    box-shadow: var(--shadow-3);
+    box-shadow: var(--specular-rim-strong), var(--shadow-3);
   }
 
   /* Confetti Canvas (task completion feedback only) */
@@ -873,8 +949,10 @@
     margin-bottom: var(--space-5);
     padding: var(--space-4);
     border-radius: var(--radius-card);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--card-glow-border);
     background-color: var(--color-surface);
+    background-image: var(--surface-sheen);
+    box-shadow: var(--card-glow-shadow);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -901,7 +979,7 @@
     display: inline-flex;
     align-items: center;
     padding: 2px;
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-pill);
     border: 1px solid var(--color-border);
     background-color: var(--color-bg);
     gap: 2px;
@@ -911,7 +989,7 @@
     min-height: 44px;
     padding: 0 var(--space-3);
     border: 0;
-    border-radius: calc(var(--radius-control) - 2px);
+    border-radius: var(--radius-pill);
     background: transparent;
     color: var(--color-text-muted);
     font-size: var(--text-12);
@@ -926,8 +1004,8 @@
   }
 
   .ds-seg-btn.is-active {
-    background-color: var(--color-surface-elevated);
-    color: var(--color-text);
+    background: var(--color-accent-bg);
+    color: var(--color-accent-text);
     font-weight: var(--weight-semibold);
   }
 
@@ -963,7 +1041,7 @@
   }
 
   .ds-chart-bar {
-    fill: var(--color-accent);
+    fill: url(#ds-chart-bar-grad);
   }
 
   .ds-chart-bar-empty {
@@ -976,4 +1054,3 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
-}

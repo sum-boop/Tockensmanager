@@ -70,7 +70,7 @@
     const r = 21;
     const circ = 2 * Math.PI * r;
     const targetOffset = circ * (1 - clampedPct / 100);
-    const strokeColor = clampedPct > 90 ? '#dc5252' : clampedPct >= 70 ? '#d99b26' : '#10b981';
+    const strokeColor = clampedPct > 90 ? '#f28b82' : clampedPct >= 70 ? '#fde293' : '#a8c7fa';
 
     const btn = api.createEl('button', 'pool-ring-btn');
     btn.type = 'button';

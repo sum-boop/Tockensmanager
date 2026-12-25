@@ -173,6 +173,20 @@
       'aria-label': summaryText,
     });
 
+    const defs = svgEl('defs');
+    const barGrad = svgEl('linearGradient', {
+      id: 'ds-chart-bar-grad',
+      x1: '0',
+      y1: '1',
+      x2: '0',
+      y2: '0',
+    });
+    barGrad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#9dd6ad' }));
+    barGrad.appendChild(svgEl('stop', { offset: '55%', 'stop-color': '#8ab4f8' }));
+    barGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#d7aefb' }));
+    defs.appendChild(barGrad);
+    svg.appendChild(defs);
+
     // 3 light horizontal gridlines: top (max), mid (50%), base (0)
     const ticks = [
       { ratio: 1, val: maxRaw > 0 ? maxRaw : 0 },

@@ -1,6 +1,6 @@
 /**
  * AI Master Dashboard — Base Styles (base.css)
- * Minimal reset + element defaults inside @layer reset and @layer base.
+ * Minimal reset, element defaults, and NotebookLM Studio ambient breathing glow.
  */
 
 @layer reset {
@@ -47,16 +47,59 @@
     color-scheme: light;
   }
 
+  @keyframes nlmStudioGlow {
+    0% {
+      opacity: 0.72;
+      transform: translate3d(-2%, -1%, 0) scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: translate3d(2%, 1%, 0) scale(1.04);
+    }
+    100% {
+      opacity: 0.78;
+      transform: translate3d(-1%, 2%, 0) scale(0.99);
+    }
+  }
+
   body {
+    position: relative;
     min-height: 100vh;
     background-color: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-sans);
     font-size: var(--text-14);
     line-height: 1.5;
+    letter-spacing: -0.005em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Subtle living NotebookLM Studio ambient lighting layer */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -12% -8% auto -8%;
+    height: 62vh;
+    pointer-events: none;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 56% 58% at 22% 14%, rgba(138, 180, 248, 0.12) 0%, transparent 72%),
+      radial-gradient(ellipse 50% 52% at 54% 8%, rgba(129, 201, 149, 0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 48% 54% at 82% 16%, rgba(197, 138, 249, 0.08) 0%, transparent 72%);
+    animation: nlmStudioGlow 16s ease-in-out infinite alternate;
+  }
+
+  [data-theme='light'] body::before {
+    background:
+      radial-gradient(ellipse 60% 55% at 50% 0%, rgba(11, 87, 208, 0.06) 0%, transparent 72%);
+    animation: none;
+  }
+
+  body.reduce-motion::before,
+  body.hc-mode::before {
+    display: none !important;
   }
 
   code,
@@ -68,7 +111,7 @@
   }
 
   ::selection {
-    background-color: rgba(16, 185, 129, 0.28);
+    background-color: rgba(138, 180, 248, 0.30);
     color: var(--color-text);
   }
 
@@ -81,6 +124,12 @@
   [tabindex]:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    box-shadow: 0 0 0 3px var(--focus-halo, rgba(138, 180, 248, 0.24));
   }
 
   /* Subtle scrollbars */
@@ -103,6 +152,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    body::before {
+      animation: none !important;
+    }
+
     .modal-backdrop,
     .modal-panel,
     .toast-item,
