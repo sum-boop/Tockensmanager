@@ -8,6 +8,7 @@
   'use strict';
 
   const API = () => window.AIDashboard;
+  const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
   const HOUR_MS = 60 * 60 * 1000;
   const DAY_MS = 24 * HOUR_MS;
 
@@ -314,7 +315,7 @@
     const nowMs = Date.now();
     const header = api.createEl('div', 'flex items-center justify-between gap-3 mb-3');
     const titleRow = api.createEl('div', 'flex items-center gap-1');
-    titleRow.appendChild(api.createEl('h2', 'text-sm font-semibold text-slate-200', 'Burn-Rate Forecast'));
+    titleRow.appendChild(api.createEl('h2', 'text-sm font-semibold text-slate-200', t('usageForecast', 'Usage Forecast')));
     if (window.HelpModule && typeof window.HelpModule.createTooltipButton === 'function') {
       titleRow.appendChild(
         window.HelpModule.createTooltipButton(
@@ -327,7 +328,7 @@
     const manageBtn = api.createEl(
       'button',
       'min-h-[44px] px-2.5 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap',
-      'View Pools'
+      t('viewAccounts', 'View Accounts')
     );
     manageBtn.type = 'button';
     manageBtn.addEventListener('click', () => api.switchTab('pools'));
@@ -414,23 +415,12 @@
     const nowMs = Date.now();
     view.innerHTML = '';
 
-    // Header row
-    const head = api.createEl('div', 'mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3');
-    const titleWrap = api.createEl('div');
-    titleWrap.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', 'Quota Pools'));
-    titleWrap.appendChild(
-      api.createEl('p', 'text-sm text-slate-400 mt-0.5', 'Track free-tier account quotas, reset cycles, and burn rate.')
+    // Header row (Add button lives in top header to avoid duplicates)
+    const head = api.createEl('div', 'mb-5');
+    head.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', t('accountsTitle', 'Accounts')));
+    head.appendChild(
+      api.createEl('p', 'text-sm text-slate-400 mt-0.5', t('accountsSubtitle', 'Track free limits, reset times, and usage for each AI account.'))
     );
-    head.appendChild(titleWrap);
-
-    const addBtn = api.createEl(
-      'button',
-      'min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto',
-      '+ Add Pool'
-    );
-    addBtn.type = 'button';
-    addBtn.addEventListener('click', () => openForm(null));
-    head.appendChild(addBtn);
     view.appendChild(head);
 
     // >80% warning banner if any pool exceeds 80% quota
@@ -452,15 +442,15 @@
         'div',
         'mt-4 py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-4'
       );
-      empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No pools yet'));
+      empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No accounts yet'));
       empty.appendChild(
-        api.createEl('p', 'text-sm text-slate-400', 'No pools yet. Add your first AI account to start tracking.')
+        api.createEl('p', 'text-sm text-slate-400', 'Add your first AI account to start tracking limits and resets.')
       );
       const btnRow = api.createEl('div', 'flex flex-wrap items-center justify-center gap-2.5 pt-1');
       const cta = api.createEl(
         'button',
         'min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
-        '+ Add Pool'
+        `+ ${t('addPool', 'Add Account')}`
       );
       cta.type = 'button';
       cta.addEventListener('click', () => openForm(null));

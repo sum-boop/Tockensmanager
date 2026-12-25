@@ -15,6 +15,7 @@
   const API = () => window.AIDashboard;
   const Roles = () => window.RolesModule;
   const Radar = () => window.RadarModule;
+  const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
 
   const WORKFLOW_TASK_TYPES = ['coding', 'writing', 'reasoning', 'review', 'prompt'];
   const WORKFLOW_TYPE_LABELS = {
@@ -419,7 +420,7 @@
 
       const badge = api.createEl(
         'span',
-        `px-2 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap shrink-0 ${meta.cls}`,
+        `px-2 py-0.5 rounded-md border text-xs font-medium whitespace-nowrap shrink-0 ${meta.cls}`,
         isCurrent ? 'Current' : meta.label
       );
       btn.appendChild(badge);
@@ -559,12 +560,12 @@
     }
     view.appendChild(radarSlot);
 
-    // Heading + actions
+    // Heading + actions (New Task button lives in top header to avoid duplicates)
     const head = api.createEl('div', 'mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3');
     const titleWrap = api.createEl('div');
-    titleWrap.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', 'Task Workspace'));
+    titleWrap.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', t('tasksTitle', 'Tasks')));
     titleWrap.appendChild(
-      api.createEl('p', 'text-sm text-slate-400 mt-0.5', 'Keep context, role chains, and handoffs intact across AI switches.')
+      api.createEl('p', 'text-sm text-slate-400 mt-0.5', t('tasksSubtitle', 'Keep your goal, notes, and prompts safe when switching AIs.'))
     );
     head.appendChild(titleWrap);
 
@@ -572,23 +573,14 @@
     const rolesBtn = api.createEl(
       'button',
       'min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors whitespace-nowrap',
-      'Default Roles'
+      t('defaultRoles', 'Default Roles')
     );
     rolesBtn.type = 'button';
     rolesBtn.addEventListener('click', () => {
       if (roles) roles.openDefaultRolesModal();
     });
 
-    const newBtn = api.createEl(
-      'button',
-      'min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors whitespace-nowrap',
-      '+ New Task'
-    );
-    newBtn.type = 'button';
-    newBtn.addEventListener('click', () => openTaskFormModal(null));
-
     headBtns.appendChild(rolesBtn);
-    headBtns.appendChild(newBtn);
     head.appendChild(headBtns);
     view.appendChild(head);
 
@@ -813,7 +805,7 @@
     );
     top.appendChild(titleBlock);
     top.appendChild(
-      api.createEl('span', `px-2 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap shrink-0 ${statusMeta.cls}`, statusMeta.label)
+      api.createEl('span', `px-2 py-0.5 rounded-md border text-xs font-medium whitespace-nowrap shrink-0 ${statusMeta.cls}`, statusMeta.label)
     );
     card.appendChild(top);
 
@@ -866,7 +858,7 @@
     foot.appendChild(
       api.createEl(
         'span',
-        'text-[11px] text-slate-500 tabular-nums',
+        'text-xs text-slate-500 tabular-nums',
         `${formatRelativeTime(task.updatedAt)}${task.queuedSubprompts && task.queuedSubprompts.length ? ` · ${task.queuedSubprompts.length} sub-prompt${task.queuedSubprompts.length === 1 ? '' : 's'}` : ''}`
       )
     );
@@ -1128,7 +1120,7 @@
     const ctxCard = api.createEl('section', 'rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 mb-4 space-y-4');
     const ctxHead = api.createEl('div', 'flex items-center justify-between gap-2');
     ctxHead.appendChild(api.createEl('h3', 'text-sm font-semibold text-slate-200', 'Context for Handoffs'));
-    const saveBadge = api.createEl('span', 'text-[11px] text-slate-500', 'Auto-saves');
+    const saveBadge = api.createEl('span', 'text-xs text-slate-500', 'Auto-saves');
     saveBadge.id = 'task-autosave-status';
     ctxHead.appendChild(saveBadge);
     ctxCard.appendChild(ctxHead);
@@ -1210,7 +1202,7 @@
       fBox.appendChild(
         api.createEl(
           'pre',
-          'text-[11px] font-mono text-slate-300 whitespace-pre-wrap break-words max-h-28 overflow-y-auto',
+          'text-xs font-mono text-slate-300 whitespace-pre-wrap break-words max-h-28 overflow-y-auto',
           (f.content || '').slice(0, 600) + ((f.content || '').length > 600 ? '\n…' : '')
         )
       );
@@ -1340,8 +1332,8 @@
         const row = api.createEl('div', 'px-3 py-2 rounded-lg bg-canvas border border-borderSubtle flex items-center justify-between gap-2');
         const info = api.createEl('div', 'min-w-0');
         info.appendChild(api.createEl('p', 'text-xs font-medium text-slate-200 truncate', cp.label || `Checkpoint ${cps.length - idx}`));
-        info.appendChild(api.createEl('p', 'text-[11px] text-slate-500 tabular-nums', `${formatShortTime(cp.ts)} · ${formatRelativeTime(cp.ts)}`));
-        const restoreBtn = api.createEl('button', 'min-h-[34px] px-2.5 rounded border border-borderSubtle bg-surface hover:bg-amber-500/15 text-[11px] font-medium text-slate-300 hover:text-amber-200 shrink-0', 'Restore');
+        info.appendChild(api.createEl('p', 'text-xs text-slate-500 tabular-nums', `${formatShortTime(cp.ts)} · ${formatRelativeTime(cp.ts)}`));
+        const restoreBtn = api.createEl('button', 'min-h-[44px] px-3 rounded border border-borderSubtle bg-surface hover:bg-amber-500/15 text-xs font-medium text-slate-300 hover:text-amber-200 shrink-0', 'Restore');
         restoreBtn.type = 'button';
         restoreBtn.addEventListener('click', () => {
           api.openConfirm({
@@ -1432,10 +1424,15 @@
     }
     view.appendChild(histCard);
 
+    // Spacer so content scrolls cleanly above the sticky action bar
+    const spacer = api.createEl('div', 'h-20');
+    spacer.setAttribute('aria-hidden', 'true');
+    view.appendChild(spacer);
+
     // Sticky Bottom Action Bar (context-aware next action)
     const sticky = api.createEl(
       'div',
-      'fixed bottom-[60px] left-0 right-0 z-30 border-t border-borderSubtle bg-canvas/95 backdrop-blur-md px-4 py-2.5'
+      'fixed bottom-[calc(60px+env(safe-area-inset-bottom,0px))] left-0 right-0 z-30 border-t border-borderSubtle bg-canvas/95 backdrop-blur-md px-4 py-2.5'
     );
     const stickyInner = api.createEl('div', 'max-w-6xl mx-auto flex items-center justify-between gap-3');
     const pool = api.findPool(task.currentPoolId);
@@ -1651,7 +1648,7 @@
       ovBox.appendChild(api.createEl('p', 'text-xs font-semibold text-slate-300', 'Role Chain Overrides (optional — leave empty to use defaults)'));
       roles.ROLE_KEYS.forEach((rk) => {
         const row = api.createEl('div', 'space-y-1');
-        row.appendChild(api.createEl('span', 'text-[11px] text-slate-400', roles.ROLE_LABELS[rk]));
+        row.appendChild(api.createEl('span', 'text-xs text-slate-400', roles.ROLE_LABELS[rk]));
         const chipWrap = api.createEl('div', 'flex flex-wrap gap-1.5');
         state.pools.forEach((p) => {
           const active = draftRoleOverrides[rk].includes(p.id);

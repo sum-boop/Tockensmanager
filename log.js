@@ -8,6 +8,7 @@
   'use strict';
 
   const API = () => window.AIDashboard;
+  const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
   const PAGE_SIZE = 100;
 
   let draftPrompt = '';
@@ -159,16 +160,16 @@
     // Page heading + CSV export button
     const head = api.createEl('div', 'mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3');
     const titleWrap = api.createEl('div');
-    titleWrap.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', 'Usage Log & Estimator'));
+    titleWrap.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', t('logTitle', 'Usage Log')));
     titleWrap.appendChild(
-      api.createEl('p', 'text-sm text-slate-400 mt-0.5', 'Estimate prompt tokens and log usage against your quota pools.')
+      api.createEl('p', 'text-sm text-slate-400 mt-0.5', t('logSubtitle', 'Estimate prompt size and track how much you used.'))
     );
     head.appendChild(titleWrap);
 
     const csvBtn = api.createEl(
       'button',
       'min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-200 text-sm font-medium transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto',
-      'Export CSV'
+      t('exportCsv', 'Export CSV')
     );
     csvBtn.type = 'button';
     csvBtn.addEventListener('click', exportCsv);

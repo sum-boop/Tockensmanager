@@ -10,6 +10,7 @@
 
   const API = () => window.AIDashboard;
   const Roles = () => window.RolesModule;
+  const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
   const HOUR_MS = 60 * 60 * 1000;
 
   /* ------------------------------------------------------------------------ */
@@ -194,7 +195,7 @@
       nameWrap.appendChild(
         api.createEl(
           'span',
-          'px-2 py-0.5 rounded-md bg-canvas border border-borderSubtle text-[11px] font-medium text-amber-300 whitespace-nowrap shrink-0 tabular-nums',
+          'px-2 py-0.5 rounded-md bg-canvas border border-borderSubtle text-xs font-medium text-amber-300 whitespace-nowrap shrink-0 tabular-nums',
           `${taskCount} ${taskCount === 1 ? 'task' : 'tasks'} queued`
         )
       );
@@ -243,7 +244,7 @@
       qWrap.appendChild(
         api.createEl(
           'div',
-          'flex justify-between text-[11px] text-slate-400 tabular-nums',
+          'flex justify-between text-xs text-slate-400 tabular-nums',
           null
         )
       );
@@ -266,7 +267,7 @@
       row.appendChild(
         api.createEl(
           'p',
-          'text-[11px] text-slate-400 tabular-nums',
+          'text-xs text-slate-400 tabular-nums',
           `Unlimited quota · ${api.formatCompactNumber(pool.quotaUsed)} used`
         )
       );
@@ -292,10 +293,10 @@
 
     const wrap = api.createEl('section', 'mb-5');
     const head = api.createEl('div', 'flex items-center justify-between gap-2 mb-2.5');
-    head.appendChild(api.createEl('h3', 'text-sm font-semibold text-slate-200', 'Window Radar'));
+    head.appendChild(api.createEl('h3', 'text-sm font-semibold text-slate-200', t('expiringTitle', 'Expiring')));
     const viewAll = api.createEl(
       'button',
-      'min-h-[36px] px-2 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap',
+      'min-h-[44px] px-2 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap',
       `View all (${entries.length})`
     );
     viewAll.type = 'button';
@@ -322,14 +323,18 @@
     const nowMs = Date.now();
     view.innerHTML = '';
 
+    if (window.RouterModule && typeof window.RouterModule.buildSubNav === 'function') {
+      view.appendChild(window.RouterModule.buildSubNav('radar'));
+    }
+
     const head = api.createEl('div', 'mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3');
     const titleWrap = api.createEl('div');
-    titleWrap.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', 'Window Radar'));
+    titleWrap.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', t('expiringTitle', 'Expiring')));
     titleWrap.appendChild(
       api.createEl(
         'p',
         'text-sm text-slate-400 mt-0.5',
-        'Pools sorted by urgency to use before their window resets. Red <1h · Amber <3h · Green >3h.'
+        t('expiringSubtitle', 'Accounts sorted by how soon their free window resets.')
       )
     );
     head.appendChild(titleWrap);
@@ -337,7 +342,7 @@
     const tasksBtn = api.createEl(
       'button',
       'min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-sm font-medium text-slate-200 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto',
-      'Open Tasks'
+      t('openTasks', 'Open Tasks')
     );
     tasksBtn.type = 'button';
     tasksBtn.addEventListener('click', () => api.switchTab('tasks'));

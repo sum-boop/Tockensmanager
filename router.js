@@ -9,6 +9,7 @@
   'use strict';
 
   const API = () => window.AIDashboard;
+  const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
 
   let routerTaskType = 'coding';
   let routerPrompt = '';
@@ -111,13 +112,14 @@
     );
     wrap.setAttribute('role', 'tablist');
     [
-      ['router', 'Smart Router'],
-      ['chains', 'Fallback Chains'],
+      ['router', t('subBestAi', 'Best AI')],
+      ['radar', t('subExpiring', 'Expiring')],
+      ['chains', t('subChains', 'Chains')],
     ].forEach(([key, label]) => {
       const selected = activeKey === key;
       const btn = api.createEl(
         'button',
-        `min-h-[38px] px-3.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+        `min-h-[44px] px-3.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
           selected ? 'bg-canvas text-slate-100' : 'text-slate-400 hover:text-slate-100'
         }`,
         label
@@ -144,12 +146,12 @@
 
     // Heading
     const head = api.createEl('div', 'mb-5');
-    head.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', 'Best-Free-App Router'));
+    head.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', t('bestAiTitle', 'Best AI')));
     head.appendChild(
       api.createEl(
         'p',
         'text-sm text-slate-400 mt-0.5',
-        'Ranked by expiring soonest, then lowest burn %, then starred.'
+        t('bestAiSubtitle', 'Pick the best ready account based on expiry time and free limit left.')
       )
     );
     view.appendChild(head);
@@ -447,23 +449,12 @@
 
     view.appendChild(buildSubNav('chains'));
 
-    // Heading
-    const head = api.createEl('div', 'mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3');
-    const titleWrap = api.createEl('div');
-    titleWrap.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', 'Fallback Chains'));
-    titleWrap.appendChild(
-      api.createEl('p', 'text-sm text-slate-400 mt-0.5', 'Ordered backup pools — Run Chain picks the first one ready with quota.')
+    // Heading (Add button lives in top header to avoid duplicates)
+    const head = api.createEl('div', 'mb-5');
+    head.appendChild(api.createEl('h2', 'text-xl font-semibold text-slate-100', t('chainsTitle', 'Chains')));
+    head.appendChild(
+      api.createEl('p', 'text-sm text-slate-400 mt-0.5', t('chainsSubtitle', 'Backup account order — picks the first ready account automatically.'))
     );
-    head.appendChild(titleWrap);
-
-    const addBtn = api.createEl(
-      'button',
-      'min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto',
-      '+ Add Chain'
-    );
-    addBtn.type = 'button';
-    addBtn.addEventListener('click', () => openChainForm(null));
-    head.appendChild(addBtn);
     view.appendChild(head);
 
     if (state.fallbackChains.length === 0) {
@@ -1002,5 +993,6 @@
     renderChains,
     openChainForm,
     rankPools,
+    buildSubNav,
   };
 })();

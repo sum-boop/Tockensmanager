@@ -24,8 +24,8 @@
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./a11y.css?v=3.2.0" />
-    <link rel="stylesheet" href="./styles-ux.css?v=3.2.0" />
+    <link rel="stylesheet" href="./a11y.css?v=3.3.0" />
+    <link rel="stylesheet" href="./styles-ux.css?v=3.3.0" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -230,7 +230,7 @@
             >
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
             </svg>
-            <span>Add Slot</span>
+            <span data-i18n="addSlot">Add AI Tool</span>
           </button>
 
           <button
@@ -282,9 +282,10 @@
         <button
           id="btn-window-alert-go"
           type="button"
-          class="min-h-[34px] px-3 rounded-lg border border-red-400/40 bg-red-500/20 hover:bg-red-500/30 text-red-100 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+          class="min-h-[44px] px-3 rounded-lg border border-red-400/40 bg-red-500/20 hover:bg-red-500/30 text-red-100 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+          data-i18n="openExpiring"
         >
-          Open Radar
+          View Expiring
         </button>
       </div>
 
@@ -305,7 +306,7 @@
         <button
           id="btn-storage-export"
           type="button"
-          class="min-h-[36px] px-3 rounded-lg border border-amber-400/40 bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+          class="min-h-[44px] px-3 rounded-lg border border-amber-400/40 bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
         >
           Export JSON
         </button>
@@ -328,10 +329,13 @@
           aria-label="Dashboard summary and filters"
         >
           <div>
-            <p id="summary-line" class="text-sm text-slate-400 tabular-nums">
+            <p data-i18n="homeSubtitle" class="text-sm text-slate-400 mb-1">
+              See which AI tools are ready or cooling down right now.
+            </p>
+            <p id="summary-line" class="text-sm text-slate-300 tabular-nums">
               4 tools · 4 ready · 0 cooling · 0 queued
             </p>
-            <p id="last-updated-label" class="text-[11px] text-slate-500 tabular-nums mt-0.5">
+            <p id="last-updated-label" class="text-xs text-slate-500 tabular-nums mt-0.5">
               Last updated: just now
             </p>
           </div>
@@ -340,7 +344,7 @@
             id="filter-bar"
             class="inline-flex items-center p-1 rounded-xl bg-surface border border-borderSubtle self-start sm:self-auto overflow-x-auto max-w-full"
             role="tablist"
-            aria-label="Filter slots"
+            aria-label="Filter AI tools"
           >
             <button
               type="button"
@@ -348,7 +352,7 @@
               data-i18n="filterAll"
               role="tab"
               aria-selected="true"
-              class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 bg-canvas text-slate-100"
+              class="filter-tab min-h-[44px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 bg-canvas text-slate-100"
             >
               All
             </button>
@@ -358,7 +362,7 @@
               data-i18n="filterReady"
               role="tab"
               aria-selected="false"
-              class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
+              class="filter-tab min-h-[44px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
             >
               Ready
             </button>
@@ -368,7 +372,7 @@
               data-i18n="filterCooldown"
               role="tab"
               aria-selected="false"
-              class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
+              class="filter-tab min-h-[44px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
             >
               Cooldown
             </button>
@@ -378,7 +382,7 @@
               data-i18n="filterQueued"
               role="tab"
               aria-selected="false"
-              class="filter-tab min-h-[38px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
+              class="filter-tab min-h-[44px] px-3.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-slate-100"
             >
               Queued
             </button>
@@ -397,16 +401,17 @@
           id="empty-state"
           class="is-hidden mt-8 py-14 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center"
         >
-          <p id="empty-state-title" class="text-base font-semibold text-slate-200">No slots match</p>
-          <p id="empty-state-subtitle" class="mt-1.5 text-sm text-slate-400">
-            Add an AI tool slot or switch filters to see everything.
+          <p id="empty-state-title" data-i18n="noToolsMatch" class="text-base font-semibold text-slate-200">No AI tools match</p>
+          <p id="empty-state-subtitle" data-i18n="noToolsSubtitle" class="mt-1.5 text-sm text-slate-400">
+            Add an AI tool or switch filters to see everything.
           </p>
           <button
             id="empty-state-action"
             type="button"
+            data-i18n="showAllTools"
             class="mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors"
           >
-            Show All Slots
+            Show All AI Tools
           </button>
         </div>
 
@@ -439,9 +444,9 @@
       <!-- TAB 7: Settings (full mobile-friendly tab view) -->
       <div id="view-settings" class="tab-view is-hidden" role="tabpanel" aria-label="Settings">
         <div class="mb-5">
-          <h2 class="text-xl font-semibold text-slate-100">Settings</h2>
-          <p class="text-sm text-slate-400 mt-1">
-            Notifications, reminders, app install, and local data backup.
+          <h2 data-i18n="settingsTitle" class="text-xl font-semibold text-slate-100">Settings</h2>
+          <p data-i18n="settingsSubtitle" class="text-sm text-slate-400 mt-1">
+            Alerts, Telegram, language, display, and local backups.
           </p>
         </div>
 
@@ -742,7 +747,7 @@
               <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
                 <div class="min-w-0">
                   <p class="text-xs font-semibold text-slate-100">High contrast</p>
-                  <p class="text-[11px] text-slate-400">Pure black/white, 2px borders</p>
+                  <p class="text-xs text-slate-400">Pure black/white, 2px borders</p>
                 </div>
                 <button
                   id="toggle-high-contrast"
@@ -760,7 +765,7 @@
               <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
                 <div class="min-w-0">
                   <p class="text-xs font-semibold text-slate-100">Reduce animations</p>
-                  <p class="text-[11px] text-slate-400">Disable transitions &amp; pulses</p>
+                  <p class="text-xs text-slate-400">Disable transitions &amp; pulses</p>
                 </div>
                 <button
                   id="toggle-reduce-motion"
@@ -778,7 +783,7 @@
               <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
                 <div class="min-w-0">
                   <p class="text-xs font-semibold text-slate-100">Colorblind mode</p>
-                  <p class="text-[11px] text-slate-400">Icons, dashed/hatched borders</p>
+                  <p class="text-xs text-slate-400">Icons, dashed/hatched borders</p>
                 </div>
                 <button
                   id="toggle-colorblind"
@@ -866,7 +871,7 @@
               <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
                 <div class="min-w-0">
                   <p data-i18n="notifSound" class="text-xs font-semibold text-slate-100">Notification sound</p>
-                  <p class="text-[11px] text-slate-400">Gentle chime on timer reset &amp; completion</p>
+                  <p class="text-xs text-slate-400">Gentle chime on timer reset &amp; completion</p>
                 </div>
                 <button
                   id="toggle-notif-sound"
@@ -883,7 +888,7 @@
               <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
                 <div class="min-w-0">
                   <p data-i18n="compactMode" class="text-xs font-semibold text-slate-100">Compact mode</p>
-                  <p data-i18n="compactModeDesc" class="text-[11px] text-slate-400">Denser cards, hide decorative emojis</p>
+                  <p data-i18n="compactModeDesc" class="text-xs text-slate-400">Denser cards, hide decorative emojis</p>
                 </div>
                 <button
                   id="toggle-compact-mode"
@@ -945,14 +950,14 @@
       </button>
     </div>
 
-    <!-- Fixed Mobile-First Bottom Tab Bar (7 compact tabs) -->
+    <!-- Fixed Mobile-First Bottom Tab Bar (5 primary tabs) -->
     <nav
       id="bottom-nav"
       aria-label="Primary navigation"
       class="fixed bottom-0 left-0 right-0 z-40 border-t border-borderSubtle bg-canvas/95 backdrop-blur-md nav-pb-safe"
     >
       <div id="nav-tab-indicator" aria-hidden="true"></div>
-      <div class="max-w-6xl mx-auto grid grid-cols-7 h-[60px]">
+      <div class="max-w-6xl mx-auto grid grid-cols-5 h-[60px]">
         <button
           type="button"
           data-tab="dashboard"
@@ -966,7 +971,7 @@
             <rect x="3" y="14" width="7" height="7" rx="1.5" />
             <rect x="14" y="14" width="7" height="7" rx="1.5" />
           </svg>
-          <span data-i18n="navHome" class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Home</span>
+          <span data-i18n="navHome" class="text-xs font-medium whitespace-nowrap leading-none tracking-tight">Home</span>
         </button>
 
         <button
@@ -980,7 +985,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 11l3 3L22 4" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
           </svg>
-          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Tasks</span>
+          <span data-i18n="navTasks" class="text-xs font-medium whitespace-nowrap leading-none tracking-tight">Tasks</span>
         </button>
 
         <button
@@ -995,22 +1000,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 1.66 3.58 3 8 3s8-1.34 8-3V7" />
           </svg>
-          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Pools</span>
-        </button>
-
-        <button
-          type="button"
-          data-tab="log"
-          role="tab"
-          aria-selected="false"
-          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
-            <rect x="9" y="3" width="6" height="4" rx="1" />
-            <path stroke-linecap="round" d="M9 12h6M9 16h4" />
-          </svg>
-          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Log</span>
+          <span data-i18n="navPools" class="text-xs font-medium whitespace-nowrap leading-none tracking-tight">Accounts</span>
         </button>
 
         <button
@@ -1025,39 +1015,22 @@
             <circle cx="18" cy="6" r="2.5" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 18H11a2 2 0 002-2V8a2 2 0 012-2h.5" />
           </svg>
-          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Router</span>
+          <span data-i18n="navRouter" class="text-xs font-medium whitespace-nowrap leading-none tracking-tight">Best AI</span>
         </button>
 
         <button
           type="button"
-          data-tab="radar"
+          data-tab="log"
           role="tab"
           aria-selected="false"
           class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <path stroke-linecap="round" d="M9 12h6M9 16h4" />
           </svg>
-          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Radar</span>
-        </button>
-
-        <button
-          type="button"
-          data-tab="settings"
-          role="tab"
-          aria-selected="false"
-          class="nav-tab min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-100 transition-colors border-t-2 border-transparent"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-            />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          <span class="text-[10px] font-medium whitespace-nowrap leading-none tracking-tight">Settings</span>
+          <span data-i18n="navLog" class="text-xs font-medium whitespace-nowrap leading-none tracking-tight">Log</span>
         </button>
       </div>
     </nav>
@@ -1964,7 +1937,7 @@
     <div id="tour-overlay" class="is-hidden" role="dialog" aria-modal="true" aria-labelledby="tour-title">
       <div id="tour-backdrop"></div>
       <div id="tour-card" class="rounded-2xl bg-surface border border-emerald-500/50 p-4 shadow-2xl space-y-3">
-        <p id="tour-step-count" class="text-[11px] font-mono font-semibold text-emerald-400">Step 1 of 5</p>
+        <p id="tour-step-count" class="text-xs font-mono font-semibold text-emerald-400">Step 1 of 5</p>
         <h2 id="tour-title" class="text-base font-semibold text-slate-100">Welcome</h2>
         <p id="tour-text" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
         <div class="flex items-center justify-between gap-2 pt-1">
@@ -2026,15 +1999,15 @@
     ></div>
 
     <!-- Modular vanilla JS (classic defer scripts so file:// works without CORS errors) -->
-    <script src="./i18n.js?v=3.2.0" defer></script>
-    <script src="./app.js?v=3.2.0" defer></script>
-    <script src="./pools.js?v=3.2.0" defer></script>
-    <script src="./log.js?v=3.2.0" defer></script>
-    <script src="./router.js?v=3.2.0" defer></script>
-    <script src="./roles.js?v=3.2.0" defer></script>
-    <script src="./radar.js?v=3.2.0" defer></script>
-    <script src="./tasks.js?v=3.2.0" defer></script>
-    <script src="./help.js?v=3.2.0" defer></script>
-    <script src="./ux.js?v=3.2.0" defer></script>
+    <script src="./i18n.js?v=3.3.0" defer></script>
+    <script src="./app.js?v=3.3.0" defer></script>
+    <script src="./pools.js?v=3.3.0" defer></script>
+    <script src="./log.js?v=3.3.0" defer></script>
+    <script src="./router.js?v=3.3.0" defer></script>
+    <script src="./roles.js?v=3.3.0" defer></script>
+    <script src="./radar.js?v=3.3.0" defer></script>
+    <script src="./tasks.js?v=3.3.0" defer></script>
+    <script src="./help.js?v=3.3.0" defer></script>
+    <script src="./ux.js?v=3.3.0" defer></script>
   </body>
 </html>

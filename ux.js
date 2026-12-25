@@ -721,11 +721,22 @@
     if (btnDismiss) {
       btnDismiss.addEventListener('click', () => {
         quickBarDismissed = true;
-        api.hideEl(bar);
+        updateQuickActionsVisibility(api.getActiveTab());
       });
     }
 
-    if (!quickBarDismissed) api.showEl(bar);
+    updateQuickActionsVisibility(api.getActiveTab());
+  }
+
+  function updateQuickActionsVisibility(tab) {
+    const api = API();
+    const bar = api.$('quick-actions-bar');
+    if (!bar) return;
+    const currentTab = tab || api.getActiveTab();
+    const shouldShow = currentTab === 'dashboard' && !quickBarDismissed;
+    if (shouldShow) api.showEl(bar);
+    else api.hideEl(bar);
+    document.body.classList.toggle('has-quick-bar', shouldShow);
   }
 
   /* ------------------------------------------------------------------------ */
@@ -849,7 +860,10 @@
     const indicator = API().$('nav-tab-indicator');
     if (!nav || !indicator) return;
     const active = nav.querySelector('.nav-tab[aria-selected="true"]');
-    if (!active) return;
+    if (!active) {
+      indicator.style.width = '0px';
+      return;
+    }
     const navRect = nav.getBoundingClientRect();
     const tabRect = active.getBoundingClientRect();
     indicator.style.width = `${tabRect.width}px`;
@@ -895,5 +909,6 @@
     updateLastUpdatedLabel,
     bindReorderable,
     updateNavIndicator,
+    updateQuickActionsVisibility,
   };
 })();

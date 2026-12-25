@@ -1355,7 +1355,7 @@
     const pctRounded = Math.round(getProgressPercent(slot, nowMs));
     const pctBadge = createEl(
       'span',
-      'cb-pct-badge font-mono tabular-nums text-[11px] font-semibold text-slate-300',
+      'cb-pct-badge font-mono tabular-nums text-xs font-semibold text-slate-300',
       `${pctRounded}%`
     );
     pctBadge.dataset.role = 'cb-pct';
@@ -1432,7 +1432,7 @@
         slot.queuedTasks.slice(0, 4).forEach((txt, i) => {
           const item = createEl('div', 'flex items-start justify-between gap-2 rounded-lg bg-surface border border-borderSubtle p-2');
           item.appendChild(createEl('p', 'text-xs text-slate-200 line-clamp-2 flex-1 break-words', `${i + 1}. ${txt}`));
-          const cBtn = createEl('button', 'min-h-[36px] px-2.5 rounded-md bg-canvas hover:bg-surfaceHover border border-borderSubtle text-[11px] font-medium text-emerald-300 shrink-0', 'Copy');
+          const cBtn = createEl('button', 'min-h-[44px] px-3 rounded-md bg-canvas hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-emerald-300 shrink-0', 'Copy');
           cBtn.type = 'button';
           cBtn.setAttribute('aria-label', `Copy queued prompt ${i + 1} for ${slot.name}`);
           cBtn.addEventListener('click', () => {
@@ -2206,22 +2206,27 @@
     const span = btn ? btn.querySelector('span') : null;
     if (!btn || !span) return;
 
-    if (tab === 'tasks') {
+    const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
+
+    if (tab === 'dashboard') {
       showEl(btn);
-      span.textContent = 'New Task';
+      span.textContent = t('addSlot', 'Add AI Tool');
+      btn.setAttribute('aria-label', 'Add AI tool');
+    } else if (tab === 'tasks') {
+      showEl(btn);
+      span.textContent = t('newTask', 'New Task');
       btn.setAttribute('aria-label', 'Create new task');
     } else if (tab === 'pools') {
       showEl(btn);
-      span.textContent = 'Add Pool';
-      btn.setAttribute('aria-label', 'Add quota pool');
+      span.textContent = t('addPool', 'Add Account');
+      btn.setAttribute('aria-label', 'Add account');
     } else if (tab === 'chains') {
       showEl(btn);
-      span.textContent = 'Add Chain';
-      btn.setAttribute('aria-label', 'Add fallback chain');
+      span.textContent = t('addChain', 'Add Chain');
+      btn.setAttribute('aria-label', 'Add chain');
     } else {
-      showEl(btn);
-      span.textContent = 'Add Slot';
-      btn.setAttribute('aria-label', 'Add AI tool slot');
+      // Hide contextual Add button on Log, Best AI (Router), Expiring (Radar), and Settings
+      hideEl(btn);
     }
   }
 
@@ -2346,6 +2351,7 @@
     if (window.I18nModule && typeof window.I18nModule.applyStaticTranslations === 'function') {
       window.I18nModule.applyStaticTranslations();
     }
+    updateHeaderActionForTab(activeTab);
     updatePreferencesUI();
   }
 
@@ -2446,8 +2452,8 @@
       else hideEl(view);
     });
 
-    // Highlight 'router' tab when viewing either #router or #chains
-    const navMatch = next === 'chains' ? 'router' : next;
+    // Highlight 'router' (Best AI) tab when viewing #router, #radar, or #chains
+    const navMatch = next === 'chains' || next === 'radar' ? 'router' : next;
     document.querySelectorAll('.nav-tab').forEach((btn) => {
       const isSelected = btn.dataset.tab === navMatch;
       btn.setAttribute('aria-selected', String(isSelected));
@@ -2456,8 +2462,13 @@
       btn.classList.toggle('text-slate-400', !isSelected);
     });
 
-    if (window.UXModule && typeof window.UXModule.updateNavIndicator === 'function') {
-      window.requestAnimationFrame(() => window.UXModule.updateNavIndicator());
+    if (window.UXModule) {
+      if (typeof window.UXModule.updateQuickActionsVisibility === 'function') {
+        window.UXModule.updateQuickActionsVisibility(next);
+      }
+      if (typeof window.UXModule.updateNavIndicator === 'function') {
+        window.requestAnimationFrame(() => window.UXModule.updateNavIndicator());
+      }
     }
     if (updateHash && window.UXModule && typeof window.UXModule.haptic === 'function') {
       window.UXModule.haptic(6);
@@ -2673,7 +2684,7 @@
       }
 
       if (e.key >= '1' && e.key <= '7') {
-        const map = ['dashboard', 'tasks', 'pools', 'log', 'router', 'radar', 'settings'];
+        const map = ['dashboard', 'tasks', 'pools', 'router', 'log', 'radar', 'settings'];
         const dest = map[Number(e.key) - 1];
         if (dest) {
           e.preventDefault();
