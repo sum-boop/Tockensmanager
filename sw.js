@@ -5,7 +5,7 @@
  * Bump CACHE_VERSION after major changes to force cache invalidation.
  */
 
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v15';
 const CACHE_NAME = `ai-master-dashboard-${CACHE_VERSION}`;
 
 const APP_SHELL = [

@@ -113,7 +113,7 @@
     const textSpan = api.createEl('span', 'truncate', message);
     const undoBtn = api.createEl(
       'button',
-      'min-h-[36px] px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums',
+      'min-h-[44px] px-3.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums',
       `Undo (${secsLeft}s)`
     );
     undoBtn.type = 'button';

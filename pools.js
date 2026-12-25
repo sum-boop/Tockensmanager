@@ -15,6 +15,7 @@
   let editingPoolId = null;
   let initialized = false;
   let poolSearch = '';
+  let poolSearchTimer = null;
   let poolFilter = 'all'; // 'all' | 'ready' | 'cooldown'
 
   function isReducedMotion() {
@@ -471,7 +472,10 @@
       return;
     }
 
-    // Search + Filter bar (appears when >5 pools exist)
+    const listContainer = api.createEl('div');
+    listContainer.id = 'pool-list-container';
+
+    // Search + Filter bar (appears when >5 accounts exist)
     if (state.pools.length > 5) {
       const bar = api.createEl('div', 'mb-4 flex flex-col sm:flex-row sm:items-center gap-2.5');
       const search = api.createEl(
@@ -479,45 +483,62 @@
         'flex-1 min-h-[44px] rounded-xl bg-surface border border-borderSubtle px-3.5 text-sm text-slate-100 placeholder:text-slate-500'
       );
       search.type = 'search';
-      search.placeholder = 'Search pools by label…';
-      search.setAttribute('aria-label', 'Search pools');
+      search.placeholder = t('searchAccountsPlaceholder', 'Search accounts…');
+      search.setAttribute('aria-label', 'Search accounts');
       search.value = poolSearch;
       search.addEventListener('input', () => {
         poolSearch = search.value;
-        render();
-        const nextInput = api.$('pool-search-input');
-        if (nextInput) {
-          nextInput.focus();
-          nextInput.setSelectionRange(poolSearch.length, poolSearch.length);
-        }
+        if (poolSearchTimer) window.clearTimeout(poolSearchTimer);
+        poolSearchTimer = window.setTimeout(() => {
+          poolSearchTimer = null;
+          populatePoolList(listContainer, Date.now());
+        }, 300);
       });
       search.id = 'pool-search-input';
       bar.appendChild(search);
 
       const chips = api.createEl('div', 'inline-flex items-center p-1 rounded-xl bg-surface border border-borderSubtle shrink-0');
+      const chipBtns = [];
       [
-        ['all', 'All'],
-        ['ready', 'Ready'],
-        ['cooldown', 'Cooldown'],
+        ['all', t('filterAll', 'All')],
+        ['ready', t('filterReady', 'Ready')],
+        ['cooldown', t('filterCooldown', 'Cooldown')],
       ].forEach(([k, lbl]) => {
         const active = poolFilter === k;
         const b = api.createEl(
           'button',
-          `min-h-[38px] px-3 rounded-lg text-xs font-medium whitespace-nowrap ${
+          `min-h-[44px] px-3 rounded-lg text-xs font-medium whitespace-nowrap ${
             active ? 'bg-canvas text-slate-100' : 'text-slate-400 hover:text-slate-100'
           }`,
           lbl
         );
         b.type = 'button';
+        b.dataset.poolFilter = k;
         b.addEventListener('click', () => {
           poolFilter = k;
-          render();
+          chipBtns.forEach((btn) => {
+            const isSel = btn.dataset.poolFilter === poolFilter;
+            btn.classList.toggle('bg-canvas', isSel);
+            btn.classList.toggle('text-slate-100', isSel);
+            btn.classList.toggle('text-slate-400', !isSel);
+          });
+          populatePoolList(listContainer, Date.now());
         });
+        chipBtns.push(b);
         chips.appendChild(b);
       });
       bar.appendChild(chips);
       view.appendChild(bar);
     }
+
+    populatePoolList(listContainer, nowMs);
+    view.appendChild(listContainer);
+  }
+
+  function populatePoolList(container, nowMs) {
+    const api = API();
+    const state = api.getState();
+    container.innerHTML = '';
 
     const q = poolSearch.trim().toLowerCase();
     const visiblePools = state.pools.filter((p) => {
@@ -530,6 +551,29 @@
       }
       return true;
     });
+
+    if (visiblePools.length === 0) {
+      const empty = api.createEl(
+        'div',
+        'py-12 px-6 rounded-2xl border border-dashed border-borderSubtle bg-surface/50 text-center space-y-3'
+      );
+      empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', t('noAccountsMatch', 'No accounts match')));
+      empty.appendChild(api.createEl('p', 'text-sm text-slate-400', t('noAccountsMatchSub', 'Try a different search or filter.')));
+      const clearBtn = api.createEl(
+        'button',
+        'min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
+        t('clearFilters', 'Clear')
+      );
+      clearBtn.type = 'button';
+      clearBtn.addEventListener('click', () => {
+        poolSearch = '';
+        poolFilter = 'all';
+        render();
+      });
+      empty.appendChild(clearBtn);
+      container.appendChild(empty);
+      return;
+    }
 
     // Pool cards grid
     const grid = api.createEl('div', 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4');
@@ -811,7 +855,7 @@
       grid.appendChild(card);
     });
 
-    view.appendChild(grid);
+    container.appendChild(grid);
   }
 
   /** Updates pool reset countdown labels in place every second when Pools tab is active. */
@@ -834,25 +878,26 @@
   function openForm(poolId = null) {
     const api = API();
     const state = api.getState();
+    const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
     editingPoolId = poolId;
 
     const pool = poolId ? api.findPool(poolId) : null;
-    api.$('pool-form-title').textContent = pool ? 'Edit Pool' : 'Add Pool';
-    api.$('btn-pool-submit').textContent = pool ? 'Save Changes' : 'Add Pool';
+    api.$('pool-form-title').textContent = pool ? t('editAccountTitle', 'Edit Account') : t('addAccountTitle', 'Add Account');
+    api.$('btn-pool-submit').textContent = pool ? 'Save Changes' : t('addAccountTitle', 'Add Account');
 
     const container = api.$('pool-form-fields');
     container.innerHTML = '';
 
-    // Linked slot
+    // 1. Linked AI tool
     const slotWrap = api.createEl('div');
-    slotWrap.appendChild(makeLabel('pool-slot-id', 'Linked AI Slot'));
+    slotWrap.appendChild(makeLabel('pool-slot-id', t('aiToolLabel', 'AI tool')));
     const slotSel = api.createEl(
       'select',
       'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100'
     );
     slotSel.id = 'pool-slot-id';
     if (state.slots.length === 0) {
-      const opt = api.createEl('option', '', 'No slots available');
+      const opt = api.createEl('option', '', 'No AI tools available');
       opt.value = '';
       slotSel.appendChild(opt);
     } else {
@@ -866,9 +911,9 @@
     slotWrap.appendChild(slotSel);
     container.appendChild(slotWrap);
 
-    // Label
+    // 2. Account name
     const labelWrap = api.createEl('div');
-    labelWrap.appendChild(makeLabel('pool-label', 'Account Label'));
+    labelWrap.appendChild(makeLabel('pool-label', t('accountNameLabel', 'Account name')));
     const labelInput = api.createEl(
       'input',
       'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 placeholder:text-slate-500'
@@ -882,73 +927,21 @@
     labelWrap.appendChild(labelInput);
     container.appendChild(labelWrap);
 
-    // Optional keyHint (last 4 chars ONLY)
-    const hintWrap = api.createEl('div');
-    hintWrap.appendChild(makeLabel('pool-key-hint', 'Key Hint (optional)'));
-    const hintInput = api.createEl(
-      'input',
-      'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500'
-    );
-    hintInput.id = 'pool-key-hint';
-    hintInput.type = 'text';
-    hintInput.maxLength = 8;
-    hintInput.autocomplete = 'off';
-    hintInput.spellcheck = false;
-    hintInput.placeholder = 'abcd';
-    hintInput.value = pool && pool.keyHint ? pool.keyHint.replace(/^…+/, '') : '';
-    hintWrap.appendChild(hintInput);
-    hintWrap.appendChild(
-      api.createEl(
-        'p',
-        'mt-1 text-xs text-amber-300/90',
-        'Store only last 4 characters, never the full key.'
-      )
-    );
-    container.appendChild(hintWrap);
-
-    // Task types multi-select
-    const taskWrap = api.createEl('div');
-    taskWrap.appendChild(api.createEl('p', 'text-sm font-medium text-slate-200 mb-2', 'Best For Task Types'));
-    const taskGrid = api.createEl('div', 'grid grid-cols-2 sm:grid-cols-3 gap-2');
-    const currentTasks = pool ? pool.taskTypes : ['coding', 'fast_chat'];
-    api.TASK_TYPES.forEach((tt) => {
-      const lbl = api.createEl(
-        'label',
-        'min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer select-none'
-      );
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.name = 'pool-task-type';
-      cb.value = tt;
-      cb.checked = currentTasks.includes(tt);
-      cb.className = 'w-4 h-4 accent-emerald-500 rounded';
-      lbl.appendChild(cb);
-      lbl.appendChild(api.createEl('span', '', api.TASK_TYPE_LABELS[tt] || tt));
-      taskGrid.appendChild(lbl);
-    });
-    taskWrap.appendChild(taskGrid);
-    container.appendChild(taskWrap);
-
-    // Quota Total + Used + Unit
-    const quotaGrid = api.createEl('div', 'grid grid-cols-1 sm:grid-cols-3 gap-3');
+    // 3. Limit + Unit
+    const quotaGrid = api.createEl('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
     const totalWrap = api.createEl('div');
-    totalWrap.appendChild(makeLabel('pool-quota-total', 'Quota Total (0 = unlimited)'));
+    totalWrap.appendChild(makeLabel('pool-quota-total', t('limitLabel', 'Limit (0 = unlimited)')));
     const totalInput = makeNumberInput('pool-quota-total', pool ? pool.quotaTotal : 1000000, '1000000');
     totalWrap.appendChild(totalInput);
 
-    const usedWrap = api.createEl('div');
-    usedWrap.appendChild(makeLabel('pool-quota-used', 'Quota Used'));
-    const usedInput = makeNumberInput('pool-quota-used', pool ? pool.quotaUsed : 0, '0');
-    usedWrap.appendChild(usedInput);
-
     const unitWrap = api.createEl('div');
     const unitHead = api.createEl('div', 'flex items-center justify-between gap-1');
-    unitHead.appendChild(makeLabel('pool-quota-unit', 'Unit'));
+    unitHead.appendChild(makeLabel('pool-quota-unit', t('unitLabel', 'Unit')));
     if (window.HelpModule && typeof window.HelpModule.createTooltipButton === 'function') {
       unitHead.appendChild(
         window.HelpModule.createTooltipButton(
           'quota_unit',
-          'Track this pool by approximate tokens (e.g. 1M) or request count (e.g. 1,500/day).'
+          'Track this account by approximate tokens (e.g. 1M) or request count (e.g. 1,500/day).'
         )
       );
     }
@@ -967,14 +960,13 @@
     unitWrap.appendChild(unitSel);
 
     quotaGrid.appendChild(totalWrap);
-    quotaGrid.appendChild(usedWrap);
     quotaGrid.appendChild(unitWrap);
     container.appendChild(quotaGrid);
 
-    // Reset rule + custom minutes
+    // 4. Reset rule + custom minutes (shown when custom_minutes is chosen)
     const ruleGrid = api.createEl('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
     const ruleWrap = api.createEl('div');
-    ruleWrap.appendChild(makeLabel('pool-reset-rule', 'Reset Rule'));
+    ruleWrap.appendChild(makeLabel('pool-reset-rule', t('resetRuleLabel', 'Reset rule')));
     const ruleSel = api.createEl(
       'select',
       'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100'
@@ -1009,6 +1001,78 @@
     ruleGrid.appendChild(customWrap);
     container.appendChild(ruleGrid);
 
+    // Collapsed "More options" section
+    const moreDetails = api.createEl(
+      'details',
+      'help-faq-item rounded-xl border border-borderSubtle bg-canvas/60 overflow-hidden'
+    );
+    moreDetails.id = 'pool-more-options';
+    const moreSummary = api.createEl(
+      'summary',
+      'min-h-[44px] px-3.5 py-2 flex items-center justify-between gap-2 text-sm font-medium text-slate-200 select-none'
+    );
+    const moreText = api.createEl('span', 'flex items-center gap-2 min-w-0');
+    moreText.appendChild(api.createEl('span', '', t('moreOptions', 'More options')));
+    moreText.appendChild(api.createEl('span', 'text-xs text-slate-400 truncate', t('moreOptionsSub', 'Optional details')));
+    moreSummary.appendChild(moreText);
+    moreSummary.appendChild(api.createEl('span', 'help-faq-chevron text-slate-400 transition-transform shrink-0', '▾'));
+    moreDetails.appendChild(moreSummary);
+
+    const moreBody = api.createEl('div', 'px-3.5 pb-3.5 pt-2 border-t border-borderSubtle space-y-4');
+
+    // Used quota
+    const usedWrap = api.createEl('div');
+    usedWrap.appendChild(makeLabel('pool-quota-used', 'Quota Used'));
+    usedWrap.appendChild(makeNumberInput('pool-quota-used', pool ? pool.quotaUsed : 0, '0'));
+    moreBody.appendChild(usedWrap);
+
+    // Optional keyHint (last 4 chars ONLY)
+    const hintWrap = api.createEl('div');
+    hintWrap.appendChild(makeLabel('pool-key-hint', 'Key Hint (optional)'));
+    const hintInput = api.createEl(
+      'input',
+      'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500'
+    );
+    hintInput.id = 'pool-key-hint';
+    hintInput.type = 'text';
+    hintInput.maxLength = 8;
+    hintInput.autocomplete = 'off';
+    hintInput.spellcheck = false;
+    hintInput.placeholder = 'abcd';
+    hintInput.value = pool && pool.keyHint ? pool.keyHint.replace(/^…+/, '') : '';
+    hintWrap.appendChild(hintInput);
+    hintWrap.appendChild(
+      api.createEl(
+        'p',
+        'mt-1 text-xs text-amber-300/90',
+        'Store only last 4 characters, never the full key.'
+      )
+    );
+    moreBody.appendChild(hintWrap);
+
+    // Task types multi-select
+    const taskWrap = api.createEl('div');
+    taskWrap.appendChild(api.createEl('p', 'text-sm font-medium text-slate-200 mb-2', 'Best For Task Types'));
+    const taskGrid = api.createEl('div', 'grid grid-cols-2 sm:grid-cols-3 gap-2');
+    const currentTasks = pool ? pool.taskTypes : ['coding', 'fast_chat'];
+    api.TASK_TYPES.forEach((tt) => {
+      const lbl = api.createEl(
+        'label',
+        'min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer select-none'
+      );
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.name = 'pool-task-type';
+      cb.value = tt;
+      cb.checked = currentTasks.includes(tt);
+      cb.className = 'w-4 h-4 accent-emerald-500 rounded';
+      lbl.appendChild(cb);
+      lbl.appendChild(api.createEl('span', '', api.TASK_TYPE_LABELS[tt] || tt));
+      taskGrid.appendChild(lbl);
+    });
+    taskWrap.appendChild(taskGrid);
+    moreBody.appendChild(taskWrap);
+
     // RPM / RPD limits
     const limGrid = api.createEl('div', 'grid grid-cols-2 gap-3');
     const rpmWrap = api.createEl('div');
@@ -1019,7 +1083,7 @@
     rpdWrap.appendChild(makeNumberInput('pool-rpd', pool ? pool.rpdLimit : 1500, '1500'));
     limGrid.appendChild(rpmWrap);
     limGrid.appendChild(rpdWrap);
-    container.appendChild(limGrid);
+    moreBody.appendChild(limGrid);
 
     // Preferred star toggle
     const starLabel = api.createEl(
@@ -1032,8 +1096,8 @@
     starCb.checked = Boolean(pool && pool.starred);
     starCb.className = 'w-4 h-4 accent-amber-400 rounded';
     starLabel.appendChild(starCb);
-    starLabel.appendChild(api.createEl('span', '', '★ Star as preferred pool in Router'));
-    container.appendChild(starLabel);
+    starLabel.appendChild(api.createEl('span', '', '★ Star as preferred account in Best AI'));
+    moreBody.appendChild(starLabel);
 
     // Notes
     const notesWrap = api.createEl('div');
@@ -1048,7 +1112,10 @@
     notesInput.placeholder = 'e.g. Free tier account B — best for refactoring';
     notesInput.value = pool ? pool.notes : '';
     notesWrap.appendChild(notesInput);
-    container.appendChild(notesWrap);
+    moreBody.appendChild(notesWrap);
+
+    moreDetails.appendChild(moreBody);
+    container.appendChild(moreDetails);
 
     api.openModal('modal-pool-form');
   }
@@ -1096,6 +1163,8 @@
       (cb) => cb.value
     );
     if (taskTypes.length === 0) {
+      const moreEl = api.$('pool-more-options');
+      if (moreEl) moreEl.open = true;
       api.showToast('Select at least one task type', 'warning');
       return;
     }

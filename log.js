@@ -547,26 +547,58 @@
 
       const delBtn = api.createEl(
         'button',
-        'min-h-[40px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-red-500/15 hover:border-red-500/35 text-xs font-medium text-slate-400 hover:text-red-300 transition-colors shrink-0',
+        'min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-red-500/15 hover:border-red-500/35 text-xs font-medium text-slate-400 hover:text-red-300 transition-colors shrink-0',
         'Delete'
       );
       delBtn.type = 'button';
       delBtn.setAttribute('aria-label', 'Delete log entry');
       delBtn.addEventListener('click', () => {
+        const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
         const st = api.getState();
+        const deletedEntry = { ...entry };
+        const originalIndex = st.usageLog.findIndex((item) => item.id === entry.id);
+        let deductedAmount = 0;
+        let deductedPoolId = '';
+        let deductedResetAt = null;
         const targetPool = api.findPool(entry.poolId);
         if (targetPool) {
           const sameOrLegacyCycle =
             typeof entry.cycleResetAt !== 'number' || entry.cycleResetAt === targetPool.resetAt;
           if (sameOrLegacyCycle) {
             const deduct = typeof entry.units === 'number' ? entry.units : (entry.tokensEstimated || 0);
-            targetPool.quotaUsed = Math.max(0, (targetPool.quotaUsed || 0) - deduct);
+            const prevUsed = targetPool.quotaUsed || 0;
+            const nextUsed = Math.max(0, prevUsed - deduct);
+            deductedAmount = prevUsed - nextUsed;
+            deductedPoolId = targetPool.id;
+            deductedResetAt = targetPool.resetAt;
+            targetPool.quotaUsed = nextUsed;
           }
         }
         st.usageLog = st.usageLog.filter((item) => item.id !== entry.id);
         api.saveState();
         api.notifyDataChanged();
-        api.showToast('Log entry deleted');
+
+        const msg = t('logDeleted', 'Log entry deleted');
+        if (window.UXModule && typeof window.UXModule.showUndoToast === 'function') {
+          window.UXModule.showUndoToast(msg, () => {
+            const freshState = api.getState();
+            if (!Array.isArray(freshState.usageLog)) freshState.usageLog = [];
+            if (freshState.usageLog.some((item) => item.id === deletedEntry.id)) return;
+            const insertAt = originalIndex >= 0 ? Math.min(originalIndex, freshState.usageLog.length) : 0;
+            freshState.usageLog.splice(insertAt, 0, deletedEntry);
+            if (deductedAmount > 0 && deductedPoolId) {
+              const freshPool = api.findPool(deductedPoolId);
+              if (freshPool && freshPool.resetAt === deductedResetAt) {
+                freshPool.quotaUsed = (freshPool.quotaUsed || 0) + deductedAmount;
+              }
+            }
+            api.saveState();
+            api.notifyDataChanged();
+            api.showToast(t('logRestored', 'Log entry restored'), 'success');
+          });
+        } else {
+          api.showToast(msg);
+        }
       });
 
       row.appendChild(info);

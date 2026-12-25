@@ -389,7 +389,8 @@ body.reduce-motion #nav-tab-indicator,
 body.reduce-motion .pool-ring-fill,
 body.reduce-motion .slot-card,
 body.reduce-motion .pool-card,
-body.reduce-motion .task-card {
+body.reduce-motion .task-card,
+body.reduce-motion .tab-view.tab-entering {
   animation: none !important;
   transition: none !important;
 }
@@ -397,4 +398,29 @@ body.reduce-motion .task-card {
 body.reduce-motion button:active:not(:disabled),
 body.reduce-motion [role='button']:active:not(:disabled) {
   transform: none !important;
+}
+
+/* ======================================================================== */
+/* Tab Change Short Fade                                                    */
+/* ======================================================================== */
+
+@keyframes tabFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tab-view.tab-entering {
+  animation: tabFadeIn 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-view.tab-entering {
+    animation: none !important;
+  }
 }

@@ -36,6 +36,7 @@
 
   let taskFilter = 'active'; // 'active' | 'attention' | 'complete' | 'all'
   let taskSearch = '';
+  let taskSearchTimer = null;
   let taskTypeFilter = 'all';
   let taskRoleFilter = 'all';
   let openTaskId = null; // null = list view, string = detail view
@@ -628,6 +629,9 @@
     view.appendChild(filterBar);
 
     // Search + Type/Role filter bar (appears when >5 tasks exist)
+    const listContainer = api.createEl('div');
+    listContainer.id = 'task-list-container';
+
     if (allTasks.length > 5) {
       const sBar = api.createEl('div', 'mb-4 grid grid-cols-1 sm:grid-cols-3 gap-2');
       const sIn = api.createEl(
@@ -636,23 +640,22 @@
       );
       sIn.id = 'task-search-input';
       sIn.type = 'search';
-      sIn.placeholder = 'Search task title…';
+      sIn.placeholder = t('searchTasksPlaceholder', 'Search task title…');
       sIn.setAttribute('aria-label', 'Search tasks by title');
       sIn.value = taskSearch;
       sIn.addEventListener('input', () => {
         taskSearch = sIn.value;
-        renderListView(view);
-        const next = api.$('task-search-input');
-        if (next) {
-          next.focus();
-          next.setSelectionRange(taskSearch.length, taskSearch.length);
-        }
+        if (taskSearchTimer) window.clearTimeout(taskSearchTimer);
+        taskSearchTimer = window.setTimeout(() => {
+          taskSearchTimer = null;
+          populateTaskList(listContainer, api.getState().tasks || [], Date.now(), view);
+        }, 300);
       });
       sBar.appendChild(sIn);
 
       const tSel = api.createEl('select', 'min-h-[44px] rounded-xl bg-surface border border-borderSubtle px-3 text-xs text-slate-200');
       tSel.setAttribute('aria-label', 'Filter by task type');
-      [['all', 'All types'], ...WORKFLOW_TASK_TYPES.map((t) => [t, WORKFLOW_TYPE_LABELS[t]])].forEach(([val, lbl]) => {
+      [['all', 'All types'], ...WORKFLOW_TASK_TYPES.map((tt) => [tt, WORKFLOW_TYPE_LABELS[tt]])].forEach(([val, lbl]) => {
         const opt = api.createEl('option', '', lbl);
         opt.value = val;
         if (taskTypeFilter === val) opt.selected = true;
@@ -660,7 +663,7 @@
       });
       tSel.addEventListener('change', () => {
         taskTypeFilter = tSel.value;
-        renderListView(view);
+        populateTaskList(listContainer, api.getState().tasks || [], Date.now(), view);
       });
       sBar.appendChild(tSel);
 
@@ -676,23 +679,32 @@
       });
       rSel.addEventListener('change', () => {
         taskRoleFilter = rSel.value;
-        renderListView(view);
+        populateTaskList(listContainer, api.getState().tasks || [], Date.now(), view);
       });
       sBar.appendChild(rSel);
 
       view.appendChild(sBar);
     }
 
+    populateTaskList(listContainer, allTasks, nowMs, view);
+    view.appendChild(listContainer);
+  }
+
+  function populateTaskList(container, allTasks, nowMs, view) {
+    const api = API();
+    const radar = Radar();
+    container.innerHTML = '';
+
     const q = taskSearch.trim().toLowerCase();
     const filtered = allTasks
-      .filter((t) => {
-        if (taskFilter === 'active' && !(t.status === 'active' || t.status === 'paused')) return false;
-        if (taskFilter === 'attention' && !(t.needsSwitch || t.status === 'waiting' || t.status === 'blocked')) return false;
-        if (taskFilter === 'complete' && t.status !== 'complete') return false;
+      .filter((item) => {
+        if (taskFilter === 'active' && !(item.status === 'active' || item.status === 'paused')) return false;
+        if (taskFilter === 'attention' && !(item.needsSwitch || item.status === 'waiting' || item.status === 'blocked')) return false;
+        if (taskFilter === 'complete' && item.status !== 'complete') return false;
         if (allTasks.length > 5) {
-          if (q && !t.title.toLowerCase().includes(q)) return false;
-          if (taskTypeFilter !== 'all' && t.type !== taskTypeFilter) return false;
-          if (taskRoleFilter !== 'all' && t.currentRole !== taskRoleFilter) return false;
+          if (q && !item.title.toLowerCase().includes(q)) return false;
+          if (taskTypeFilter !== 'all' && item.type !== taskTypeFilter) return false;
+          if (taskRoleFilter !== 'all' && item.currentRole !== taskRoleFilter) return false;
         }
         return true;
       })
@@ -718,7 +730,7 @@
       const cta = api.createEl(
         'button',
         'min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
-        allTasks.length === 0 ? '+ New Task' : 'Show All Tasks'
+        allTasks.length === 0 ? '+ New Task' : t('clearFilters', 'Clear')
       );
       cta.type = 'button';
       cta.addEventListener('click', () => {
@@ -753,23 +765,23 @@
         empty.appendChild(exCard);
       }
 
-      view.appendChild(empty);
+      container.appendChild(empty);
       if (radar && typeof radar.renderCompactWidget === 'function') {
         const radarSlot = api.createEl('div', 'mt-6');
         radar.renderCompactWidget(radarSlot);
-        view.appendChild(radarSlot);
+        container.appendChild(radarSlot);
       }
       return;
     }
 
     const grid = api.createEl('div', 'grid grid-cols-1 lg:grid-cols-2 gap-3.5');
     filtered.forEach((task, idx) => grid.appendChild(buildTaskCard(task, nowMs, idx === 0)));
-    view.appendChild(grid);
+    container.appendChild(grid);
 
     if (radar && typeof radar.renderCompactWidget === 'function') {
       const radarSlot = api.createEl('div', 'mt-6');
       radar.renderCompactWidget(radarSlot);
-      view.appendChild(radarSlot);
+      container.appendChild(radarSlot);
     }
   }
 
@@ -1549,10 +1561,11 @@
     const api = API();
     const roles = Roles();
     const state = api.getState();
+    const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
     editingTaskId = taskId;
     const task = taskId ? findTask(taskId) : null;
 
-    api.$('task-form-title').textContent = task ? 'Edit Task' : 'New Task';
+    api.$('task-form-title').textContent = task ? 'Edit Task' : t('newTask', 'New Task');
     api.$('btn-task-submit').textContent = task ? 'Save Changes' : 'Create Task';
 
     draftRoleOverrides = {
@@ -1570,9 +1583,9 @@
     const fields = api.$('task-form-fields');
     fields.innerHTML = '';
 
-    // Title
+    // 1. Title
     const tWrap = api.createEl('div');
-    const tLbl = api.createEl('label', 'block text-xs font-medium text-slate-300 mb-1', 'Task Title');
+    const tLbl = api.createEl('label', 'block text-xs font-medium text-slate-300 mb-1', t('taskTitleLabel', 'Task title'));
     tLbl.setAttribute('for', 'tf-title');
     const tIn = api.createEl('input', 'w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 placeholder:text-slate-500');
     tIn.id = 'tf-title';
@@ -1583,6 +1596,38 @@
     tWrap.appendChild(tLbl);
     tWrap.appendChild(tIn);
     fields.appendChild(tWrap);
+
+    // 2. Goal
+    const gWrap = api.createEl('div');
+    const gLbl = api.createEl('label', 'block text-xs font-medium text-slate-300 mb-1', t('taskGoalLabel', 'Goal (in your own words)'));
+    gLbl.setAttribute('for', 'tf-goal');
+    const gTa = api.createEl('textarea', 'w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 resize-y');
+    gTa.id = 'tf-goal';
+    gTa.rows = 3;
+    gTa.placeholder = 'What are you trying to finish?';
+    gTa.value = task ? task.goal : '';
+    gWrap.appendChild(gLbl);
+    gWrap.appendChild(gTa);
+    fields.appendChild(gWrap);
+
+    // Collapsed "More options" section
+    const moreDetails = api.createEl(
+      'details',
+      'help-faq-item rounded-xl border border-borderSubtle bg-canvas/60 overflow-hidden'
+    );
+    moreDetails.id = 'task-more-options';
+    const moreSummary = api.createEl(
+      'summary',
+      'min-h-[44px] px-3.5 py-2 flex items-center justify-between gap-2 text-sm font-medium text-slate-200 select-none'
+    );
+    const moreText = api.createEl('span', 'flex items-center gap-2 min-w-0');
+    moreText.appendChild(api.createEl('span', '', t('moreOptions', 'More options')));
+    moreText.appendChild(api.createEl('span', 'text-xs text-slate-400 truncate', t('moreOptionsSub', 'Optional details')));
+    moreSummary.appendChild(moreText);
+    moreSummary.appendChild(api.createEl('span', 'help-faq-chevron text-slate-400 transition-transform shrink-0', '▾'));
+    moreDetails.appendChild(moreSummary);
+
+    const moreBody = api.createEl('div', 'px-3.5 pb-3.5 pt-2 border-t border-borderSubtle space-y-4');
 
     // Type + Starting Role
     const grid = api.createEl('div', 'grid grid-cols-2 gap-3');
@@ -1617,20 +1662,7 @@
     rlWrap.appendChild(rlSel);
     grid.appendChild(tyWrap);
     grid.appendChild(rlWrap);
-    fields.appendChild(grid);
-
-    // Goal
-    const gWrap = api.createEl('div');
-    const gLbl = api.createEl('label', 'block text-xs font-medium text-slate-300 mb-1', 'Goal (in your own words)');
-    gLbl.setAttribute('for', 'tf-goal');
-    const gTa = api.createEl('textarea', 'w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 resize-y');
-    gTa.id = 'tf-goal';
-    gTa.rows = 3;
-    gTa.placeholder = 'What are you trying to finish?';
-    gTa.value = task ? task.goal : '';
-    gWrap.appendChild(gLbl);
-    gWrap.appendChild(gTa);
-    fields.appendChild(gWrap);
+    moreBody.appendChild(grid);
 
     // Initial prompt (for new tasks)
     const pWrap = api.createEl('div');
@@ -1643,7 +1675,7 @@
     pTa.value = task && task.context ? task.context.originalPrompt || '' : '';
     pWrap.appendChild(pLbl);
     pWrap.appendChild(pTa);
-    fields.appendChild(pWrap);
+    moreBody.appendChild(pWrap);
 
     // Optional per-task role chain overrides
     if (state.pools.length > 0 && roles) {
@@ -1657,7 +1689,7 @@
           const active = draftRoleOverrides[rk].includes(p.id);
           const chip = api.createEl(
             'button',
-            `min-h-[34px] px-2.5 rounded-lg border text-xs transition-colors ${
+            `min-h-[44px] px-3 rounded-lg border text-xs transition-colors ${
               active
                 ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
                 : 'border-borderSubtle bg-canvas text-slate-400 hover:text-slate-200'
@@ -1681,8 +1713,11 @@
         row.appendChild(chipWrap);
         ovBox.appendChild(row);
       });
-      fields.appendChild(ovBox);
+      moreBody.appendChild(ovBox);
     }
+
+    moreDetails.appendChild(moreBody);
+    fields.appendChild(moreDetails);
 
     api.openModal('modal-task-form');
   }

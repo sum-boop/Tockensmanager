@@ -2388,12 +2388,23 @@
   /* Personalization Preferences (v3.2)                                       */
   /* ------------------------------------------------------------------------ */
 
+  function updateHomeHowItWorksCard() {
+    const card = $('home-how-it-works');
+    if (!card) return;
+    const seen = Array.isArray(state.settings && state.settings.seenTooltips)
+      ? state.settings.seenTooltips
+      : [];
+    if (seen.includes('home_how_it_works_dismissed')) hideEl(card);
+    else showEl(card);
+  }
+
   function applyPreferences() {
     const cfg = state.settings || {};
     document.body.classList.toggle('compact-mode', Boolean(cfg.compactMode));
     if (window.I18nModule && typeof window.I18nModule.applyStaticTranslations === 'function') {
       window.I18nModule.applyStaticTranslations();
     }
+    updateHomeHowItWorksCard();
     updateHeaderActionForTab(activeTab);
     updatePreferencesUI();
   }
@@ -2489,10 +2500,24 @@
     const next = VALID_TABS.includes(tab) ? tab : 'dashboard';
     activeTab = next;
 
+    const reduceMotion =
+      document.body.classList.contains('reduce-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
     VALID_TABS.forEach((t) => {
       const view = $(`view-${t}`);
-      if (t === next) showEl(view);
-      else hideEl(view);
+      if (!view) return;
+      if (t === next) {
+        view.classList.remove('tab-entering');
+        showEl(view);
+        if (!reduceMotion) {
+          void view.offsetWidth;
+          view.classList.add('tab-entering');
+        }
+      } else {
+        view.classList.remove('tab-entering');
+        hideEl(view);
+      }
     });
 
     // Highlight 'router' (Best AI) tab when viewing #router, #radar, or #chains
@@ -2613,8 +2638,12 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // Browser back / forward hash routing + modal dismissal on Android back
+    // Browser back / forward hash routing + tour & modal dismissal on Android back
     window.addEventListener('popstate', () => {
+      if (window.HelpModule && typeof window.HelpModule.isTourOpen === 'function' && window.HelpModule.isTourOpen()) {
+        window.HelpModule.finishTour(true, true);
+        return;
+      }
       if (closeTopmostModal(true)) return;
       switchTab(getTabFromHash(), false);
     });
@@ -3120,6 +3149,32 @@
         },
       });
     });
+
+    const clearAllBtn = $('btn-clear-all-data');
+    if (clearAllBtn) {
+      clearAllBtn.addEventListener('click', () => clearAllData());
+    }
+
+    const hiwHelpBtn = $('btn-home-open-help');
+    if (hiwHelpBtn) {
+      hiwHelpBtn.addEventListener('click', () => {
+        if (window.HelpModule && typeof window.HelpModule.openHelp === 'function') {
+          window.HelpModule.openHelp('start');
+        }
+      });
+    }
+    const hiwDismissBtn = $('btn-home-dismiss-hiw');
+    if (hiwDismissBtn) {
+      hiwDismissBtn.addEventListener('click', () => {
+        if (!state.settings) state.settings = {};
+        if (!Array.isArray(state.settings.seenTooltips)) state.settings.seenTooltips = [];
+        if (!state.settings.seenTooltips.includes('home_how_it_works_dismissed')) {
+          state.settings.seenTooltips.push('home_how_it_works_dismissed');
+        }
+        saveState();
+        updateHomeHowItWorksCard();
+      });
+    }
 
     // Window Radar Alerts & Default Roles settings
     const waToggle = $('toggle-window-alerts');

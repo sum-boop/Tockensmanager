@@ -295,6 +295,10 @@ body.reduce-motion *::after {
   }
 }
 
+.tour-elevated-parent {
+  z-index: 94 !important;
+}
+
 .tour-highlight {
   position: relative !important;
   z-index: 95 !important;

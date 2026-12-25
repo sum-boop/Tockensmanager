@@ -24,8 +24,8 @@
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./a11y.css?v=3.4.0" />
-    <link rel="stylesheet" href="./styles-ux.css?v=3.4.0" />
+    <link rel="stylesheet" href="./a11y.css?v=3.7.0" />
+    <link rel="stylesheet" href="./styles-ux.css?v=3.7.0" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -323,6 +323,39 @@
         <!-- Smart Suggestions Rotating Widget -->
         <div id="smart-suggestions-widget" class="is-hidden mb-4" aria-label="Smart suggestions"></div>
 
+        <!-- Dismissible "How it works" card (inline, remembered in settings.seenTooltips) -->
+        <section
+          id="home-how-it-works"
+          class="is-hidden mb-4 rounded-2xl bg-surface border border-borderSubtle p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          aria-label="How it works"
+        >
+          <div class="min-w-0">
+            <h2 data-i18n="howItWorksTitle" class="text-sm font-semibold text-emerald-400">How it works</h2>
+            <p data-i18n="howItWorksBody" class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+              Track AI cooldowns on Home, keep prompts safe in Tasks, and check limits in Accounts.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="btn-home-open-help"
+              type="button"
+              data-i18n="openHelpBtn"
+              class="min-h-[44px] px-3.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap transition-colors"
+            >
+              Open Help
+            </button>
+            <button
+              id="btn-home-dismiss-hiw"
+              type="button"
+              data-i18n-aria="dismissLabel"
+              aria-label="Dismiss How it works card"
+              class="min-h-[44px] min-w-[44px] rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-slate-400 hover:text-slate-100 text-lg leading-none inline-flex items-center justify-center shrink-0 transition-colors"
+            >
+              ×
+            </button>
+          </div>
+        </section>
+
         <!-- Summary + Interactive Segmented Filter Bar -->
         <section
           class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
@@ -450,459 +483,526 @@
           </p>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <!-- Browser notifications -->
-          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
-            <div class="flex items-center justify-between gap-3">
-              <div>
-                <h3 class="text-sm font-semibold text-slate-100">Reset Notifications</h3>
-                <p id="notif-status-text" class="text-xs text-slate-400 mt-0.5"></p>
+        <div class="space-y-3">
+          <!-- Group 1: Alerts & Telegram -->
+          <details class="help-faq-item rounded-2xl bg-surface border border-borderSubtle overflow-hidden">
+            <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
+              <div class="min-w-0">
+                <h3 data-i18n="settingsAlertsTitle" class="text-sm font-semibold text-slate-100">Alerts &amp; Telegram</h3>
+                <p data-i18n="settingsAlertsDesc" class="text-xs text-slate-400 mt-0.5 truncate">Reset alerts, Telegram bot, and expiring warnings</p>
               </div>
-              <button
-                id="toggle-notifications"
-                type="button"
-                role="switch"
-                aria-checked="true"
-                aria-label="Toggle reset notifications"
-                class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-accent shrink-0"
-              >
-                <span
-                  id="toggle-notifications-knob"
-                  class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-6"
-                ></span>
-              </button>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button
-                id="btn-request-notif"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-              >
-                Enable Browser Alerts
-              </button>
-              <button
-                id="btn-test-notif"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-              >
-                Send Test Alert
-              </button>
-            </div>
-          </section>
+              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
+            </summary>
+            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-5">
+              <!-- Browser notifications -->
+              <section class="space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <h4 class="text-sm font-semibold text-slate-100">Reset Notifications</h4>
+                    <p id="notif-status-text" class="text-xs text-slate-400 mt-0.5"></p>
+                  </div>
+                  <button
+                    id="toggle-notifications"
+                    type="button"
+                    role="switch"
+                    aria-checked="true"
+                    aria-label="Toggle reset notifications"
+                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-accent shrink-0"
+                  >
+                    <span
+                      id="toggle-notifications-knob"
+                      class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-6"
+                    ></span>
+                  </button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    id="btn-request-notif"
+                    type="button"
+                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+                  >
+                    Enable Browser Alerts
+                  </button>
+                  <button
+                    id="btn-test-notif"
+                    type="button"
+                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+                  >
+                    Send Test Alert
+                  </button>
+                </div>
+              </section>
 
-          <!-- Telegram reminder (optional, client-side only) -->
-          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
-            <div>
-              <h3 class="text-sm font-semibold text-slate-100">Telegram Reminder (Optional)</h3>
-              <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                Stored locally in this browser only. Sends a message when a timer hits 00:00:00.
-              </p>
+              <!-- Telegram reminder (optional, client-side only) -->
+              <section class="pt-4 border-t border-borderSubtle space-y-3">
+                <div>
+                  <h4 class="text-sm font-semibold text-slate-100">Telegram Reminder (Optional)</h4>
+                  <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                    Stored locally in this browser only. Sends a message when a timer hits 00:00:00.
+                  </p>
+                </div>
+                <div>
+                  <label for="input-telegram-token" class="block text-xs font-medium text-slate-300 mb-1">
+                    Bot Token
+                  </label>
+                  <div class="flex gap-2">
+                    <input
+                      id="input-telegram-token"
+                      type="password"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="123456789:ABCdef..."
+                      class="flex-1 min-w-0 min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
+                    />
+                    <button
+                      id="btn-toggle-telegram-token"
+                      type="button"
+                      aria-label="Show or hide bot token"
+                      class="min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Show
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label for="input-telegram-chat-id" class="block text-xs font-medium text-slate-300 mb-1">
+                    Chat ID
+                  </label>
+                  <input
+                    id="input-telegram-chat-id"
+                    type="text"
+                    inputmode="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="e.g. 987654321 or -100..."
+                    class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
+                  />
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <button
+                    id="btn-test-telegram"
+                    type="button"
+                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
+                  >
+                    Send Test Message
+                  </button>
+                  <span id="telegram-status-text" class="text-xs text-slate-400 truncate"></span>
+                </div>
+              </section>
+
+              <!-- Window Radar Alerts -->
+              <section class="pt-4 border-t border-borderSubtle space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <h4 class="text-sm font-semibold text-slate-100">Expiring Window Alerts</h4>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                      Show a banner when an account with queued tasks is about to reset.
+                    </p>
+                  </div>
+                  <button
+                    id="toggle-window-alerts"
+                    type="button"
+                    role="switch"
+                    aria-checked="true"
+                    aria-label="Toggle window radar alerts"
+                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-accent shrink-0"
+                  >
+                    <span
+                      id="toggle-window-alerts-knob"
+                      class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-6"
+                    ></span>
+                  </button>
+                </div>
+                <div class="flex items-center gap-3">
+                  <label for="input-window-warn-mins" class="text-xs font-medium text-slate-300 whitespace-nowrap">
+                    Warn before close (min)
+                  </label>
+                  <input
+                    id="input-window-warn-mins"
+                    type="number"
+                    min="5"
+                    max="720"
+                    step="5"
+                    class="w-24 min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm font-mono text-slate-100 tabular-nums"
+                  />
+                </div>
+              </section>
             </div>
-            <div>
-              <label for="input-telegram-token" class="block text-xs font-medium text-slate-300 mb-1">
-                Bot Token
-              </label>
-              <div class="flex gap-2">
-                <input
-                  id="input-telegram-token"
-                  type="password"
-                  autocomplete="off"
-                  spellcheck="false"
-                  placeholder="123456789:ABCdef..."
-                  class="flex-1 min-w-0 min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
-                />
+          </details>
+
+          <!-- Group 2: Workflow & Preferences -->
+          <details class="help-faq-item rounded-2xl bg-surface border border-borderSubtle overflow-hidden">
+            <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
+              <div class="min-w-0">
+                <h3 data-i18n="settingsWorkflowTitle" class="text-sm font-semibold text-slate-100">Workflow &amp; Preferences</h3>
+                <p data-i18n="settingsWorkflowDesc" class="text-xs text-slate-400 mt-0.5 truncate">Defaults, language, sounds, roles, and handoff templates</p>
+              </div>
+              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
+            </summary>
+            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-5">
+              <!-- Personalization Preferences -->
+              <section class="space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h4 data-i18n="preferencesTitle" class="text-sm font-semibold text-slate-100">Preferences</h4>
+                    <p data-i18n="preferencesDesc" class="text-xs text-slate-400 mt-0.5">
+                      Defaults for new tasks, sounds, language, start screen, and compact density.
+                    </p>
+                  </div>
+                  <button
+                    id="btn-replay-onboarding"
+                    type="button"
+                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
+                  >
+                    Replay Welcome Wizard
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label for="pref-default-task-type" data-i18n="defaultTaskType" class="block text-xs font-medium text-slate-300 mb-1">Default task type</label>
+                    <select id="pref-default-task-type" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                      <option value="coding">Coding</option>
+                      <option value="writing">Writing</option>
+                      <option value="reasoning">Reasoning</option>
+                      <option value="review">Review</option>
+                      <option value="prompt">Prompting</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="pref-default-role" data-i18n="defaultRole" class="block text-xs font-medium text-slate-300 mb-1">Default starting role</label>
+                    <select id="pref-default-role" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                      <option value="executor">Executor</option>
+                      <option value="prompt_writer">Prompt Writer</option>
+                      <option value="reviewer">Reviewer</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="pref-language" data-i18n="language" class="block text-xs font-medium text-slate-300 mb-1">Language</label>
+                    <select id="pref-language" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                      <option value="en">English</option>
+                      <option value="hinglish">Hinglish</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="pref-start-screen" data-i18n="startScreen" class="block text-xs font-medium text-slate-300 mb-1">Start screen</label>
+                    <select id="pref-start-screen" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                      <option value="dashboard">Dashboard</option>
+                      <option value="tasks">Tasks</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-borderSubtle">
+                  <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
+                    <div class="min-w-0">
+                      <p data-i18n="notifSound" class="text-xs font-semibold text-slate-100">Notification sound</p>
+                      <p class="text-xs text-slate-400">Gentle chime on timer reset &amp; completion</p>
+                    </div>
+                    <button
+                      id="toggle-notif-sound"
+                      type="button"
+                      role="switch"
+                      aria-checked="false"
+                      aria-label="Toggle notification sound"
+                      class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
+                    >
+                      <span id="toggle-notif-sound-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
+                    </button>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
+                    <div class="min-w-0">
+                      <p data-i18n="compactMode" class="text-xs font-semibold text-slate-100">Compact mode</p>
+                      <p data-i18n="compactModeDesc" class="text-xs text-slate-400">Denser cards, hide decorative emojis</p>
+                    </div>
+                    <button
+                      id="toggle-compact-mode"
+                      type="button"
+                      role="switch"
+                      aria-checked="false"
+                      aria-label="Toggle compact mode"
+                      class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
+                    >
+                      <span id="toggle-compact-mode-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Default Roles -->
+              <section class="pt-4 border-t border-borderSubtle flex items-center justify-between gap-2">
+                <span class="text-xs text-slate-400">Default AI chains per role</span>
                 <button
-                  id="btn-toggle-telegram-token"
+                  id="btn-open-default-roles"
                   type="button"
-                  aria-label="Show or hide bot token"
-                  class="min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300 transition-colors whitespace-nowrap shrink-0"
+                  class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
                 >
-                  Show
+                  Configure Roles
                 </button>
+              </section>
+
+              <!-- Per-Pool Handoff Templates (optional) -->
+              <section class="pt-4 border-t border-borderSubtle space-y-3">
+                <div>
+                  <h4 class="text-sm font-semibold text-slate-100">Handoff Templates (Optional)</h4>
+                  <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                    Customize handoff format per account (e.g., concise for Grok, detailed for Claude).
+                    Placeholders: <code class="font-mono text-slate-300">{{GOAL}}</code>,
+                    <code class="font-mono text-slate-300">{{SUMMARY}}</code>,
+                    <code class="font-mono text-slate-300">{{QUESTIONS}}</code>,
+                    <code class="font-mono text-slate-300">{{FILES}}</code>,
+                    <code class="font-mono text-slate-300">{{LAST_RESPONSE}}</code>,
+                    <code class="font-mono text-slate-300">{{NEXT_STEP}}</code>.
+                  </p>
+                </div>
+                <div>
+                  <label for="select-handoff-pool" class="block text-xs font-medium text-slate-300 mb-1">Account</label>
+                  <select
+                    id="select-handoff-pool"
+                    class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100"
+                  ></select>
+                </div>
+                <textarea
+                  id="input-handoff-template"
+                  rows="4"
+                  placeholder="Leave empty to use the default structured handoff prompt..."
+                  class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 resize-y"
+                ></textarea>
+                <div class="flex items-center justify-end gap-2">
+                  <button
+                    id="btn-clear-handoff-template"
+                    type="button"
+                    class="min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300"
+                  >
+                    Use Default
+                  </button>
+                  <button
+                    id="btn-save-handoff-template"
+                    type="button"
+                    class="min-h-[44px] px-3.5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-xs font-semibold"
+                  >
+                    Save Template
+                  </button>
+                </div>
+              </section>
+            </div>
+          </details>
+
+          <!-- Group 3: Display & Accessibility -->
+          <details class="help-faq-item rounded-2xl bg-surface border border-borderSubtle overflow-hidden">
+            <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
+              <div class="min-w-0">
+                <h3 data-i18n="settingsDisplayTitle" class="text-sm font-semibold text-slate-100">Display &amp; Accessibility</h3>
+                <p data-i18n="settingsDisplayDesc" class="text-xs text-slate-400 mt-0.5 truncate">Font size, contrast, motion, tour, and shortcuts</p>
               </div>
-            </div>
-            <div>
-              <label for="input-telegram-chat-id" class="block text-xs font-medium text-slate-300 mb-1">
-                Chat ID
-              </label>
-              <input
-                id="input-telegram-chat-id"
-                type="text"
-                inputmode="text"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="e.g. 987654321 or -100..."
-                class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
-              />
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <button
-                id="btn-test-telegram"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
-              >
-                Send Test Message
-              </button>
-              <span id="telegram-status-text" class="text-xs text-slate-400 truncate"></span>
-            </div>
-          </section>
+              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
+            </summary>
+            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Font size control -->
+                <div class="space-y-2">
+                  <p class="text-xs font-medium text-slate-300">Font Size</p>
+                  <div class="inline-flex items-center p-1 rounded-xl bg-canvas border border-borderSubtle" role="radiogroup" aria-label="Font size">
+                    <button type="button" data-font-size="small" role="radio" aria-checked="false" class="font-size-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">Small</button>
+                    <button type="button" data-font-size="normal" role="radio" aria-checked="true" class="font-size-btn min-h-[44px] px-4 rounded-lg text-xs font-medium bg-surface text-slate-100 transition-colors">Normal</button>
+                    <button type="button" data-font-size="large" role="radio" aria-checked="false" class="font-size-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">Large</button>
+                  </div>
+                </div>
 
-          <!-- PWA Install section -->
-          <section id="install-section" class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-2.5">
-            <h3 class="text-sm font-semibold text-slate-100">Install App</h3>
-            <p id="install-hint" class="text-xs text-slate-400 leading-relaxed">
-              Add AI Master Dashboard to your home screen for quick, offline access.
-            </p>
-            <button
-              id="btn-install-pwa"
-              type="button"
-              class="is-hidden min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors inline-flex items-center gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-              </svg>
-              <span>Install App</span>
-            </button>
-            <p id="ios-install-guide" class="is-hidden text-xs text-slate-300 leading-relaxed">
-              On iPhone or iPad: tap the <strong>Share</strong> icon in Safari, then choose
-              <strong>Add to Home Screen</strong>.
-            </p>
-          </section>
+                <!-- Quick actions -->
+                <div class="flex flex-wrap items-end gap-2">
+                  <button
+                    id="btn-replay-tour"
+                    type="button"
+                    class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
+                  >
+                    Show tour again
+                  </button>
+                  <button
+                    id="btn-settings-open-help"
+                    type="button"
+                    class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+                  >
+                    Open Help Guide
+                  </button>
+                </div>
+              </div>
 
-          <!-- Data backup (v3 JSON + Usage Log CSV) -->
-          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
-            <div>
-              <h3 class="text-sm font-semibold text-slate-100">Local Backup &amp; Export</h3>
-              <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                Saved locally under <code class="font-mono text-slate-300">ai_dashboard_v3</code>.
-                Any previous <code class="font-mono text-slate-300">v1</code>/<code class="font-mono text-slate-300">v2</code> data is kept intact as a backup.
-              </p>
-            </div>
-            <p id="backup-stats" class="text-xs text-slate-400 tabular-nums"></p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                id="btn-export-data"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-              >
-                Export JSON (v3)
-              </button>
-              <button
-                id="btn-export-csv"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-              >
-                Export Logs CSV
-              </button>
-              <label
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors inline-flex items-center cursor-pointer"
-              >
-                <span>Import JSON</span>
-                <input id="input-import-data" type="file" accept="application/json" class="hidden" />
-              </label>
-              <button
-                id="btn-reset-defaults"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-xs font-medium text-red-300 transition-colors"
-              >
-                Restore Defaults
-              </button>
-            </div>
-          </section>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-borderSubtle">
+                <!-- High contrast toggle -->
+                <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-100">High contrast</p>
+                    <p class="text-xs text-slate-400">Pure black/white, 2px borders</p>
+                  </div>
+                  <button
+                    id="toggle-high-contrast"
+                    type="button"
+                    role="switch"
+                    aria-checked="false"
+                    aria-label="Toggle high contrast mode"
+                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
+                  >
+                    <span id="toggle-high-contrast-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
+                  </button>
+                </div>
 
-          <!-- Window Radar Alerts & Default Roles -->
-          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
-            <div class="flex items-center justify-between gap-3">
-              <div>
-                <h3 class="text-sm font-semibold text-slate-100">Window Radar Alerts</h3>
-                <p class="text-xs text-slate-400 mt-0.5">
-                  Show a banner when a pool with queued tasks is about to close.
+                <!-- Reduce motion toggle -->
+                <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-100">Reduce animations</p>
+                    <p class="text-xs text-slate-400">Disable transitions &amp; pulses</p>
+                  </div>
+                  <button
+                    id="toggle-reduce-motion"
+                    type="button"
+                    role="switch"
+                    aria-checked="false"
+                    aria-label="Toggle reduce animations"
+                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
+                  >
+                    <span id="toggle-reduce-motion-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
+                  </button>
+                </div>
+
+                <!-- Colorblind-safe mode toggle -->
+                <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-100">Colorblind mode</p>
+                    <p class="text-xs text-slate-400">Icons, dashed/hatched borders</p>
+                  </div>
+                  <button
+                    id="toggle-colorblind"
+                    type="button"
+                    role="switch"
+                    aria-checked="false"
+                    aria-label="Toggle colorblind-safe mode"
+                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
+                  >
+                    <span id="toggle-colorblind-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Collapsible Keyboard Shortcuts Hint Panel -->
+              <details class="help-faq-item rounded-xl border border-borderSubtle bg-canvas overflow-hidden">
+                <summary class="min-h-[44px] px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-slate-200 select-none">
+                  <span>Keyboard Shortcuts</span>
+                  <span class="help-faq-chevron text-slate-400 transition-transform" aria-hidden="true">▾</span>
+                </summary>
+                <div class="px-4 pb-3 pt-2 border-t border-borderSubtle grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
+                  <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">N</kbd> New task</div>
+                  <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">1–7</kbd> Switch tabs</div>
+                  <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">/</kbd> Focus prompt / search</div>
+                  <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">?</kbd> Open Help drawer</div>
+                  <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">Esc</kbd> Close modal / drawer</div>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <!-- Group 4: Backup & Install -->
+          <details class="help-faq-item rounded-2xl bg-surface border border-borderSubtle overflow-hidden">
+            <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
+              <div class="min-w-0">
+                <h3 data-i18n="settingsBackupTitle" class="text-sm font-semibold text-slate-100">Backup &amp; Install</h3>
+                <p data-i18n="settingsBackupDesc" class="text-xs text-slate-400 mt-0.5 truncate">Install app, export JSON/CSV, or import backup</p>
+              </div>
+              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
+            </summary>
+            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-5">
+              <!-- PWA Install section -->
+              <section id="install-section" class="space-y-2.5">
+                <h4 class="text-sm font-semibold text-slate-100">Install App</h4>
+                <p id="install-hint" class="text-xs text-slate-400 leading-relaxed">
+                  Add AI Master Dashboard to your home screen for quick, offline access.
                 </p>
-              </div>
-              <button
-                id="toggle-window-alerts"
-                type="button"
-                role="switch"
-                aria-checked="true"
-                aria-label="Toggle window radar alerts"
-                class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-accent shrink-0"
-              >
-                <span
-                  id="toggle-window-alerts-knob"
-                  class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-6"
-                ></span>
-              </button>
-            </div>
-            <div class="flex items-center gap-3">
-              <label for="input-window-warn-mins" class="text-xs font-medium text-slate-300 whitespace-nowrap">
-                Warn before close (min)
-              </label>
-              <input
-                id="input-window-warn-mins"
-                type="number"
-                min="5"
-                max="720"
-                step="5"
-                class="w-24 min-h-[40px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm font-mono text-slate-100 tabular-nums"
-              />
-            </div>
-            <div class="pt-2 border-t border-borderSubtle flex items-center justify-between gap-2">
-              <span class="text-xs text-slate-400">Default AI chains per role</span>
-              <button
-                id="btn-open-default-roles"
-                type="button"
-                class="min-h-[40px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
-              >
-                Configure Roles
-              </button>
-            </div>
-          </section>
-
-          <!-- Per-Pool Handoff Templates (optional) -->
-          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-3">
-            <div>
-              <h3 class="text-sm font-semibold text-slate-100">Handoff Templates (Optional)</h3>
-              <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                Customize handoff format per pool (e.g., concise for Grok, detailed for Claude).
-                Placeholders: <code class="font-mono text-slate-300">{{GOAL}}</code>,
-                <code class="font-mono text-slate-300">{{SUMMARY}}</code>,
-                <code class="font-mono text-slate-300">{{QUESTIONS}}</code>,
-                <code class="font-mono text-slate-300">{{FILES}}</code>,
-                <code class="font-mono text-slate-300">{{LAST_RESPONSE}}</code>,
-                <code class="font-mono text-slate-300">{{NEXT_STEP}}</code>.
-              </p>
-            </div>
-            <div>
-              <label for="select-handoff-pool" class="block text-xs font-medium text-slate-300 mb-1">Pool</label>
-              <select
-                id="select-handoff-pool"
-                class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100"
-              ></select>
-            </div>
-            <textarea
-              id="input-handoff-template"
-              rows="4"
-              placeholder="Leave empty to use the default structured handoff prompt..."
-              class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 resize-y"
-            ></textarea>
-            <div class="flex items-center justify-end gap-2">
-              <button
-                id="btn-clear-handoff-template"
-                type="button"
-                class="min-h-[40px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300"
-              >
-                Use Default
-              </button>
-              <button
-                id="btn-save-handoff-template"
-                type="button"
-                class="min-h-[40px] px-3.5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-xs font-semibold"
-              >
-                Save Template
-              </button>
-            </div>
-          </section>
-
-          <!-- Accessibility Settings -->
-          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-4 lg:col-span-2">
-            <div>
-              <h3 class="text-sm font-semibold text-slate-100">Accessibility &amp; Help</h3>
-              <p class="text-xs text-slate-400 mt-0.5">
-                Adjust text size, contrast, motion, colorblind-safe patterns, and guided tour preferences.
-              </p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- Font size control -->
-              <div class="space-y-2">
-                <p class="text-xs font-medium text-slate-300">Font Size</p>
-                <div class="inline-flex items-center p-1 rounded-xl bg-canvas border border-borderSubtle" role="radiogroup" aria-label="Font size">
-                  <button type="button" data-font-size="small" role="radio" aria-checked="false" class="font-size-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">Small</button>
-                  <button type="button" data-font-size="normal" role="radio" aria-checked="true" class="font-size-btn min-h-[44px] px-4 rounded-lg text-xs font-medium bg-surface text-slate-100 transition-colors">Normal</button>
-                  <button type="button" data-font-size="large" role="radio" aria-checked="false" class="font-size-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">Large</button>
-                </div>
-              </div>
-
-              <!-- Quick actions -->
-              <div class="flex flex-wrap items-end gap-2">
                 <button
-                  id="btn-replay-tour"
+                  id="btn-install-pwa"
                   type="button"
-                  class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
+                  class="is-hidden min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors inline-flex items-center gap-2"
                 >
-                  Show tour again
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                  </svg>
+                  <span>Install App</span>
                 </button>
-                <button
-                  id="btn-settings-open-help"
-                  type="button"
-                  class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-                >
-                  Open Help Guide
-                </button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-borderSubtle">
-              <!-- High contrast toggle -->
-              <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-100">High contrast</p>
-                  <p class="text-xs text-slate-400">Pure black/white, 2px borders</p>
-                </div>
-                <button
-                  id="toggle-high-contrast"
-                  type="button"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Toggle high contrast mode"
-                  class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
-                >
-                  <span id="toggle-high-contrast-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
-                </button>
-              </div>
-
-              <!-- Reduce motion toggle -->
-              <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-100">Reduce animations</p>
-                  <p class="text-xs text-slate-400">Disable transitions &amp; pulses</p>
-                </div>
-                <button
-                  id="toggle-reduce-motion"
-                  type="button"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Toggle reduce animations"
-                  class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
-                >
-                  <span id="toggle-reduce-motion-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
-                </button>
-              </div>
-
-              <!-- Colorblind-safe mode toggle -->
-              <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-100">Colorblind mode</p>
-                  <p class="text-xs text-slate-400">Icons, dashed/hatched borders</p>
-                </div>
-                <button
-                  id="toggle-colorblind"
-                  type="button"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Toggle colorblind-safe mode"
-                  class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
-                >
-                  <span id="toggle-colorblind-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Collapsible Keyboard Shortcuts Hint Panel -->
-            <details class="help-faq-item rounded-xl border border-borderSubtle bg-canvas overflow-hidden">
-              <summary class="min-h-[44px] px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-slate-200 select-none">
-                <span>Keyboard Shortcuts</span>
-                <span class="help-faq-chevron text-slate-400 transition-transform" aria-hidden="true">▾</span>
-              </summary>
-              <div class="px-4 pb-3 pt-2 border-t border-borderSubtle grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
-                <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">N</kbd> New task</div>
-                <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">1–7</kbd> Switch tabs</div>
-                <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">/</kbd> Focus prompt / search</div>
-                <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">?</kbd> Open Help drawer</div>
-                <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">Esc</kbd> Close modal / drawer</div>
-              </div>
-            </details>
-          </section>
-
-          <!-- Personalization Preferences (v3.2) -->
-          <section class="rounded-2xl bg-surface border border-borderSubtle p-5 space-y-4 lg:col-span-2">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h3 data-i18n="preferencesTitle" class="text-sm font-semibold text-slate-100">Preferences</h3>
-                <p data-i18n="preferencesDesc" class="text-xs text-slate-400 mt-0.5">
-                  Defaults for new tasks, sounds, language, start screen, and compact density.
+                <p id="ios-install-guide" class="is-hidden text-xs text-slate-300 leading-relaxed">
+                  On iPhone or iPad: tap the <strong>Share</strong> icon in Safari, then choose
+                  <strong>Add to Home Screen</strong>.
                 </p>
-              </div>
-              <button
-                id="btn-replay-onboarding"
-                type="button"
-                class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
-              >
-                Replay Welcome Wizard
-              </button>
-            </div>
+              </section>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div>
-                <label for="pref-default-task-type" data-i18n="defaultTaskType" class="block text-xs font-medium text-slate-300 mb-1">Default task type</label>
-                <select id="pref-default-task-type" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
-                  <option value="coding">Coding</option>
-                  <option value="writing">Writing</option>
-                  <option value="reasoning">Reasoning</option>
-                  <option value="review">Review</option>
-                  <option value="prompt">Prompting</option>
-                </select>
-              </div>
-              <div>
-                <label for="pref-default-role" data-i18n="defaultRole" class="block text-xs font-medium text-slate-300 mb-1">Default starting role</label>
-                <select id="pref-default-role" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
-                  <option value="executor">Executor</option>
-                  <option value="prompt_writer">Prompt Writer</option>
-                  <option value="reviewer">Reviewer</option>
-                </select>
-              </div>
-              <div>
-                <label for="pref-language" data-i18n="language" class="block text-xs font-medium text-slate-300 mb-1">Language</label>
-                <select id="pref-language" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
-                  <option value="en">English</option>
-                  <option value="hinglish">Hinglish</option>
-                </select>
-              </div>
-              <div>
-                <label for="pref-start-screen" data-i18n="startScreen" class="block text-xs font-medium text-slate-300 mb-1">Start screen</label>
-                <select id="pref-start-screen" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
-                  <option value="dashboard">Dashboard</option>
-                  <option value="tasks">Tasks</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-borderSubtle">
-              <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
-                <div class="min-w-0">
-                  <p data-i18n="notifSound" class="text-xs font-semibold text-slate-100">Notification sound</p>
-                  <p class="text-xs text-slate-400">Gentle chime on timer reset &amp; completion</p>
+              <!-- Data backup (v3 JSON + Usage Log CSV) -->
+              <section class="pt-4 border-t border-borderSubtle space-y-3">
+                <div>
+                  <h4 class="text-sm font-semibold text-slate-100">Local Backup &amp; Export</h4>
+                  <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                    Saved locally under <code class="font-mono text-slate-300">ai_dashboard_v3</code>.
+                    Any previous <code class="font-mono text-slate-300">v1</code>/<code class="font-mono text-slate-300">v2</code> data is kept intact as a backup.
+                  </p>
                 </div>
+                <p id="backup-stats" class="text-xs text-slate-400 tabular-nums"></p>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    id="btn-export-data"
+                    type="button"
+                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+                  >
+                    Export JSON (v3)
+                  </button>
+                  <button
+                    id="btn-export-csv"
+                    type="button"
+                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+                  >
+                    Export Logs CSV
+                  </button>
+                  <label
+                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors inline-flex items-center cursor-pointer"
+                  >
+                    <span>Import JSON</span>
+                    <input id="input-import-data" type="file" accept="application/json" class="hidden" />
+                  </label>
+                </div>
+              </section>
+            </div>
+          </details>
+
+          <!-- Group 5: Danger zone -->
+          <details class="help-faq-item rounded-2xl bg-surface border border-red-500/30 overflow-hidden">
+            <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-red-500/5 transition-colors">
+              <div class="min-w-0">
+                <h3 data-i18n="settingsDangerTitle" class="text-sm font-semibold text-red-300">Danger zone</h3>
+                <p data-i18n="settingsDangerDesc" class="text-xs text-slate-400 mt-0.5 truncate">Reset defaults or erase all local dashboard data on this device.</p>
+              </div>
+              <span class="help-faq-chevron text-red-300/80 transition-transform shrink-0" aria-hidden="true">▾</span>
+            </summary>
+            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-red-500/20 space-y-3">
+              <p class="text-xs text-slate-400 leading-relaxed">
+                <strong>Restore Defaults</strong> resets the current dashboard to starter tools while leaving old backup keys untouched.
+                <strong>Clear all data</strong> permanently removes all saved versions and backups from this device.
+              </p>
+              <div class="flex flex-wrap gap-2">
                 <button
-                  id="toggle-notif-sound"
+                  id="btn-reset-defaults"
                   type="button"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Toggle notification sound"
-                  class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
+                  class="min-h-[44px] px-3.5 rounded-lg border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-medium text-amber-300 transition-colors"
                 >
-                  <span id="toggle-notif-sound-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
+                  Restore Defaults
                 </button>
-              </div>
-
-              <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
-                <div class="min-w-0">
-                  <p data-i18n="compactMode" class="text-xs font-semibold text-slate-100">Compact mode</p>
-                  <p data-i18n="compactModeDesc" class="text-xs text-slate-400">Denser cards, hide decorative emojis</p>
-                </div>
                 <button
-                  id="toggle-compact-mode"
+                  id="btn-clear-all-data"
                   type="button"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Toggle compact mode"
-                  class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
+                  data-i18n="clearAllData"
+                  class="min-h-[44px] px-3.5 rounded-lg border border-red-500/35 bg-red-500/10 hover:bg-red-500/20 text-xs font-medium text-red-300 transition-colors"
                 >
-                  <span id="toggle-compact-mode-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
+                  Clear all data
                 </button>
               </div>
             </div>
-          </section>
+          </details>
         </div>
       </div>
     </main>
@@ -1914,7 +2014,7 @@
         <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3 shrink-0">
           <div>
             <h2 id="help-drawer-title" class="text-lg font-semibold text-slate-100">Help &amp; Guide</h2>
-            <p class="text-xs text-slate-400">Quick Start, FAQ, shortcuts, and privacy</p>
+            <p id="help-drawer-subtitle" class="text-xs text-slate-400">Short guides, FAQ, and tips for this screen</p>
           </div>
           <button
             type="button"
@@ -1937,7 +2037,7 @@
     <div id="tour-overlay" class="is-hidden" role="dialog" aria-modal="true" aria-labelledby="tour-title">
       <div id="tour-backdrop"></div>
       <div id="tour-card" class="rounded-2xl bg-surface border border-emerald-500/50 p-4 shadow-2xl space-y-3">
-        <p id="tour-step-count" class="text-xs font-mono font-semibold text-emerald-400">Step 1 of 5</p>
+        <p id="tour-step-count" class="text-xs font-mono font-semibold text-emerald-400">Step 1 of 6</p>
         <h2 id="tour-title" class="text-base font-semibold text-slate-100">Welcome</h2>
         <p id="tour-text" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
         <div class="flex items-center justify-between gap-2 pt-1">
@@ -1946,15 +2046,24 @@
             type="button"
             class="min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300"
           >
-            Skip Tour
+            Skip
           </button>
-          <button
-            id="btn-tour-next"
-            type="button"
-            class="min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-xs font-semibold"
-          >
-            Next
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-tour-back"
+              type="button"
+              class="is-hidden min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200"
+            >
+              Back
+            </button>
+            <button
+              id="btn-tour-next"
+              type="button"
+              class="min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-xs font-semibold"
+            >
+              Next
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1999,15 +2108,15 @@
     ></div>
 
     <!-- Modular vanilla JS (classic defer scripts so file:// works without CORS errors) -->
-    <script src="./i18n.js?v=3.4.0" defer></script>
-    <script src="./app.js?v=3.4.0" defer></script>
-    <script src="./pools.js?v=3.4.0" defer></script>
-    <script src="./log.js?v=3.4.0" defer></script>
-    <script src="./router.js?v=3.4.0" defer></script>
-    <script src="./roles.js?v=3.4.0" defer></script>
-    <script src="./radar.js?v=3.4.0" defer></script>
-    <script src="./tasks.js?v=3.4.0" defer></script>
-    <script src="./help.js?v=3.4.0" defer></script>
-    <script src="./ux.js?v=3.4.0" defer></script>
+    <script src="./i18n.js?v=3.7.0" defer></script>
+    <script src="./app.js?v=3.7.0" defer></script>
+    <script src="./pools.js?v=3.7.0" defer></script>
+    <script src="./log.js?v=3.7.0" defer></script>
+    <script src="./router.js?v=3.7.0" defer></script>
+    <script src="./roles.js?v=3.7.0" defer></script>
+    <script src="./radar.js?v=3.7.0" defer></script>
+    <script src="./tasks.js?v=3.7.0" defer></script>
+    <script src="./help.js?v=3.7.0" defer></script>
+    <script src="./ux.js?v=3.7.0" defer></script>
   </body>
 </html>
