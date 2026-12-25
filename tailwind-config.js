@@ -15,7 +15,7 @@ window.tailwind.config = {
         accent: '#2c52d4',
         accentHover: '#3860e8',
         gold: '#fde293',
-        mint: '#9dd6ad',
+        mint: '#7da2ff',
         blush: '#c58af9',
       },
       fontFamily: {

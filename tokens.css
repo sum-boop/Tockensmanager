@@ -42,7 +42,7 @@
     /* Signature Gemini Notebook Accents */
     --accent-blue: #2c52d4;
     --accent-cornflower: #4d73f0;
-    --accent-mint: #9dd6ad;
+    --accent-mint: #7da2ff;
     --accent-lavender: #c58af9;
     --accent-gold: #fde293;
     --accent-pink: #c58af9;
@@ -84,10 +84,10 @@
     --card-glow-ready: 0 2px 8px rgba(0, 0, 0, 0.40);
 
     /* Semantic Status Tokens */
-    --color-success-bg: rgba(157, 214, 173, 0.11);
-    --color-success-border: rgba(157, 214, 173, 0.24);
-    --color-success-text: #a8dab5;
-    --color-success-solid: #81c995;
+    --color-success-bg: rgba(44, 82, 212, 0.16);
+    --color-success-border: rgba(125, 162, 255, 0.28);
+    --color-success-text: #a8c7fa;
+    --color-success-solid: #7da2ff;
 
     --color-warning-bg: rgba(253, 226, 147, 0.11);
     --color-warning-border: rgba(253, 226, 147, 0.26);
@@ -207,10 +207,10 @@
     --card-glow-hover: 0 0 0 1px rgba(44, 82, 212, 0.22), 0 6px 18px -4px rgba(44, 82, 212, 0.12);
     --card-glow-ready: 0 1px 3px rgba(31, 31, 31, 0.06);
 
-    --color-success-bg: rgba(19, 115, 51, 0.09);
-    --color-success-border: rgba(19, 115, 51, 0.26);
-    --color-success-text: #137333;
-    --color-success-solid: #188038;
+    --color-success-bg: rgba(44, 82, 212, 0.09);
+    --color-success-border: rgba(44, 82, 212, 0.26);
+    --color-success-text: #2c52d4;
+    --color-success-solid: #2c52d4;
 
     --color-warning-bg: rgba(176, 96, 0, 0.10);
     --color-warning-border: rgba(176, 96, 0, 0.30);

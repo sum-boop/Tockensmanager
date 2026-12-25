@@ -463,7 +463,7 @@ html:not([data-theme='light']) body:not(.hc-mode) .hover\:bg-accentHover:hover {
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-emerald-500 {
-  background-color: var(--accent-mint, #9dd6ad) !important;
+  background-color: var(--color-info-solid, #5c82ff) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .bg-emerald-500\/10,
@@ -476,7 +476,7 @@ html:not([data-theme='light']) body:not(.hc-mode) .hover\:bg-emerald-500\/20:hov
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .text-emerald-400 {
-  color: var(--accent-mint, #9dd6ad) !important;
+  color: #a8c7fa !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .slot-card .text-3xl.text-emerald-400 {
@@ -487,6 +487,10 @@ html:not([data-theme='light']) body:not(.hc-mode) .slot-card .text-3xl.text-emer
 
 html:not([data-theme='light']) body:not(.hc-mode) #home-how-it-works h2 {
   color: #f1f3f4 !important;
+}
+
+html:not([data-theme='light']) body:not(.hc-mode) #home-how-it-works button {
+  border-radius: var(--radius-pill, 9999px) !important;
 }
 
 html:not([data-theme='light']) body:not(.hc-mode) .text-emerald-300,
@@ -710,7 +714,7 @@ html[data-theme='light'] body:not(.hc-mode) .placeholder\:text-slate-500::placeh
 
 html[data-theme='light'] body:not(.hc-mode) .text-emerald-300,
 html[data-theme='light'] body:not(.hc-mode) .text-emerald-400 {
-  color: #137333 !important;
+  color: #2c52d4 !important;
 }
 
 html[data-theme='light'] body:not(.hc-mode) .text-amber-200,
