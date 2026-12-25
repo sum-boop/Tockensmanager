@@ -2462,7 +2462,15 @@
   }
 
   function exportStateJson() {
-    const json = JSON.stringify(state, null, 2);
+    const safeState = {
+      ...state,
+      settings: {
+        ...state.settings,
+        telegramBotToken: '',
+        telegramChatId: '',
+      },
+    };
+    const json = JSON.stringify(safeState, null, 2);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2472,7 +2480,7 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('Backup exported (v3 JSON)', 'success');
+    showToast('Backup exported (Telegram details not included)', 'success');
   }
 
   function notifyDataChanged() {
@@ -2983,6 +2991,12 @@
           message: `Replace current data with ${sanitized.slots.length} slots, ${sanitized.pools.length} pools, ${sanitized.usageLog.length} logs, and ${sanitized.fallbackChains.length} chains?`,
           confirmLabel: 'Import Backup',
           onConfirm: () => {
+            if (!sanitized.settings.telegramBotToken && state.settings.telegramBotToken) {
+              sanitized.settings.telegramBotToken = state.settings.telegramBotToken;
+            }
+            if (!sanitized.settings.telegramChatId && state.settings.telegramChatId) {
+              sanitized.settings.telegramChatId = state.settings.telegramChatId;
+            }
             saveState(sanitized);
             applyAccessibilitySettings();
             applyPreferences();
