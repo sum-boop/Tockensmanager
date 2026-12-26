@@ -18,16 +18,9 @@
     }
   }
 
-  function resolveTheme(pref) {
-    if (pref === 'light') return 'light';
-    if (pref === 'dark') return 'dark';
-    try {
-      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'dark';
-    } catch (_) {
-      return 'dark';
-    }
+  // Light theme is unfinished: stay dark until its colours are done.
+  function resolveTheme() {
+    return 'dark';
   }
 
   function applyTheme(pref) {
