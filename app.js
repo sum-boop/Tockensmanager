@@ -2559,6 +2559,9 @@
       : [];
     if (seen.includes('home_how_it_works_dismissed')) hideEl(card);
     else showEl(card);
+    if (window.UXModule && typeof window.UXModule.renderSuggestions === 'function') {
+      window.UXModule.renderSuggestions();
+    }
   }
 
   function applyPreferences() {

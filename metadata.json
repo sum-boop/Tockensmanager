@@ -1,0 +1,5 @@
+{
+  "name": "AI Master Dashboard",
+  "description": "Personal mobile-first dashboard to manage AI tool cooldowns, prompt queues, and launch shortcuts.",
+  "requestFramePermissions": []
+}

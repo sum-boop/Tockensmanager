@@ -629,6 +629,15 @@
     if (!host) return;
     host.innerHTML = '';
 
+    const state = api.getState();
+    const seen = Array.isArray(state && state.settings && state.settings.seenTooltips)
+      ? state.settings.seenTooltips
+      : [];
+    if (!seen.includes('home_how_it_works_dismissed')) {
+      api.hideEl(host);
+      return;
+    }
+
     const items = computeSuggestions();
     if (items.length === 0) {
       api.hideEl(host);
