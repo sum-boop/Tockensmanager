@@ -43,7 +43,7 @@
    * Appends a usage log entry and increments the pool's quotaUsed.
    * Reused by both Log tab and Router "Use This Pool" action.
    */
-  function recordUsage({ poolId, taskType, tokensEstimated, note = '', units }) {
+  function recordUsage({ poolId, taskType, tokensEstimated, note = '', units, estimated, autoSource, autoEventId, ts }) {
     const api = API();
     const state = api.getState();
     const pool = api.findPool(poolId);
@@ -54,16 +54,26 @@
       : pool && pool.quotaUnit === 'requests'
         ? 1
         : tokens;
+    const entryTs = typeof ts === 'number' && Number.isFinite(ts) && ts > 0 ? Math.floor(ts) : Date.now();
 
     const entry = {
       id: api.generateId('log'),
-      ts: Date.now(),
+      ts: entryTs,
       poolId: poolId || '',
       taskType: api.TASK_TYPES.includes(taskType) ? taskType : 'fast_chat',
       tokensEstimated: tokens,
       units: charged,
       note: String(note || '').trim().slice(0, 300),
     };
+    if (estimated === true) {
+      entry.estimated = true;
+    }
+    if (typeof autoSource === 'string' && autoSource.trim()) {
+      entry.autoSource = autoSource.trim().slice(0, 40);
+    }
+    if (typeof autoEventId === 'string' && autoEventId.trim()) {
+      entry.autoEventId = autoEventId.trim().slice(0, 64);
+    }
 
     if (pool) {
       if (!pool.resetAt) {
@@ -114,7 +124,7 @@
   function exportCsv() {
     const api = API();
     const state = api.getState();
-    const rows = [['timestamp', 'pool', 'task', 'tokens', 'units', 'unit', 'note']];
+    const rows = [['timestamp', 'pool', 'task', 'tokens', 'units', 'unit', 'estimated', 'note']];
 
     state.usageLog.forEach((entry) => {
       const pool = api.findPool(entry.poolId);
@@ -128,6 +138,7 @@
         entry.tokensEstimated,
         units,
         unit,
+        entry.estimated ? 'yes' : 'no',
         entry.note || '',
       ]);
     });
@@ -548,6 +559,12 @@
       metaLeft.appendChild(
         api.createEl('span', 'text-xs text-slate-300', api.TASK_TYPE_LABELS[entry.taskType] || entry.taskType)
       );
+      if (entry.estimated === true) {
+        const sepEst = api.createEl('span', 'text-slate-600', '·');
+        sepEst.setAttribute('aria-hidden', 'true');
+        metaLeft.appendChild(sepEst);
+        metaLeft.appendChild(api.createEl('span', 'text-xs text-amber-300 font-medium', 'Estimated'));
+      }
       top.appendChild(metaLeft);
       top.appendChild(
         api.createEl(

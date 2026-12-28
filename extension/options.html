@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Master Dashboard — Extension Options</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>AI Master Dashboard — Tab Alerts</h1>
+      <p class="desc">
+        Enter your dashboard URL and grant permission only for that site. The extension never
+        reads passwords, cookies, tokens, or chat text.
+      </p>
+
+      <label for="app-url">Your Dashboard URL</label>
+      <input
+        id="app-url"
+        type="url"
+        placeholder="https://your-project.pages.dev"
+        autocomplete="off"
+        spellcheck="false"
+      />
+
+      <div class="actions">
+        <button id="btn-save" type="button" class="btn-primary">Save &amp; Grant Access</button>
+        <button id="btn-remove" type="button" class="btn-danger">Remove Access</button>
+      </div>
+
+      <p id="status" class="status" role="status"></p>
+      <p id="connected" class="muted"></p>
+
+      <div class="divider"></div>
+      <label class="toggle-row" for="chk-auto-count">
+        <input id="chk-auto-count" type="checkbox" checked />
+        <span>
+          <strong>Auto-count on supported AI sites (Estimated)</strong>
+          <small>Read-only observer on Qwen, ChatGPT, Claude, Gemini, and DeepSeek. Never changes requests or stores prompt/reply text.</small>
+        </span>
+      </label>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

@@ -219,3 +219,94 @@
   .is-hidden {
     display: none !important;
   }
+
+  /* ====================================================================== */
+  /* Narrow-phone fixes (<= 480px and <= 380px)                             */
+  /* ====================================================================== */
+  @media (max-width: 480px) {
+    .ds-header-inner {
+      padding: 0 var(--space-3);
+    }
+
+    .ds-header-left {
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+
+    button.ds-task-chip {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .ds-header-actions {
+      gap: 6px;
+    }
+
+    /* Icon-only header Add button while keeping its accessible name */
+    #btn-add-slot {
+      width: 44px;
+      min-width: 44px;
+      padding: 0;
+      gap: 0;
+    }
+
+    #btn-add-slot > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Keep every quick bar button (including close) inside the screen */
+    #quick-actions-bar {
+      width: calc(100vw - 16px);
+      max-width: calc(100vw - 16px);
+      box-sizing: border-box;
+      padding: 5px;
+      gap: 4px;
+    }
+
+    .ds-quick-bar .ds-btn {
+      flex: 1 1 auto;
+      flex-shrink: 1;
+      min-width: 0;
+      padding: 0 8px;
+      gap: 4px;
+      font-size: 11.5px;
+    }
+
+    .ds-quick-bar .ds-btn > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ds-quick-bar .ds-quick-dismiss {
+      flex: 0 0 44px;
+      width: 44px;
+      padding: 0;
+    }
+  }
+
+  @media (max-width: 380px) {
+    /* Visually hide the header title while the active-task pill is visible */
+    .ds-header-left:has(#active-task-pill:not(.is-hidden)) .ds-header-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+  }

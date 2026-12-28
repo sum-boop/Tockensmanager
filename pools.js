@@ -282,9 +282,15 @@
     state.pools.forEach((pool) => {
       if (pool.resetAt && pool.resetAt <= nowMs) {
         pool.quotaUsed = 0;
+        delete pool.quotaEstimated;
+        delete pool.lastAutoSource;
         pool.resetAt = isRollingRule(pool.resetRule)
           ? null
           : api.calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, nowMs);
+        changed = true;
+      }
+      if (typeof pool.limitedUntil === 'number' && pool.limitedUntil <= nowMs) {
+        delete pool.limitedUntil;
         changed = true;
       }
     });
@@ -551,8 +557,11 @@
     const visiblePools = state.pools.filter((p) => {
       if (state.pools.length > 5 && q && !p.label.toLowerCase().includes(q)) return false;
       if (state.pools.length > 5 && poolFilter !== 'all') {
-        const s = api.findSlot(p.slotId);
-        const ready = Boolean(s && s.status === 'ready') && !(p.quotaTotal > 0 && p.quotaUsed >= p.quotaTotal);
+        const ready = typeof api.isPoolReadyStatus === 'function'
+          ? api.isPoolReadyStatus(p, nowMs)
+          : Boolean(api.findSlot(p.slotId) && api.findSlot(p.slotId).status === 'ready') &&
+            !(p.quotaTotal > 0 && p.quotaUsed >= p.quotaTotal) &&
+            !(typeof p.limitedUntil === 'number' && p.limitedUntil > nowMs);
         if (poolFilter === 'ready' && !ready) return false;
         if (poolFilter === 'cooldown' && ready) return false;
       }
@@ -582,26 +591,83 @@
       return;
     }
 
-    // Pool cards grid
-    const grid = api.createEl('div', 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4');
-
-    visiblePools.forEach((pool, pIdx) => {
+    // Group accounts by AI tool (preserving slot order, unlinked group last)
+    const groupMap = new Map();
+    visiblePools.forEach((pool) => {
       const slot = api.findSlot(pool.slotId);
-      const isUnlimited = !pool.quotaTotal || pool.quotaTotal <= 0;
-      const pct = getPercentUsed(pool);
-      const remaining = isUnlimited ? null : Math.max(0, pool.quotaTotal - pool.quotaUsed);
-      const isWarning = pct !== null && pct >= 70 && pct <= 90;
-      const isDanger = pct !== null && pct > 90;
-      const isExhausted = pct !== null && pool.quotaUsed >= pool.quotaTotal;
-      const forecast = computeBurnRate(pool, nowMs);
+      const key = slot ? slot.id : '__unlinked__';
+      if (!groupMap.has(key)) {
+        groupMap.set(key, { slot, pools: [] });
+      }
+      groupMap.get(key).pools.push(pool);
+    });
 
-      const card = api.createEl(
-        'article',
-        `pool-card ${pIdx === 0 ? 'ux-enter' : ''} rounded-xl bg-surface border ${
-          isDanger ? 'border-red-500/35' : isWarning ? 'border-amber-500/35' : 'border-borderSubtle'
-        } p-4 sm:p-5 flex flex-col gap-3.5`
+    const orderedGroups = [];
+    state.slots.forEach((s) => {
+      if (groupMap.has(s.id)) orderedGroups.push(groupMap.get(s.id));
+    });
+    if (groupMap.has('__unlinked__')) orderedGroups.push(groupMap.get('__unlinked__'));
+
+    const groupsWrap = api.createEl('div', 'space-y-6');
+    let globalIdx = 0;
+
+    orderedGroups.forEach((group) => {
+      const section = api.createEl('section', 'space-y-3');
+      const groupSlot = group.slot;
+      const readyCount = group.pools.filter((p) =>
+        typeof api.isPoolReadyStatus === 'function'
+          ? api.isPoolReadyStatus(p, nowMs)
+          : !(typeof p.limitedUntil === 'number' && p.limitedUntil > nowMs)
+      ).length;
+
+      const groupHead = api.createEl('div', 'flex items-center justify-between gap-2 pb-1 border-b border-borderSubtle');
+      const groupTitle = api.createEl('div', 'flex items-center gap-2 min-w-0');
+      if (groupSlot) {
+        const em = api.createEl('span', 'ux-emoji text-lg leading-none shrink-0', groupSlot.emoji);
+        em.setAttribute('aria-hidden', 'true');
+        groupTitle.appendChild(em);
+      }
+      groupTitle.appendChild(
+        api.createEl('h3', 'text-sm font-semibold text-slate-100 truncate', groupSlot ? groupSlot.name : 'Unlinked AI tool')
       );
-      card.dataset.poolId = pool.id;
+      groupHead.appendChild(groupTitle);
+      groupHead.appendChild(
+        api.createEl(
+          'span',
+          `text-xs font-medium tabular-nums shrink-0 ${readyCount > 0 ? 'text-emerald-400' : 'text-red-300'}`,
+          `${readyCount}/${group.pools.length} ready`
+        )
+      );
+      section.appendChild(groupHead);
+
+      // Pool cards grid within this tool group
+      const grid = api.createEl('div', 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4');
+
+      group.pools.forEach((pool) => {
+        const pIdx = globalIdx++;
+        const slot = groupSlot;
+        const isUnlimited = !pool.quotaTotal || pool.quotaTotal <= 0;
+        const pct = getPercentUsed(pool);
+        const remaining = isUnlimited ? null : Math.max(0, pool.quotaTotal - pool.quotaUsed);
+        const isWarning = pct !== null && pct >= 70 && pct <= 90;
+        const isDanger = pct !== null && pct > 90;
+        const isExhausted = pct !== null && pool.quotaUsed >= pool.quotaTotal;
+        const isLimited = typeof api.isPoolLimited === 'function'
+          ? api.isPoolLimited(pool, nowMs)
+          : Boolean(typeof pool.limitedUntil === 'number' && pool.limitedUntil > nowMs);
+        const isReady = typeof api.isPoolReadyStatus === 'function'
+          ? api.isPoolReadyStatus(pool, nowMs)
+          : !isLimited && !isExhausted && (!slot || slot.status === 'ready');
+        const isActive = Boolean(slot && slot.activeAccountId === pool.id);
+        const forecast = computeBurnRate(pool, nowMs);
+
+        const card = api.createEl(
+          'article',
+          `pool-card ${pIdx === 0 ? 'ux-enter' : ''} rounded-xl bg-surface border ${
+            isLimited || isDanger ? 'border-red-500/35' : isWarning ? 'border-amber-500/35' : isActive ? 'border-emerald-500/40' : 'border-borderSubtle'
+          } p-4 sm:p-5 flex flex-col gap-3.5`
+        );
+        card.dataset.poolId = pool.id;
 
       // Top row: SVG progress ring + inline-editable label + star button
       const top = api.createEl('div', 'flex items-start justify-between gap-2.5');
@@ -629,6 +695,21 @@
       if (pool.keyHint) metaParts.push(`Key ${pool.keyHint}`);
       metaParts.push(api.getResetRuleLabel(pool));
       idBlock.appendChild(api.createEl('p', 'text-xs text-slate-400 truncate mt-0.5', metaParts.join(' · ')));
+
+      const badgeRow = api.createEl('div', 'flex flex-wrap items-center gap-2 mt-1');
+      const statusChip = api.createEl(
+        'span',
+        `inline-flex items-center gap-1 text-xs font-semibold ${isReady ? 'text-emerald-400' : 'text-red-300'}`
+      );
+      if (api.createIcon) {
+        statusChip.appendChild(api.createIcon(isReady ? 'i-check-circle' : 'i-alert', 'ds-icon-sm'));
+      }
+      statusChip.appendChild(document.createTextNode(isReady ? 'Ready' : 'Limit hit'));
+      badgeRow.appendChild(statusChip);
+      if (isActive) {
+        badgeRow.appendChild(api.createEl('span', 'text-xs font-medium text-sky-300', 'Active'));
+      }
+      idBlock.appendChild(badgeRow);
       leftId.appendChild(idBlock);
 
       const starBtn = api.createEl(
@@ -669,7 +750,7 @@
         const unlEl = api.createEl(
           'p',
           'font-mono tabular-nums text-xs text-slate-400 px-1 -mx-1',
-          `${fmtNum(pool.quotaUsed)} ${unitWord} used`
+          `${fmtNum(pool.quotaUsed)} ${unitWord} used${pool.quotaEstimated ? ' · Estimated' : ''}`
         );
         makeInlineEdit(unlEl, pool.quotaUsed, {
           numeric: true,
@@ -700,7 +781,7 @@
         const totalLine = api.createEl(
           'p',
           'font-mono tabular-nums text-xs text-slate-400',
-          `of ${fmtNum(pool.quotaTotal)} ${unitWord}`
+          `of ${fmtNum(pool.quotaTotal)} ${unitWord}${pool.quotaEstimated ? ' · Estimated' : ''}`
         );
         heroWrap.appendChild(heroLine);
         heroWrap.appendChild(totalLine);
@@ -767,6 +848,12 @@
 
       // Single calm reset line using Intl.RelativeTimeFormat
       const metaBlock = api.createEl('div', 'space-y-1 text-xs');
+      if (isLimited) {
+        const limRow = api.createEl('p', 'text-red-300 font-medium tabular-nums');
+        limRow.dataset.role = 'pool-limited';
+        limRow.textContent = `Limit hit · resets ${api.formatClockTime(pool.limitedUntil)} (${api.formatCountdown(pool.limitedUntil - nowMs)})`;
+        metaBlock.appendChild(limRow);
+      }
       const resetRow = api.createEl('p', 'text-slate-400 tabular-nums');
       resetRow.dataset.role = 'pool-reset';
       resetRow.textContent = pool.resetAt
@@ -813,8 +900,48 @@
         card.appendChild(api.createEl('p', 'text-xs text-slate-500 leading-relaxed break-words', pool.notes));
       }
 
+      // Per-account quick action row (Use / Limit hit / Clear limit)
+      const accActions = api.createEl('div', 'mt-auto pt-1 flex flex-wrap items-center gap-2');
+      if (slot && isReady && !isActive && typeof api.useAccountAndOpen === 'function') {
+        const useBtn = api.createEl(
+          'button',
+          'flex-1 min-h-[44px] px-3 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-xs font-semibold transition-colors whitespace-nowrap truncate',
+          `Use ${pool.label}`
+        );
+        useBtn.type = 'button';
+        useBtn.addEventListener('click', () => api.useAccountAndOpen(slot, pool));
+        accActions.appendChild(useBtn);
+      }
+      if (isLimited) {
+        const clearLimBtn = api.createEl(
+          'button',
+          'min-h-[44px] px-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-medium text-emerald-300 transition-colors whitespace-nowrap',
+          'Clear limit'
+        );
+        clearLimBtn.type = 'button';
+        clearLimBtn.addEventListener('click', () => {
+          delete pool.limitedUntil;
+          api.saveState();
+          api.notifyDataChanged();
+          api.showToast(`${pool.label} is Ready again`, 'success');
+        });
+        accActions.appendChild(clearLimBtn);
+      } else if (slot && typeof api.openHitLimitModal === 'function') {
+        const hitAccBtn = api.createEl(
+          'button',
+          'min-h-[44px] px-3 rounded-lg border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-medium text-amber-200 transition-colors whitespace-nowrap',
+          'Limit hit'
+        );
+        hitAccBtn.type = 'button';
+        hitAccBtn.addEventListener('click', () => api.openHitLimitModal(slot.id, pool.id));
+        accActions.appendChild(hitAccBtn);
+      }
+      if (accActions.childNodes.length > 0) {
+        card.appendChild(accActions);
+      }
+
       // Footer actions
-      const actions = api.createEl('div', 'mt-auto pt-1 flex items-center gap-2');
+      const actions = api.createEl('div', `${accActions.childNodes.length > 0 ? '' : 'mt-auto '}pt-1 flex items-center gap-2`);
       const resetBtn = api.createEl(
         'button',
         'min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors whitespace-nowrap',
@@ -823,6 +950,9 @@
       resetBtn.type = 'button';
       resetBtn.addEventListener('click', () => {
         pool.quotaUsed = 0;
+        delete pool.limitedUntil;
+        delete pool.quotaEstimated;
+        delete pool.lastAutoSource;
         pool.resetAt = isRollingRule(pool.resetRule)
           ? null
           : api.calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, Date.now());
@@ -850,11 +980,13 @@
         const idx = st.pools.findIndex((p) => p.id === pool.id);
         if (idx === -1) return;
         const snapshot = JSON.parse(JSON.stringify(pool));
+        const wasActiveSlot = slot && slot.activeAccountId === pool.id ? slot.id : null;
         const chainPositions = st.fallbackChains
           .map((c) => ({ chainId: c.id, pos: c.order.indexOf(pool.id) }))
           .filter((x) => x.pos >= 0);
 
         st.pools.splice(idx, 1);
+        if (wasActiveSlot && slot) delete slot.activeAccountId;
         st.fallbackChains.forEach((c) => {
           c.order = c.order.filter((id) => id !== pool.id);
         });
@@ -865,6 +997,10 @@
           window.UXModule.showUndoToast(`Deleted ${snapshot.label}`, () => {
             if (!api.findPool(snapshot.id)) {
               st.pools.splice(Math.min(idx, st.pools.length), 0, snapshot);
+              if (wasActiveSlot) {
+                const sRestore = api.findSlot(wasActiveSlot);
+                if (sRestore) sRestore.activeAccountId = snapshot.id;
+              }
               chainPositions.forEach(({ chainId, pos }) => {
                 const c = st.fallbackChains.find((ch) => ch.id === chainId);
                 if (c && !c.order.includes(snapshot.id)) {
@@ -887,9 +1023,13 @@
       card.appendChild(actions);
 
       grid.appendChild(card);
+      });
+
+      section.appendChild(grid);
+      groupsWrap.appendChild(section);
     });
 
-    container.appendChild(grid);
+    container.appendChild(groupsWrap);
   }
 
   /** Updates pool reset countdown labels in place every second when Pools tab is active. */
@@ -897,12 +1037,20 @@
     const api = API();
     document.querySelectorAll('.pool-card').forEach((card) => {
       const pool = api.findPool(card.dataset.poolId);
-      if (!pool || !pool.resetAt) return;
-      const el = card.querySelector('[data-role="pool-reset"]');
-      if (el) {
-        el.textContent = api.formatRelativeReset
-          ? api.formatRelativeReset(pool.resetAt, nowMs)
-          : `${api.formatClockTime(pool.resetAt)} (${api.formatCountdown(pool.resetAt - nowMs)})`;
+      if (!pool) return;
+      if (pool.resetAt) {
+        const el = card.querySelector('[data-role="pool-reset"]');
+        if (el) {
+          el.textContent = api.formatRelativeReset
+            ? api.formatRelativeReset(pool.resetAt, nowMs)
+            : `${api.formatClockTime(pool.resetAt)} (${api.formatCountdown(pool.resetAt - nowMs)})`;
+        }
+      }
+      if (typeof pool.limitedUntil === 'number' && pool.limitedUntil > nowMs) {
+        const limEl = card.querySelector('[data-role="pool-limited"]');
+        if (limEl) {
+          limEl.textContent = `Limit hit · resets ${api.formatClockTime(pool.limitedUntil)} (${api.formatCountdown(pool.limitedUntil - nowMs)})`;
+        }
       }
     });
   }
@@ -958,7 +1106,7 @@
     labelInput.type = 'text';
     labelInput.required = true;
     labelInput.maxLength = 50;
-    labelInput.placeholder = 'e.g. Gemini Free #1';
+    labelInput.placeholder = 'e.g. Qwen Personal, Gemini Free #1';
     labelInput.value = pool ? pool.label : '';
     const labelErr = api.createEl('p', 'ds-field-error is-hidden');
     labelErr.id = 'err-pool-label';

@@ -24,21 +24,21 @@
     <meta name="apple-mobile-web-app-title" content="AI Slots" />
 
     <!-- Apply saved theme before CSS paints to prevent flash -->
-    <script src="./theme-init.js?v=3.19.4"></script>
+    <script src="./theme-init.js?v=3.19.11"></script>
 
     <!-- Relative paths so the app works at any GitHub Pages subpath or file:// -->
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./tokens.css?v=3.19.4" />
-    <link rel="stylesheet" href="./base.css?v=3.19.4" />
-    <link rel="stylesheet" href="./components.css?v=3.19.4" />
-    <link rel="stylesheet" href="./layout.css?v=3.19.4" />
-    <link rel="stylesheet" href="./a11y.css?v=3.19.4" />
+    <link rel="stylesheet" href="./tokens.css?v=3.19.11" />
+    <link rel="stylesheet" href="./base.css?v=3.19.11" />
+    <link rel="stylesheet" href="./components.css?v=3.19.11" />
+    <link rel="stylesheet" href="./layout.css?v=3.19.11" />
+    <link rel="stylesheet" href="./a11y.css?v=3.19.11" />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="./tailwind-config.js?v=3.19.4"></script>
+    <script src="./tailwind-config.js?v=3.19.11"></script>
   </head>
   <body class="min-h-screen antialiased">
     <!-- Inline Lucide-style SVG Icon Sprite (1.5px stroke, currentColor) -->
@@ -896,6 +896,92 @@
                 </p>
               </section>
 
+              <!-- Cloud Sync (Cloudflare Pages + D1 only; hidden when /api/sync is missing) -->
+              <section id="settings-sync-section" class="is-hidden pt-4 border-t border-borderSubtle space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 class="text-sm font-semibold text-slate-100">Phone &amp; Computer Sync</h4>
+                    <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                      End-to-end encrypted in your browser. Telegram token and chat ID are never synced.
+                    </p>
+                  </div>
+                </div>
+                <p id="sync-status-text" class="text-xs text-slate-400 tabular-nums">Not connected</p>
+
+                <div id="sync-setup-box" class="space-y-3">
+                  <button
+                    id="btn-sync-create"
+                    type="button"
+                    class="min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-xs font-semibold transition-colors"
+                  >
+                    Create sync code
+                  </button>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input
+                      id="input-sync-code"
+                      type="password"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="Paste sync code from another device"
+                      aria-label="Sync code"
+                      class="flex-1 min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-xs font-mono text-slate-100 placeholder:text-slate-500"
+                    />
+                    <button
+                      id="btn-sync-connect"
+                      type="button"
+                      class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors shrink-0"
+                    >
+                      Connect
+                    </button>
+                  </div>
+                </div>
+
+                <div id="sync-connected-box" class="is-hidden space-y-2.5">
+                  <div class="rounded-lg bg-canvas border border-borderSubtle px-3 py-2 flex items-center justify-between gap-2">
+                    <code id="sync-code-display" class="text-xs font-mono text-slate-200 truncate">••••-••••-••••-••••</code>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button
+                        id="btn-sync-toggle-code"
+                        type="button"
+                        class="min-h-[36px] px-2.5 rounded-md border border-borderSubtle bg-surface hover:bg-surfaceHover text-xs text-slate-200"
+                      >
+                        Show
+                      </button>
+                      <button
+                        id="btn-sync-copy-code"
+                        type="button"
+                        class="min-h-[36px] px-2.5 rounded-md border border-borderSubtle bg-surface hover:bg-surfaceHover text-xs text-slate-200"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      id="btn-sync-now"
+                      type="button"
+                      class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+                    >
+                      Sync now
+                    </button>
+                    <button
+                      id="btn-sync-resolve-conflict"
+                      type="button"
+                      class="is-hidden min-h-[44px] px-3.5 rounded-lg border border-amber-500/45 bg-amber-500/15 text-xs font-semibold text-amber-200 transition-colors"
+                    >
+                      Resolve conflict
+                    </button>
+                    <button
+                      id="btn-sync-disconnect"
+                      type="button"
+                      class="min-h-[44px] px-3.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-xs font-medium text-red-300 transition-colors"
+                    >
+                      Disconnect
+                    </button>
+                  </div>
+                </div>
+              </section>
+
               <!-- Data backup (v3 JSON + Usage Log CSV) -->
               <section class="pt-4 border-t border-borderSubtle space-y-3">
                 <div>
@@ -1236,6 +1322,14 @@
         </div>
 
         <div class="p-5 overflow-y-auto space-y-4">
+          <!-- Optional account picker when tool has linked accounts -->
+          <div id="hit-limit-account-wrap" class="is-hidden space-y-2">
+            <p id="hit-limit-account-label" class="text-sm font-medium text-slate-200">
+              Which account hit its limit?
+            </p>
+            <div id="hit-limit-account-list" class="space-y-1.5"></div>
+          </div>
+
           <!-- Duration presets -->
           <div>
             <p class="text-sm font-medium text-slate-200 mb-2">Cooldown duration</p>
@@ -1355,6 +1449,95 @@
           </button>
         </div>
       </form>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODAL: SUGGEST NEXT READY ACCOUNT                                -->
+    <!-- ================================================================ -->
+    <div
+      id="modal-switch-account"
+      class="is-hidden fixed inset-0 z-[55] flex items-end sm:items-center justify-center modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="switch-account-title"
+    >
+      <div class="modal-panel w-full sm:max-w-md max-h-[85vh] flex flex-col ds-modal-rounded overflow-hidden">
+        <div class="sm:hidden pt-2.5 flex justify-center shrink-0">
+          <div class="w-10 h-1 rounded-full bg-slate-600"></div>
+        </div>
+        <div class="px-5 pt-4 pb-3 border-b border-borderSubtle flex items-center justify-between gap-3">
+          <h2 id="switch-account-title" class="text-lg font-semibold text-slate-100 truncate">
+            Switch Account
+          </h2>
+          <button
+            type="button"
+            data-close-modal="modal-switch-account"
+            aria-label="Close switch account suggestion"
+            class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-canvas transition-colors inline-flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="p-5 space-y-3">
+          <p id="switch-account-message" class="text-sm text-slate-200 leading-relaxed"></p>
+          <p id="switch-account-meta" class="text-xs text-slate-400 tabular-nums"></p>
+          <p class="text-xs text-slate-400">You log in to the account yourself on the site.</p>
+        </div>
+        <div class="px-5 py-3 pb-safe sm:py-3.5 border-t border-borderSubtle bg-canvas/40 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            data-close-modal="modal-switch-account"
+            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-200 text-sm font-medium transition-colors"
+          >
+            Not now
+          </button>
+          <button
+            id="btn-switch-account-use"
+            type="button"
+            class="min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors whitespace-nowrap"
+          >
+            Use account
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODAL: SYNC CONFLICT RESOLUTION                                  -->
+    <!-- ================================================================ -->
+    <div
+      id="modal-sync-conflict"
+      class="is-hidden fixed inset-0 z-[75] flex items-center justify-center p-4 modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sync-conflict-title"
+    >
+      <div class="modal-panel ds-modal-dialog w-full max-w-md p-5 space-y-4">
+        <div class="space-y-1.5">
+          <h2 id="sync-conflict-title" class="text-lg font-semibold text-slate-100">
+            Both devices changed
+          </h2>
+          <p id="sync-conflict-info" class="text-sm text-slate-300 leading-relaxed"></p>
+        </div>
+        <div class="flex flex-col sm:flex-row justify-end gap-2 pt-1">
+          <button
+            id="btn-sync-keep-local"
+            type="button"
+            class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-slate-100 text-sm font-medium transition-colors"
+          >
+            Keep this device
+          </button>
+          <button
+            id="btn-sync-use-cloud"
+            type="button"
+            class="min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors"
+          >
+            Use cloud
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- ================================================================ -->
@@ -2027,16 +2210,17 @@
     ></div>
 
     <!-- Modular vanilla JS (classic defer scripts so file:// works without CORS errors) -->
-    <script src="./i18n.js?v=3.19.4" defer></script>
-    <script src="./app.js?v=3.19.4" defer></script>
-    <script src="./pools.js?v=3.19.4" defer></script>
-    <script src="./chart.js?v=3.19.4" defer></script>
-    <script src="./log.js?v=3.19.4" defer></script>
-    <script src="./router.js?v=3.19.4" defer></script>
-    <script src="./roles.js?v=3.19.4" defer></script>
-    <script src="./radar.js?v=3.19.4" defer></script>
-    <script src="./tasks.js?v=3.19.4" defer></script>
-    <script src="./help.js?v=3.19.4" defer></script>
-    <script src="./ux.js?v=3.19.4" defer></script>
+    <script src="./i18n.js?v=3.19.11" defer></script>
+    <script src="./app.js?v=3.19.11" defer></script>
+    <script src="./pools.js?v=3.19.11" defer></script>
+    <script src="./chart.js?v=3.19.11" defer></script>
+    <script src="./log.js?v=3.19.11" defer></script>
+    <script src="./router.js?v=3.19.11" defer></script>
+    <script src="./roles.js?v=3.19.11" defer></script>
+    <script src="./radar.js?v=3.19.11" defer></script>
+    <script src="./tasks.js?v=3.19.11" defer></script>
+    <script src="./help.js?v=3.19.11" defer></script>
+    <script src="./ux.js?v=3.19.11" defer></script>
+    <script src="./sync.js?v=3.19.11" defer></script>
   </body>
 </html>

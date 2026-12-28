@@ -1,0 +1,140 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 320px;
+  margin: 0;
+  padding: 14px;
+  background: #0d0f14;
+  color: #f1f5f9;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #1f2430;
+  margin-bottom: 12px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.muted {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.btn-link {
+  background: #171b24;
+  border: 1px solid #2b3242;
+  color: #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-link:hover {
+  background: #222836;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.site-card {
+  background: #151922;
+  border: 1px solid #222836;
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.site-card.is-limited {
+  border-color: rgba(242, 139, 130, 0.45);
+}
+
+.site-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.site-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-ready {
+  color: #34d399;
+}
+
+.badge-limit {
+  color: #fca5a5;
+}
+
+select {
+  width: 100%;
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid #2b3242;
+  background: #0d0f14;
+  color: #f1f5f9;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 11px;
+  color: #fcd34d;
+}
+
+.auto-meta {
+  margin: 0;
+  font-size: 11px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  background: #151922;
+  border: 1px dashed #2b3242;
+  border-radius: 10px;
+  padding: 16px 12px;
+  text-align: center;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+
+.empty button {
+  margin-top: 10px;
+  background: #7da2ff;
+  color: #0b1020;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}

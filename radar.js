@@ -24,7 +24,9 @@
 
     const entries = state.pools.map((pool) => {
       const slot = api.findSlot(pool.slotId);
-      const isCooling = slot && slot.status !== 'ready' && slot.resetAt && slot.resetAt > nowMs;
+      const accLimited = typeof pool.limitedUntil === 'number' && pool.limitedUntil > nowMs;
+      const isCooling = accLimited || (slot && slot.status !== 'ready' && slot.resetAt && slot.resetAt > nowMs);
+      const coolingUntil = accLimited ? pool.limitedUntil : (slot && slot.resetAt ? slot.resetAt : null);
       const quotaFull = pool.quotaTotal > 0 && pool.quotaUsed >= pool.quotaTotal;
       const isUnlimited = !pool.quotaTotal || pool.quotaTotal <= 0;
       const pct = isUnlimited ? 0 : Math.min(100, Math.round((pool.quotaUsed / pool.quotaTotal) * 100));
@@ -41,7 +43,7 @@
       // Urgency score: lower score sorts first (most urgent)
       let score;
       if (isCooling || quotaFull) {
-        score = 1e14 + (slot && slot.resetAt ? slot.resetAt - nowMs : 1e12);
+        score = 1e14 + (coolingUntil ? coolingUntil - nowMs : 1e12);
       } else {
         const base = closesInMs !== null ? closesInMs : 48 * HOUR_MS;
         // Boost pools with queued tasks so they jump to the top
@@ -59,11 +61,13 @@
 
       if (isCooling) {
         urgency = 'cooling';
-        borderClass = 'border-borderSubtle';
-        chipClass = 'text-slate-300 bg-canvas border-borderSubtle';
+        borderClass = accLimited ? 'border-red-500/35' : 'border-borderSubtle';
+        chipClass = accLimited ? 'text-red-300 bg-red-500/10 border-red-500/35' : 'text-slate-300 bg-canvas border-borderSubtle';
         chipIcon = 'i-pause';
-        chipText = `Cooldown until ${roles ? roles.formatClockHHMM(slot.resetAt) : ''}`;
-        barClass = 'bg-slate-600';
+        chipText = accLimited
+          ? `Limit hit until ${roles ? roles.formatClockHHMM(coolingUntil) : ''}`
+          : `Cooldown until ${roles ? roles.formatClockHHMM(coolingUntil) : ''}`;
+        barClass = accLimited ? 'bg-red-500' : 'bg-slate-600';
       } else if (quotaFull) {
         urgency = 'cooling';
         borderClass = 'border-red-500/35';

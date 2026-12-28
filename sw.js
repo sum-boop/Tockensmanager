@@ -5,7 +5,7 @@
  * Bump CACHE_VERSION after major changes to force cache invalidation.
  */
 
-const CACHE_VERSION = 'v31';
+const CACHE_VERSION = 'v38';
 const CACHE_NAME = `ai-master-dashboard-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -30,6 +30,7 @@ const APP_SHELL = [
   './tasks.js',
   './help.js',
   './ux.js',
+  './sync.js',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -64,6 +65,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  // Never cache API endpoints (e.g. /api/sync)
+  if (url.pathname.startsWith('/api/') || url.pathname.includes('/api/')) return;
 
   // Navigation requests: network first with cached app shell fallback
   if (request.mode === 'navigate') {

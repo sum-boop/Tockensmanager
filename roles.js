@@ -38,6 +38,9 @@
       // If slot resetAt already passed before tick ran, treat as ready
       if (!(slot.resetAt && slot.resetAt <= nowMs)) return false;
     }
+    if (typeof pool.limitedUntil === 'number' && pool.limitedUntil > nowMs) {
+      return false;
+    }
     if (pool.quotaTotal > 0 && pool.quotaUsed >= pool.quotaTotal) {
       if (!(pool.resetAt && pool.resetAt <= nowMs)) return false;
     }
@@ -50,9 +53,16 @@
     const slot = api.findSlot(pool.slotId);
     if (!slot) return { readyAt: null, label: 'No linked AI tool' };
 
+    const accLimited = typeof pool.limitedUntil === 'number' && pool.limitedUntil > nowMs;
     const slotCooling = slot.status !== 'ready' && slot.resetAt && slot.resetAt > nowMs;
     const quotaFull = pool.quotaTotal > 0 && pool.quotaUsed >= pool.quotaTotal;
 
+    if (accLimited) {
+      return {
+        readyAt: pool.limitedUntil,
+        label: `limit hit, ${formatShortDuration(pool.limitedUntil - nowMs)} left`,
+      };
+    }
     if (slotCooling && quotaFull && pool.resetAt && pool.resetAt > nowMs) {
       const readyAt = Math.max(slot.resetAt, pool.resetAt);
       return {

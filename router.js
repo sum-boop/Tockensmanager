@@ -23,10 +23,12 @@
   /* Pool Eligibility & Ranking                                               */
   /* ------------------------------------------------------------------------ */
 
-  function isPoolReady(pool) {
+  function isPoolReady(pool, nowMs = Date.now()) {
     const api = API();
+    if (typeof api.isPoolReadyStatus === 'function') return api.isPoolReadyStatus(pool, nowMs);
     const slot = api.findSlot(pool.slotId);
     if (!slot || slot.status !== 'ready') return false;
+    if (typeof pool.limitedUntil === 'number' && pool.limitedUntil > nowMs) return false;
     if (pool.quotaTotal > 0 && pool.quotaUsed >= pool.quotaTotal) return false;
     return true;
   }
@@ -78,19 +80,28 @@
     pools.forEach((pool) => {
       const slot = api.findSlot(pool.slotId);
       const slotCooling = slot && slot.status !== 'ready' && slot.resetAt && slot.resetAt > nowMs;
+      const accLimited = typeof pool.limitedUntil === 'number' && pool.limitedUntil > nowMs;
       const quotaExhausted = pool.quotaTotal > 0 && pool.quotaUsed >= pool.quotaTotal;
 
       let readyAt = null;
       let reason = '';
-      if (slotCooling && quotaExhausted && pool.resetAt && pool.resetAt > nowMs) {
-        readyAt = Math.max(slot.resetAt, pool.resetAt);
-        reason = 'cooldown & quota exhausted';
-      } else if (slotCooling) {
-        readyAt = slot.resetAt;
-        reason = slot.status === 'exhausted' ? 'AI tool exhausted' : 'AI tool in cooldown';
-      } else if (quotaExhausted && pool.resetAt && pool.resetAt > nowMs) {
-        readyAt = pool.resetAt;
-        reason = 'quota exhausted';
+      const times = [];
+      const reasons = [];
+      if (slotCooling) {
+        times.push(slot.resetAt);
+        reasons.push(slot.status === 'exhausted' ? 'AI tool exhausted' : 'AI tool in cooldown');
+      }
+      if (accLimited) {
+        times.push(pool.limitedUntil);
+        reasons.push('limit hit');
+      }
+      if (quotaExhausted && pool.resetAt && pool.resetAt > nowMs) {
+        times.push(pool.resetAt);
+        reasons.push('quota exhausted');
+      }
+      if (times.length > 0) {
+        readyAt = Math.max(...times);
+        reason = reasons.join(' & ');
       }
 
       if (readyAt && (!best || readyAt < best.readyAt)) {
@@ -410,6 +421,9 @@
           });
         }
         if (slot) {
+          if (typeof api.setActivePoolForSlot === 'function') {
+            api.setActivePoolForSlot(slot.id, pool.id);
+          }
           api.openToolUrl(slot);
         }
         if (promptToCopy || tokensToLog > 0) {
@@ -655,6 +669,9 @@
           if (ready) {
             statusStr = isNext ? 'Ready · Next up' : 'Ready';
             statusClass = 'text-emerald-400';
+          } else if (typeof pool.limitedUntil === 'number' && pool.limitedUntil > nowMs) {
+            statusStr = `Limit hit · ${api.formatCountdown(pool.limitedUntil - nowMs)}`;
+            statusClass = 'text-red-400';
           } else if (slot && slot.status !== 'ready' && slot.resetAt) {
             statusStr = `Cooldown · ${api.formatCountdown(slot.resetAt - nowMs)}`;
             statusClass = slot.status === 'exhausted' ? 'text-red-400' : 'text-amber-400';

@@ -146,6 +146,8 @@
   let activeFilter = 'all'; // 'all' | 'ready' | 'cooldown' | 'queued'
   let activeDetailSlotId = null;
   let hitLimitSlotId = null;
+  let hitLimitPoolId = null;
+  let switchAccountTarget = null; // { slotId, poolId }
   let hitLimitPreset = '300'; // '300' | '360' | '1440' | 'daily_utc' | 'daily_ist' | 'custom'
   let hitLimitType = 'cooldown'; // 'cooldown' | 'exhausted'
   let editingSlotId = null;
@@ -358,6 +360,9 @@
     if (resetRule === 'custom_minutes' && customMinutes) {
       slot.customMinutes = customMinutes;
     }
+    if (typeof raw.activeAccountId === 'string' && raw.activeAccountId.trim()) {
+      slot.activeAccountId = raw.activeAccountId.trim();
+    }
     return slot;
   }
 
@@ -439,6 +444,15 @@
     if (resetRule === 'custom_minutes' && customMinutes) {
       pool.customMinutes = customMinutes;
     }
+    if (typeof raw.limitedUntil === 'number' && Number.isFinite(raw.limitedUntil) && raw.limitedUntil > Date.now()) {
+      pool.limitedUntil = Math.floor(raw.limitedUntil);
+    }
+    if (raw.quotaEstimated === true) {
+      pool.quotaEstimated = true;
+    }
+    if (typeof raw.lastAutoSource === 'string' && raw.lastAutoSource.trim()) {
+      pool.lastAutoSource = raw.lastAutoSource.trim().slice(0, 40);
+    }
     return pool;
   }
 
@@ -460,6 +474,15 @@
     }
     if (typeof raw.cycleResetAt === 'number' && Number.isFinite(raw.cycleResetAt) && raw.cycleResetAt > 0) {
       entry.cycleResetAt = raw.cycleResetAt;
+    }
+    if (raw.estimated === true) {
+      entry.estimated = true;
+    }
+    if (typeof raw.autoSource === 'string' && raw.autoSource.trim()) {
+      entry.autoSource = raw.autoSource.trim().slice(0, 40);
+    }
+    if (typeof raw.autoEventId === 'string' && raw.autoEventId.trim()) {
+      entry.autoEventId = raw.autoEventId.trim().slice(0, 64);
     }
     return entry;
   }
@@ -800,6 +823,8 @@
     }
   }
 
+  let suppressSyncPush = false;
+
   function saveState(nextState = state, showWarn = true) {
     state = nextState;
     state.version = 3;
@@ -816,7 +841,38 @@
         showEl($('storage-warning'));
         showToast('Storage full — export a JSON backup', 'warning');
       }
+      return;
     }
+    if (!suppressSyncPush && window.SyncModule && typeof window.SyncModule.schedulePush === 'function') {
+      window.SyncModule.schedulePush();
+    }
+  }
+
+  function applySyncedState(rawCloudState) {
+    const sanitized = sanitizeState(rawCloudState);
+    // Never overwrite local Telegram credentials with empty/missing cloud values
+    if (state.settings && state.settings.telegramBotToken) {
+      sanitized.settings.telegramBotToken = state.settings.telegramBotToken;
+    } else {
+      sanitized.settings.telegramBotToken = '';
+    }
+    if (state.settings && state.settings.telegramChatId) {
+      sanitized.settings.telegramChatId = state.settings.telegramChatId;
+    } else {
+      sanitized.settings.telegramChatId = '';
+    }
+    suppressSyncPush = true;
+    try {
+      saveState(sanitized, true);
+    } finally {
+      suppressSyncPush = false;
+    }
+    applyAccessibilitySettings();
+    applyPreferences();
+    notifyDataChanged();
+    updateNotificationSettingsUI();
+    updateWorkflowSettingsUI();
+    updateAccessibilitySettingsUI();
   }
 
   function findSlot(slotId) {
@@ -825,6 +881,161 @@
 
   function findPool(poolId) {
     return state.pools.find((p) => p.id === poolId) || null;
+  }
+
+  function getPoolsForSlot(slotId) {
+    if (!slotId) return [];
+    return state.pools.filter((p) => p.slotId === slotId);
+  }
+
+  function isPoolLimited(pool, nowMs = Date.now()) {
+    return Boolean(pool && typeof pool.limitedUntil === 'number' && pool.limitedUntil > nowMs);
+  }
+
+  function isPoolQuotaFull(pool, nowMs = Date.now()) {
+    if (!pool || !pool.quotaTotal || pool.quotaTotal <= 0) return false;
+    if (pool.quotaUsed < pool.quotaTotal) return false;
+    if (pool.resetAt && pool.resetAt <= nowMs) return false;
+    return true;
+  }
+
+  function isPoolReadyStatus(pool, nowMs = Date.now()) {
+    if (!pool) return false;
+    if (isPoolLimited(pool, nowMs)) return false;
+    if (isPoolQuotaFull(pool, nowMs)) return false;
+    const slot = findSlot(pool.slotId);
+    if (slot && slot.status !== 'ready' && (!slot.resetAt || slot.resetAt > nowMs)) {
+      return false;
+    }
+    return true;
+  }
+
+  function getPoolRemaining(pool) {
+    if (!pool || !pool.quotaTotal || pool.quotaTotal <= 0) return Infinity;
+    return Math.max(0, pool.quotaTotal - pool.quotaUsed);
+  }
+
+  function formatPoolRemainingText(pool) {
+    if (!pool) return '';
+    if (!pool.quotaTotal || pool.quotaTotal <= 0) return 'Unlimited';
+    const rem = Math.max(0, pool.quotaTotal - pool.quotaUsed);
+    const unit = pool.quotaUnit === 'requests' ? 'requests' : 'tokens';
+    return `${formatNumber(rem)} ${unit} left`;
+  }
+
+  function getActivePoolForSlot(slotId, nowMs = Date.now()) {
+    const slot = findSlot(slotId);
+    const pools = getPoolsForSlot(slotId);
+    if (pools.length === 0) return null;
+    if (slot && slot.activeAccountId) {
+      const active = pools.find((p) => p.id === slot.activeAccountId);
+      if (active) return active;
+    }
+    return pools.find((p) => isPoolReadyStatus(p, nowMs)) || pools[0];
+  }
+
+  function getBestReadyPoolForSlot(slotId, excludePoolId = null, nowMs = Date.now()) {
+    const candidates = getPoolsForSlot(slotId).filter(
+      (p) => p.id !== excludePoolId && isPoolReadyStatus(p, nowMs)
+    );
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => {
+      const remA = getPoolRemaining(a);
+      const remB = getPoolRemaining(b);
+      if (remA !== remB) {
+        if (remA === Infinity) return -1;
+        if (remB === Infinity) return 1;
+        return remB - remA;
+      }
+      if (Boolean(a.starred) !== Boolean(b.starred)) return a.starred ? -1 : 1;
+      return a.label.localeCompare(b.label);
+    });
+    return candidates[0];
+  }
+
+  function setActivePoolForSlot(slotId, poolId) {
+    const slot = findSlot(slotId);
+    if (!slot) return false;
+    if (poolId) slot.activeAccountId = poolId;
+    else delete slot.activeAccountId;
+    saveState();
+    return true;
+  }
+
+  function useAccountAndOpen(slot, pool) {
+    if (!slot || !pool) return;
+    slot.activeAccountId = pool.id;
+    saveState();
+    notifyDataChanged();
+    showToast(`Switched to ${pool.label}. Log in yourself on the site.`, 'success');
+    openToolUrl(slot);
+  }
+
+  function getEffectiveSlotState(slot, nowMs = Date.now()) {
+    const pools = getPoolsForSlot(slot.id);
+    const slotCooling = slot.status !== 'ready' && Boolean(slot.resetAt) && slot.resetAt > nowMs;
+    if (pools.length === 0) {
+      return {
+        pools,
+        readyPools: [],
+        activePool: null,
+        bestReadyPool: null,
+        allAccountsLimited: false,
+        isEffectivelyCooling: slotCooling,
+        earliestResetAt: slotCooling ? slot.resetAt : null,
+      };
+    }
+    const readyPools = pools.filter((p) => isPoolReadyStatus(p, nowMs));
+    const activePool = getActivePoolForSlot(slot.id, nowMs);
+    const allAccountsLimited = readyPools.length === 0;
+    let earliestResetAt = null;
+    if (allAccountsLimited) {
+      pools.forEach((p) => {
+        const candidates = [];
+        if (isPoolLimited(p, nowMs)) candidates.push(p.limitedUntil);
+        if (isPoolQuotaFull(p, nowMs) && p.resetAt && p.resetAt > nowMs) candidates.push(p.resetAt);
+        if (slotCooling) candidates.push(slot.resetAt);
+        if (candidates.length > 0) {
+          const until = Math.max(...candidates);
+          if (!earliestResetAt || until < earliestResetAt) earliestResetAt = until;
+        }
+      });
+    }
+    const bestReadyPool =
+      activePool && !isPoolReadyStatus(activePool, nowMs)
+        ? getBestReadyPoolForSlot(slot.id, activePool.id, nowMs)
+        : null;
+    return {
+      pools,
+      readyPools,
+      activePool,
+      bestReadyPool,
+      allAccountsLimited,
+      isEffectivelyCooling: slotCooling || allAccountsLimited,
+      earliestResetAt: slotCooling && !allAccountsLimited ? slot.resetAt : earliestResetAt,
+    };
+  }
+
+  function openSwitchAccountModal(slot, limitedPool, nextPool) {
+    if (!slot || !nextPool) return;
+    switchAccountTarget = { slotId: slot.id, poolId: nextPool.id };
+    const titleEl = $('switch-account-title');
+    const msgEl = $('switch-account-message');
+    const metaEl = $('switch-account-meta');
+    const useBtn = $('btn-switch-account-use');
+    if (titleEl) titleEl.textContent = `${slot.emoji} Switch ${slot.name} account`;
+    if (msgEl) {
+      msgEl.textContent = `${limitedPool ? limitedPool.label : 'Current account'} hit its limit. Ready account with the most remaining: ${nextPool.label}.`;
+    }
+    if (metaEl) {
+      const remText = formatPoolRemainingText(nextPool);
+      const resetText = nextPool.resetAt && nextPool.resetAt > Date.now()
+        ? ` · ${formatRelativeReset(nextPool.resetAt, Date.now())}`
+        : '';
+      metaEl.textContent = `${remText}${resetText}`;
+    }
+    if (useBtn) useBtn.textContent = `Use ${nextPool.label}`;
+    openModal('modal-switch-account');
   }
 
   /* ------------------------------------------------------------------------ */
@@ -1262,17 +1473,20 @@
   /* ------------------------------------------------------------------------ */
 
   function getFilteredSlots() {
+    const nowMs = Date.now();
     return state.slots.filter((slot) => {
-      if (activeFilter === 'ready') return slot.status === 'ready';
-      if (activeFilter === 'cooldown') return slot.status === 'cooldown' || slot.status === 'exhausted';
+      const eff = getEffectiveSlotState(slot, nowMs);
+      if (activeFilter === 'ready') return !eff.isEffectivelyCooling;
+      if (activeFilter === 'cooldown') return eff.isEffectivelyCooling;
       if (activeFilter === 'queued') return slot.queuedTasks.length > 0;
       return true;
     });
   }
 
   function renderSummary() {
+    const nowMs = Date.now();
     const total = state.slots.length;
-    const ready = state.slots.filter((s) => s.status === 'ready').length;
+    const ready = state.slots.filter((s) => !getEffectiveSlotState(s, nowMs).isEffectivelyCooling).length;
     const cooling = total - ready;
     const totalQueued = state.slots.reduce((sum, s) => sum + s.queuedTasks.length, 0);
 
@@ -1394,9 +1608,13 @@
 
   function buildSlotCard(slot, nowMs) {
     const t = (key, fallback) => (window.I18nModule ? window.I18nModule.t(key, fallback) : fallback);
+    const eff = getEffectiveSlotState(slot, nowMs);
     const info = getStatusDisplay(slot);
-    const isCooling = slot.status !== 'ready' && slot.resetAt;
-    const remaining = isCooling ? Math.max(0, slot.resetAt - nowMs) : 0;
+    const isSlotCooling = slot.status !== 'ready' && slot.resetAt;
+    const isAllLimited = !isSlotCooling && eff.allAccountsLimited;
+    const isCooling = Boolean(isSlotCooling || isAllLimited);
+    const displayResetAt = isSlotCooling ? slot.resetAt : eff.earliestResetAt;
+    const remaining = isCooling && displayResetAt ? Math.max(0, displayResetAt - nowMs) : 0;
     const queueLen = slot.queuedTasks.length;
     const isExpanded = expandedSlotIds.has(slot.id);
 
@@ -1544,18 +1762,34 @@
       isCooling
         ? `font-mono tabular-nums text-3xl sm:text-[32px] font-semibold leading-tight tracking-tight ${coolingTone}`
         : 'text-3xl sm:text-[32px] font-semibold leading-tight tracking-tight text-emerald-400',
-      isCooling ? formatCountdown(remaining) : t('statusReady', 'Ready')
+      isCooling
+        ? (displayResetAt ? formatCountdown(remaining) : t('statusExhausted', 'Limit hit'))
+        : t('statusReady', 'Ready')
     );
     timerEl.dataset.role = 'countdown';
 
+    let subText;
+    if (isCooling) {
+      if (isAllLimited) {
+        subText = displayResetAt
+          ? `All ${eff.pools.length} accounts limited · resets ${formatClockTime(displayResetAt)}`
+          : `All ${eff.pools.length} accounts hit limit`;
+      } else {
+        subText = `${t('resetsAt', 'Resets')} ${formatClockTime(displayResetAt)}`;
+      }
+    } else if (eff.pools.length > 1) {
+      subText = `${eff.activePool ? eff.activePool.label : 'No active'} · ${eff.readyPools.length}/${eff.pools.length} ready`;
+    } else if (eff.pools.length === 1) {
+      subText = `${eff.activePool.label} · ${formatPoolRemainingText(eff.activePool)}`;
+    } else {
+      subText = queueLen > 0
+        ? `${queueLen} ${queueLen === 1 ? 'prompt' : 'prompts'} ready · tap to ${isExpanded ? 'hide' : 'peek'}`
+        : t('noQueuedTasks', 'No queued tasks');
+    }
     const subEl = createEl(
       'p',
       'ds-cooling-note mt-1 truncate tabular-nums',
-      isCooling
-        ? `${t('resetsAt', 'Resets')} ${formatClockTime(slot.resetAt)}`
-        : queueLen > 0
-          ? `${queueLen} ${queueLen === 1 ? 'prompt' : 'prompts'} ready · tap to ${isExpanded ? 'hide' : 'peek'}`
-          : t('noQueuedTasks', 'No queued tasks')
+      subText
     );
     subEl.dataset.role = 'sub';
     center.appendChild(timerEl);
@@ -1672,11 +1906,40 @@
       card.appendChild(verifyRow);
     }
 
+    // Inline suggestion when the active account hit its limit but another account for this tool is ready
+    if (!isCooling && eff.bestReadyPool && eff.activePool) {
+      const switchBanner = createEl(
+        'div',
+        'rounded-xl bg-amber-500/10 border border-amber-500/35 px-3 py-2.5 flex items-center justify-between gap-2'
+      );
+      const msgWrap = createEl('div', 'min-w-0');
+      msgWrap.appendChild(
+        createEl('p', 'text-xs font-medium text-amber-200 truncate', `${eff.activePool.label} hit its limit`)
+      );
+      msgWrap.appendChild(
+        createEl('p', 'text-xs text-slate-300 truncate tabular-nums', `${formatPoolRemainingText(eff.bestReadyPool)}`)
+      );
+      const useNextBtn = createEl(
+        'button',
+        'ds-btn ds-btn-primary ds-btn-sm shrink-0',
+        `Use ${eff.bestReadyPool.label}`
+      );
+      useNextBtn.type = 'button';
+      useNextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (window.UXModule && window.UXModule.haptic) window.UXModule.haptic(8);
+        useAccountAndOpen(slot, eff.bestReadyPool);
+      });
+      switchBanner.appendChild(msgWrap);
+      switchBanner.appendChild(useNextBtn);
+      card.appendChild(switchBanner);
+    }
+
     // Card footer actions: cooling cards show one calm action ("Go to ready AI")
     const actions = createEl('div', 'mt-auto pt-1 flex items-center gap-2');
 
     if (isCooling) {
-      const readyAlt = state.slots.find((s) => s.id !== slot.id && s.status === 'ready') || null;
+      const readyAlt = state.slots.find((s) => s.id !== slot.id && !getEffectiveSlotState(s, nowMs).isEffectivelyCooling) || null;
       const altBtn = createEl(
         'button',
         'flex-1 ds-btn ds-btn-secondary',
@@ -1931,20 +2194,25 @@
 
     document.querySelectorAll('.slot-card').forEach((card) => {
       const slot = findSlot(card.dataset.slotId);
-      if (!slot || slot.status === 'ready' || !slot.resetAt) return;
-      const remaining = Math.max(0, slot.resetAt - nowMs);
+      if (!slot) return;
+      const eff = getEffectiveSlotState(slot, nowMs);
+      const targetResetAt = slot.status !== 'ready' && slot.resetAt ? slot.resetAt : eff.allAccountsLimited ? eff.earliestResetAt : null;
+      if (!targetResetAt) return;
+      const remaining = Math.max(0, targetResetAt - nowMs);
       const timerEl = card.querySelector('[data-role="countdown"]');
       if (timerEl) timerEl.textContent = formatCountdown(remaining);
-      const pct = getProgressPercent(slot, nowMs);
-      const fillEl = card.querySelector('[data-role="progress-fill"]');
-      if (fillEl) fillEl.style.width = `${pct}%`;
-      const pctBadge = card.querySelector('[data-role="cb-pct"]');
-      if (pctBadge) pctBadge.textContent = `${Math.round(pct)}%`;
+      if (slot.status !== 'ready' && slot.resetAt) {
+        const pct = getProgressPercent(slot, nowMs);
+        const fillEl = card.querySelector('[data-role="progress-fill"]');
+        if (fillEl) fillEl.style.width = `${pct}%`;
+        const pctBadge = card.querySelector('[data-role="cb-pct"]');
+        if (pctBadge) pctBadge.textContent = `${Math.round(pct)}%`;
+      }
       if (shouldAnnounceSr) {
         const srEl = card.querySelector('[data-role="sr-status"]');
         if (srEl) {
           const info = getStatusDisplay(slot);
-          srEl.textContent = `${slot.name} ${info.label}, ${formatCountdown(remaining)} remaining`;
+          srEl.textContent = `${slot.name} ${eff.allAccountsLimited ? 'Limit hit' : info.label}, ${formatCountdown(remaining)} remaining`;
         }
       }
     });
@@ -1979,6 +2247,7 @@
 
   const MODAL_TOP_ORDER = [
     'modal-confirm',
+    'modal-sync-conflict',
     'modal-onboarding',
     'help-drawer',
     'modal-handoff',
@@ -1987,6 +2256,7 @@
     'modal-task-switch',
     'modal-task-form',
     'modal-roles',
+    'modal-switch-account',
     'modal-hit-limit',
     'modal-slot-form',
     'modal-pool-form',
@@ -2237,7 +2507,73 @@
   /* Modal 2: Hit Limit                                                       */
   /* ------------------------------------------------------------------------ */
 
-  function openHitLimitModal(slotId) {
+  function renderHitLimitAccountPicker(slot, preferredPoolId = null) {
+    const wrap = $('hit-limit-account-wrap');
+    const list = $('hit-limit-account-list');
+    const labelEl = $('hit-limit-account-label');
+    if (!wrap || !list) return;
+    const pools = getPoolsForSlot(slot.id);
+    list.innerHTML = '';
+    if (pools.length === 0) {
+      hitLimitPoolId = null;
+      hideEl(wrap);
+      return;
+    }
+
+    const nowMs = Date.now();
+    const defaultPool =
+      (preferredPoolId && pools.find((p) => p.id === preferredPoolId)) ||
+      (slot.activeAccountId && pools.find((p) => p.id === slot.activeAccountId)) ||
+      pools.find((p) => isPoolReadyStatus(p, nowMs)) ||
+      pools[0];
+    hitLimitPoolId = defaultPool ? defaultPool.id : null;
+
+    if (labelEl) {
+      labelEl.textContent =
+        pools.length > 1 ? 'Which account hit its limit?' : 'Account';
+    }
+
+    pools.forEach((p) => {
+      const isSelected = p.id === hitLimitPoolId;
+      const isLimited = isPoolLimited(p, nowMs);
+      const btn = createEl(
+        'button',
+        `w-full min-h-[44px] px-3 py-2 rounded-lg border text-left flex items-center justify-between gap-2 transition-colors ${
+          isSelected
+            ? 'border-amber-500/60 bg-amber-500/15 text-slate-100'
+            : 'border-borderSubtle bg-canvas text-slate-300 hover:bg-surfaceHover'
+        }`
+      );
+      btn.type = 'button';
+      btn.dataset.poolId = p.id;
+      btn.setAttribute('aria-pressed', String(isSelected));
+      const left = createEl('span', 'text-sm font-medium truncate', p.label);
+      const right = createEl(
+        'span',
+        `text-xs tabular-nums shrink-0 ${isLimited ? 'text-red-300' : 'text-slate-400'}`,
+        isLimited ? `Limit hit · ${formatClockTime(p.limitedUntil)}` : formatPoolRemainingText(p)
+      );
+      btn.appendChild(left);
+      btn.appendChild(right);
+      btn.addEventListener('click', () => {
+        hitLimitPoolId = p.id;
+        list.querySelectorAll('button').forEach((b) => {
+          const sel = b.dataset.poolId === hitLimitPoolId;
+          b.setAttribute('aria-pressed', String(sel));
+          b.classList.toggle('border-amber-500/60', sel);
+          b.classList.toggle('bg-amber-500/15', sel);
+          b.classList.toggle('text-slate-100', sel);
+          b.classList.toggle('border-borderSubtle', !sel);
+          b.classList.toggle('bg-canvas', !sel);
+          b.classList.toggle('text-slate-300', !sel);
+        });
+      });
+      list.appendChild(btn);
+    });
+    showEl(wrap);
+  }
+
+  function openHitLimitModal(slotId, preferredPoolId = null) {
     const slot = findSlot(slotId);
     if (!slot) return;
     hitLimitSlotId = slotId;
@@ -2257,6 +2593,7 @@
     $('hit-limit-subtitle').textContent = `Default rule: ${getResetRuleLabel(slot)}`;
     $('input-hit-prompt').value = '';
 
+    renderHitLimitAccountPicker(slot, preferredPoolId);
     updateHitLimitButtonsUI();
     updateHitLimitPreview();
     openModal('modal-hit-limit');
@@ -2754,6 +3091,236 @@
     showToast('Backup exported (Telegram details not included)', 'success');
   }
 
+  function buildExtensionSnapshot() {
+    const tools = (Array.isArray(state.slots) ? state.slots : []).map((s) => ({
+      id: typeof s.id === 'string' ? s.id : '',
+      name: typeof s.name === 'string' ? s.name : 'Tool',
+      launchUrl: typeof s.launchUrl === 'string' ? s.launchUrl : '',
+      activeAccountId: typeof s.activeAccountId === 'string' ? s.activeAccountId : '',
+    }));
+    const accounts = (Array.isArray(state.pools) ? state.pools : []).map((p) => ({
+      id: typeof p.id === 'string' ? p.id : '',
+      toolId: typeof p.slotId === 'string' ? p.slotId : '',
+      label: typeof p.label === 'string' ? p.label : 'Account',
+      limitedUntil:
+        typeof p.limitedUntil === 'number' && Number.isFinite(p.limitedUntil) ? p.limitedUntil : null,
+      quotaTotal:
+        typeof p.quotaTotal === 'number' && Number.isFinite(p.quotaTotal) && p.quotaTotal >= 0
+          ? Math.floor(p.quotaTotal)
+          : 0,
+      quotaUsed:
+        typeof p.quotaUsed === 'number' && Number.isFinite(p.quotaUsed) && p.quotaUsed >= 0
+          ? Math.floor(p.quotaUsed)
+          : 0,
+      quotaUnit: p.quotaUnit === 'requests' ? 'requests' : 'tokens',
+      resetAt: typeof p.resetAt === 'number' && Number.isFinite(p.resetAt) ? p.resetAt : null,
+      starred: Boolean(p.starred),
+    }));
+    return { tools, accounts };
+  }
+
+  function postExtensionSnapshot() {
+    if (window.location.protocol === 'file:') return;
+    const origin = window.location.origin;
+    if (!origin || origin === 'null') return;
+    try {
+      window.postMessage(
+        {
+          source: 'ai-master-dashboard-app',
+          type: 'SNAPSHOT',
+          payload: buildExtensionSnapshot(),
+        },
+        origin
+      );
+    } catch {
+      // Ignore postMessage errors in restricted contexts
+    }
+  }
+
+  let extensionBridgeInitialized = false;
+  function initExtensionBridge() {
+    if (extensionBridgeInitialized) return;
+    if (window.location.protocol === 'file:') return;
+    const origin = window.location.origin;
+    if (!origin || origin === 'null') return;
+    extensionBridgeInitialized = true;
+
+    window.addEventListener('message', (event) => {
+      if (event.source !== window || event.origin !== origin) return;
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object' || msg.source !== 'ai-master-dashboard-ext') return;
+
+      if (msg.type === 'REQUEST_SNAPSHOT') {
+        postExtensionSnapshot();
+        return;
+      }
+
+      if (msg.type === 'SET_ACTIVE_ACCOUNT') {
+        const payload = msg.payload;
+        if (!payload || typeof payload !== 'object') return;
+        const toolId = typeof payload.toolId === 'string' ? payload.toolId.trim() : '';
+        const accountId = typeof payload.accountId === 'string' ? payload.accountId.trim() : '';
+        if (!toolId || !accountId) return;
+
+        const slot = findSlot(toolId);
+        const pool = state.pools.find((p) => p && p.id === accountId && p.slotId === toolId);
+        if (!slot || !pool) return;
+        if (slot.activeAccountId === accountId) return;
+
+        slot.activeAccountId = accountId;
+        saveState();
+        notifyDataChanged();
+        return;
+      }
+
+      if (msg.type === 'AUTO_USAGE_BATCH') {
+        const payload = msg.payload;
+        if (!payload || typeof payload !== 'object' || !Array.isArray(payload.events)) return;
+        const allowedHosts = new Set([
+          'chat.qwen.ai',
+          'chatgpt.com',
+          'claude.ai',
+          'gemini.google.com',
+          'chat.deepseek.com',
+        ]);
+        const ackedIds = [];
+        let changed = false;
+
+        payload.events.slice(0, 200).forEach((rawEv) => {
+          if (!rawEv || typeof rawEv !== 'object') return;
+          const evId = typeof rawEv.id === 'string' ? rawEv.id.trim().slice(0, 64) : '';
+          const siteHost = typeof rawEv.siteHost === 'string' ? rawEv.siteHost.trim().toLowerCase() : '';
+          if (!evId || !allowedHosts.has(siteHost)) return;
+
+          // Always ACK duplicates so the extension clears them from its queue
+          if (state.usageLog.some((e) => e && e.autoEventId === evId)) {
+            ackedIds.push(evId);
+            return;
+          }
+
+          const requests =
+            typeof rawEv.requests === 'number' && Number.isFinite(rawEv.requests)
+              ? Math.min(1, Math.max(0, Math.floor(rawEv.requests)))
+              : 0;
+          const estTokens =
+            typeof rawEv.estTokens === 'number' && Number.isFinite(rawEv.estTokens)
+              ? Math.min(500000, Math.max(0, Math.floor(rawEv.estTokens)))
+              : 0;
+          const rateLimited = Boolean(rawEv.rateLimited);
+          const retryAfterSec =
+            typeof rawEv.retryAfterSec === 'number' && Number.isFinite(rawEv.retryAfterSec) && rawEv.retryAfterSec > 0
+              ? Math.min(86400, Math.max(1, Math.floor(rawEv.retryAfterSec)))
+              : null;
+          const evTs =
+            typeof rawEv.ts === 'number' && Number.isFinite(rawEv.ts) && rawEv.ts > 0
+              ? Math.floor(rawEv.ts)
+              : Date.now();
+
+          // Resolve matching pool whose linked tool matches siteHost
+          const matchesSite = (slot) => {
+            if (!slot || typeof slot.launchUrl !== 'string') return false;
+            try {
+              const h = new URL(slot.launchUrl).hostname.toLowerCase();
+              if (h === siteHost) return true;
+              if (siteHost === 'chatgpt.com' && h === 'chat.openai.com') return true;
+              return false;
+            } catch {
+              return false;
+            }
+          };
+          const accountId = typeof rawEv.accountId === 'string' ? rawEv.accountId.trim() : '';
+          let pool = accountId ? findPool(accountId) : null;
+          if (pool && !matchesSite(findSlot(pool.slotId))) {
+            pool = null;
+          }
+          if (!pool) {
+            const matchingSlot = state.slots.find(matchesSite);
+            if (matchingSlot) {
+              pool = getActivePoolForSlot(matchingSlot) || getPoolsForSlot(matchingSlot.id)[0] || null;
+            }
+          }
+          if (!pool) {
+            ackedIds.push(evId);
+            return;
+          }
+
+          if (requests > 0) {
+            const isReq = pool.quotaUnit === 'requests';
+            const units = isReq ? requests : estTokens;
+            const noteText = rateLimited
+              ? `Estimated (auto: ${siteHost} · rate limit)`
+              : `Estimated (auto: ${siteHost})`;
+            if (window.LogModule && typeof window.LogModule.recordUsage === 'function') {
+              window.LogModule.recordUsage({
+                poolId: pool.id,
+                taskType: 'fast_chat',
+                tokensEstimated: estTokens,
+                units,
+                note: noteText,
+                estimated: true,
+                autoSource: siteHost,
+                autoEventId: evId,
+                ts: evTs,
+              });
+            } else {
+              if (!pool.resetAt) {
+                pool.resetAt = calculateResetTimestamp(pool.resetRule, pool.customMinutes || null, evTs);
+              }
+              pool.quotaUsed = Math.max(0, (pool.quotaUsed || 0) + units);
+              state.usageLog.unshift({
+                id: generateId('log'),
+                ts: evTs,
+                poolId: pool.id,
+                taskType: 'fast_chat',
+                tokensEstimated: estTokens,
+                units,
+                note: noteText,
+                cycleResetAt: pool.resetAt,
+                estimated: true,
+                autoSource: siteHost,
+                autoEventId: evId,
+              });
+            }
+            pool.quotaEstimated = true;
+            pool.lastAutoSource = siteHost;
+            changed = true;
+          }
+
+          if (rateLimited) {
+            const until = evTs + Math.max(60, retryAfterSec || 3600) * 1000;
+            if (!pool.limitedUntil || until > pool.limitedUntil) {
+              pool.limitedUntil = until;
+              changed = true;
+            }
+          }
+
+          ackedIds.push(evId);
+        });
+
+        if (changed) {
+          saveState();
+          notifyDataChanged();
+        }
+        if (ackedIds.length > 0) {
+          try {
+            window.postMessage(
+              {
+                source: 'ai-master-dashboard-app',
+                type: 'AUTO_USAGE_ACK',
+                payload: { ids: ackedIds },
+              },
+              origin
+            );
+          } catch {
+            // Ignore
+          }
+        }
+      }
+    });
+
+    postExtensionSnapshot();
+  }
+
   function notifyDataChanged() {
     renderActiveView();
     if (activeTab !== 'dashboard') {
@@ -2767,6 +3334,7 @@
       if (typeof window.UXModule.updateLastUpdatedLabel === 'function') window.UXModule.updateLastUpdatedLabel();
     }
     updateBackupStats();
+    postExtensionSnapshot();
   }
 
   function openSettingsModal() {
@@ -3075,6 +3643,23 @@
 
     $('input-hit-custom-minutes').addEventListener('input', updateHitLimitPreview);
 
+    const switchUseBtn = $('btn-switch-account-use');
+    if (switchUseBtn) {
+      switchUseBtn.addEventListener('click', () => {
+        if (!switchAccountTarget) {
+          closeModal('modal-switch-account');
+          return;
+        }
+        const slot = findSlot(switchAccountTarget.slotId);
+        const pool = findPool(switchAccountTarget.poolId);
+        switchAccountTarget = null;
+        closeModal('modal-switch-account');
+        if (slot && pool) {
+          useAccountAndOpen(slot, pool);
+        }
+      });
+    }
+
     $('form-hit-limit').addEventListener('submit', (e) => {
       e.preventDefault();
       const slot = findSlot(hitLimitSlotId);
@@ -3089,15 +3674,43 @@
       }
 
       const nowMs = Date.now();
-      slot.status = hitLimitType;
-      slot.startedAt = nowMs;
-      slot.resetAt = calculateResetTimestamp(hitLimitPreset, customMins, nowMs);
-      slot.pendingVerify = false;
-
+      const targetResetAt = calculateResetTimestamp(hitLimitPreset, customMins, nowMs);
       const promptText = $('input-hit-prompt').value.trim();
       if (promptText) {
         slot.queuedTasks.push(promptText);
       }
+
+      const slotPools = getPoolsForSlot(slot.id);
+      const targetPool = hitLimitPoolId ? slotPools.find((p) => p.id === hitLimitPoolId) : null;
+
+      if (targetPool) {
+        // Only block this account, never the whole tool
+        targetPool.limitedUntil = targetResetAt;
+        if (slot.activeAccountId === targetPool.id || !slot.activeAccountId) {
+          slot.activeAccountId = targetPool.id;
+        }
+        saveState();
+        closeModal('modal-hit-limit');
+        notifyDataChanged();
+        if (window.TasksModule && typeof window.TasksModule.updateActiveTaskPill === 'function') {
+          window.TasksModule.updateActiveTaskPill();
+        }
+        if (window.RadarModule && typeof window.RadarModule.updateAlertBanner === 'function') {
+          window.RadarModule.updateAlertBanner();
+        }
+        const nextReady = getBestReadyPoolForSlot(slot.id, targetPool.id, nowMs);
+        if (nextReady) {
+          openSwitchAccountModal(slot, targetPool, nextReady);
+        } else {
+          showToast(`${targetPool.label} hit its limit — no other ready ${slot.name} account`, 'warning');
+        }
+        return;
+      }
+
+      slot.status = hitLimitType;
+      slot.startedAt = nowMs;
+      slot.resetAt = targetResetAt;
+      slot.pendingVerify = false;
 
       saveState();
       closeModal('modal-hit-limit');
@@ -3748,6 +4361,21 @@
     saveState,
     findSlot,
     findPool,
+    getPoolsForSlot,
+    isPoolLimited,
+    isPoolQuotaFull,
+    isPoolReadyStatus,
+    getPoolRemaining,
+    formatPoolRemainingText,
+    getActivePoolForSlot,
+    getBestReadyPoolForSlot,
+    setActivePoolForSlot,
+    useAccountAndOpen,
+    getEffectiveSlotState,
+    openHitLimitModal,
+    openSwitchAccountModal,
+    applySyncedState,
+    sanitizeState,
     notifyDataChanged,
     switchTab,
     getActiveTab: () => activeTab,
@@ -3804,6 +4432,10 @@
     if (window.UXModule && typeof window.UXModule.init === 'function') {
       window.UXModule.init();
     }
+    if (window.SyncModule && typeof window.SyncModule.init === 'function') {
+      window.SyncModule.init();
+    }
+    initExtensionBridge();
 
     if (migratedFrom === 'v2') {
       showToast('Migrated v2 data to v3 workflow model', 'success');

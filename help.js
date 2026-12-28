@@ -18,7 +18,7 @@
         }
       }
     } catch (_) {}
-    return 'v3.19.4';
+    return 'v3.19.11';
   })();
   const LAST_UPDATED = 'December 2026';
 
