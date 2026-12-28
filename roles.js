@@ -46,9 +46,9 @@
 
   function getPoolUnavailableReason(pool, nowMs = Date.now()) {
     const api = API();
-    if (!pool) return { readyAt: null, label: 'Missing pool' };
+    if (!pool) return { readyAt: null, label: 'Missing account' };
     const slot = api.findSlot(pool.slotId);
-    if (!slot) return { readyAt: null, label: 'No linked slot' };
+    if (!slot) return { readyAt: null, label: 'No linked AI tool' };
 
     const slotCooling = slot.status !== 'ready' && slot.resetAt && slot.resetAt > nowMs;
     const quotaFull = pool.quotaTotal > 0 && pool.quotaUsed >= pool.quotaTotal;
@@ -256,12 +256,12 @@
         'py-8 px-4 rounded-xl border border-dashed border-borderSubtle text-center text-sm text-slate-400 space-y-3'
       );
       box.appendChild(
-        api.createEl('p', '', 'Create quota pools in the Pools tab first, then assign default role chains here.')
+        api.createEl('p', '', 'Create accounts in the Accounts tab first, then assign default role chains here.')
       );
       const goBtn = api.createEl(
         'button',
         'min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
-        'Go to Pools'
+        'Go to Accounts'
       );
       goBtn.type = 'button';
       goBtn.addEventListener('click', () => {
@@ -274,12 +274,12 @@
     }
 
     const tipRow = api.createEl('div', 'flex items-center justify-between gap-2 text-xs text-slate-400');
-    tipRow.appendChild(api.createEl('span', '', 'Ordered fallback pools tried top-to-bottom per role.'));
+    tipRow.appendChild(api.createEl('span', '', 'Ordered fallback accounts tried top-to-bottom per role.'));
     if (window.HelpModule && typeof window.HelpModule.createTooltipButton === 'function') {
       tipRow.appendChild(
         window.HelpModule.createTooltipButton(
           'role_chain',
-          'Ordered backup pools tried in sequence when an AI hits its limit in Prompt Writer, Executor, or Reviewer.'
+          'Ordered backup accounts tried in sequence when an AI hits its limit in Prompt Writer, Executor, or Reviewer.'
         )
       );
     }
@@ -295,7 +295,7 @@
       const list = draftRoles[role];
       if (list.length === 0) {
         section.appendChild(
-          api.createEl('p', 'text-xs text-slate-500 italic', 'No pools assigned yet — pick one below.')
+          api.createEl('p', 'text-xs text-slate-500 italic', 'No accounts assigned yet — pick one below.')
         );
       } else {
         const rows = api.createEl('div', 'space-y-1.5');

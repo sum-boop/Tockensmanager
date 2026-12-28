@@ -175,13 +175,13 @@
       resetAt: null,
       rpmLimit: 0,
       rpdLimit: 0,
-      notes: 'Quick-added example pool',
+      notes: 'Quick-added example account',
       starred: true,
     };
     state.pools.push(pool);
     api.saveState();
     api.notifyDataChanged();
-    api.showToast('Added Claude Free #1 pool', 'success');
+    api.showToast('Added Claude Free #1 account', 'success');
   }
 
   /* ------------------------------------------------------------------------ */
@@ -611,13 +611,13 @@
       const idBlock = api.createEl('div', 'min-w-0 flex-1');
       const titleEl = api.createEl('h3', 'text-base font-semibold text-slate-100 truncate px-1 -mx-1', pool.label);
       makeInlineEdit(titleEl, pool.label, {
-        label: 'pool label',
+        label: 'account label',
         onSave: (val) => {
           if (val && val !== pool.label) {
             pool.label = val.slice(0, 50);
             api.saveState();
             api.notifyDataChanged();
-            api.showToast('Pool renamed', 'success');
+            api.showToast('Account renamed', 'success');
           } else {
             render();
           }
@@ -625,7 +625,7 @@
       });
       idBlock.appendChild(titleEl);
 
-      const metaParts = [slot ? slot.name : 'Unlinked slot'];
+      const metaParts = [slot ? slot.name : 'Unlinked AI tool'];
       if (pool.keyHint) metaParts.push(`Key ${pool.keyHint}`);
       metaParts.push(api.getResetRuleLabel(pool));
       idBlock.appendChild(api.createEl('p', 'text-xs text-slate-400 truncate mt-0.5', metaParts.join(' · ')));
@@ -645,7 +645,7 @@
         starBtn.textContent = pool.starred ? 'Starred' : 'Star';
       }
       starBtn.type = 'button';
-      starBtn.title = pool.starred ? 'Preferred pool (click to unstar)' : 'Mark as preferred for Router';
+      starBtn.title = pool.starred ? 'Preferred account (click to unstar)' : 'Mark as preferred for Router';
       starBtn.setAttribute('aria-label', pool.starred ? `Unstar ${pool.label}` : `Star ${pool.label}`);
       starBtn.addEventListener('click', () => {
         pool.starred = !pool.starred;
@@ -657,14 +657,14 @@
       top.appendChild(starBtn);
       card.appendChild(top);
 
-      // Quota display: large Intl-formatted remaining/total + unified bar (<70 neutral, 70-90 warning, >90 danger)
+      // Quota display: large single-line remaining ("37,550 left") + small total ("of 50,000 tokens") + unified bar
       const fmtNum = api.formatNumber || ((n) => String(Math.round(Number(n) || 0)));
       const unitWord = pool.quotaUnit === 'requests' ? 'requests' : 'tokens';
       const quotaBlock = api.createEl('div', 'space-y-2');
 
       if (isUnlimited) {
         quotaBlock.appendChild(
-          api.createEl('p', 'text-xl font-semibold text-slate-100 tracking-tight', t('unlimited', 'Unlimited'))
+          api.createEl('p', 'text-2xl font-semibold text-slate-100 leading-tight tracking-tight', t('unlimited', 'Unlimited'))
         );
         const unlEl = api.createEl(
           'p',
@@ -690,13 +690,21 @@
         });
         quotaBlock.appendChild(unlEl);
       } else {
-        // Large primary remaining / total line (e.g. "12,450 / 50,000 tokens left")
+        // Large primary remaining line (e.g. "37,550 left") + small total line below (e.g. "of 50,000 tokens")
+        const heroWrap = api.createEl('div', 'space-y-0.5');
         const heroLine = api.createEl(
           'p',
-          'font-mono tabular-nums text-xl font-semibold text-slate-100 leading-tight tracking-tight',
-          `${fmtNum(remaining)} / ${fmtNum(pool.quotaTotal)} ${unitWord} left`
+          'font-mono tabular-nums text-2xl font-semibold text-slate-100 leading-tight tracking-tight whitespace-nowrap truncate',
+          `${fmtNum(remaining)} left`
         );
-        quotaBlock.appendChild(heroLine);
+        const totalLine = api.createEl(
+          'p',
+          'font-mono tabular-nums text-xs text-slate-400',
+          `of ${fmtNum(pool.quotaTotal)} ${unitWord}`
+        );
+        heroWrap.appendChild(heroLine);
+        heroWrap.appendChild(totalLine);
+        quotaBlock.appendChild(heroWrap);
 
         // Status word + icon (never color alone) + inline-editable used count
         const statusRow = api.createEl('div', 'flex items-center justify-between gap-2 text-xs');
@@ -711,7 +719,13 @@
         }
         statusWord.appendChild(
           document.createTextNode(
-            isExhausted ? 'Limit reached' : isDanger ? `Almost full · ${pct}% used` : isWarning ? `Warning · ${pct}% used` : `${pct}% used`
+            isExhausted
+              ? `Limit reached · ${pct}% used`
+              : isDanger
+                ? `Almost full · ${pct}% used`
+                : isWarning
+                  ? `Warning · ${pct}% used`
+                  : `${pct}% used`
           )
         );
         statusRow.appendChild(statusWord);
@@ -1181,7 +1195,7 @@
       if (typeof api.setFieldError === 'function') {
         api.setFieldError(labelEl, labelErr, t('errNameRequired', 'Enter a name for this account.'));
       } else {
-        api.showToast('Please enter a pool label', 'warning');
+        api.showToast('Please enter an account name', 'warning');
       }
       labelEl.focus();
       return;

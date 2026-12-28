@@ -1035,7 +1035,7 @@
   function openToolUrl(slot) {
     const safe = getSafeUrl(slot.launchUrl);
     if (!safe) {
-      showToast('Invalid launch URL. Edit this slot to fix it.', 'warning');
+      showToast('Invalid launch URL. Edit this AI tool to fix it.', 'warning');
       return;
     }
     const anchor = document.createElement('a');
@@ -2312,8 +2312,8 @@
     const isEdit = Boolean(slotId);
     const slot = isEdit ? findSlot(slotId) : null;
 
-    $('slot-form-title').textContent = isEdit ? 'Edit Slot' : 'Add Slot';
-    $('btn-slot-submit').textContent = isEdit ? 'Save Changes' : 'Add Slot';
+    $('slot-form-title').textContent = isEdit ? 'Edit AI Tool' : 'Add AI Tool';
+    $('btn-slot-submit').textContent = isEdit ? 'Save Changes' : 'Add AI Tool';
 
     $('input-slot-emoji').value = slot ? slot.emoji : '🤖';
     $('input-slot-name').value = slot ? slot.name : '';
@@ -2442,7 +2442,7 @@
     } catch {
       // Ignore
     }
-    el.textContent = `${state.slots.length} slots · ${taskCount} tasks · ${state.pools.length} pools · ${state.usageLog.length} logs · ${state.fallbackChains.length} chains · Last backup: ${lastBackupLabel}`;
+    el.textContent = `${state.slots.length} AI tools · ${taskCount} tasks · ${state.pools.length} accounts · ${state.usageLog.length} logs · ${state.fallbackChains.length} chains · Last backup: ${lastBackupLabel}`;
   }
 
   function updateWorkflowSettingsUI() {
@@ -2469,7 +2469,7 @@
       const prev = sel.value;
       sel.innerHTML = '';
       if (state.pools.length === 0) {
-        const opt = createEl('option', '', 'Add a pool first');
+        const opt = createEl('option', '', 'Add an account first');
         opt.value = '';
         sel.appendChild(opt);
         ta.value = '';
@@ -2592,7 +2592,7 @@
   function clearAllData() {
     openConfirm({
       title: 'Clear all dashboard data?',
-      message: 'This erases ai_dashboard_v3 (slots, tasks, pools, logs, chains, and settings) and old backups on this device (ai_dashboard_v2, ai_dashboard_v1, ai_dashboard_v3_corrupt, and last backup timestamp), then reloads defaults. Export a JSON backup first if you want to keep your data.',
+      message: 'This erases ai_dashboard_v3 (AI tools, tasks, accounts, logs, chains, and settings) and old backups on this device (ai_dashboard_v2, ai_dashboard_v1, ai_dashboard_v3_corrupt, and last backup timestamp), then reloads defaults. Export a JSON backup first if you want to keep your data.',
       confirmLabel: 'Clear All Data',
       onConfirm: () => {
         if (storageAvailable) {
@@ -3369,7 +3369,7 @@
         const sanitized = sanitizeState(parsed);
         openConfirm({
           title: 'Import backup?',
-          message: `Replace current data with ${sanitized.slots.length} slots, ${sanitized.pools.length} pools, ${sanitized.usageLog.length} logs, and ${sanitized.fallbackChains.length} chains?`,
+          message: `Replace current data with ${sanitized.slots.length} AI tools, ${sanitized.pools.length} accounts, ${sanitized.usageLog.length} logs, and ${sanitized.fallbackChains.length} chains?`,
           confirmLabel: 'Import Backup',
           onConfirm: () => {
             if (!sanitized.settings.telegramBotToken && state.settings.telegramBotToken) {
@@ -3385,7 +3385,7 @@
             updateNotificationSettingsUI();
             updateWorkflowSettingsUI();
             updateAccessibilitySettingsUI();
-            showToast(`Imported backup (${sanitized.slots.length} slots, ${sanitized.pools.length} pools)`, 'success');
+            showToast(`Imported backup (${sanitized.slots.length} AI tools, ${sanitized.pools.length} accounts)`, 'success');
           },
         });
       };
@@ -3396,7 +3396,7 @@
     $('btn-reset-defaults').addEventListener('click', () => {
       openConfirm({
         title: 'Restore default state?',
-        message: 'This resets slots to Gemini, Claude, Grok, and AI Studio and clears tasks, pools, logs, and chains in ai_dashboard_v3. Any v1/v2 backup keys are untouched.',
+        message: 'This resets AI tools to Gemini, Claude, Grok, and AI Studio and clears tasks, accounts, logs, and chains in ai_dashboard_v3. Any v1/v2 backup keys are untouched.',
         confirmLabel: 'Restore Defaults',
         onConfirm: () => {
           saveState(structuredCloneSafe(DEFAULT_STATE));
@@ -3808,7 +3808,7 @@
     if (migratedFrom === 'v2') {
       showToast('Migrated v2 data to v3 workflow model', 'success');
     } else if (migratedFrom === 'v1') {
-      showToast('Migrated v1 slots & settings to v3', 'success');
+      showToast('Migrated v1 AI tools & settings to v3', 'success');
     }
 
     if (tickIntervalId) clearInterval(tickIntervalId);

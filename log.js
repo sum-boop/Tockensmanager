@@ -118,7 +118,7 @@
 
     state.usageLog.forEach((entry) => {
       const pool = api.findPool(entry.poolId);
-      const poolName = pool ? pool.label : entry.poolId || 'Deleted pool';
+      const poolName = pool ? pool.label : entry.poolId || 'Deleted account';
       const units = typeof entry.units === 'number' ? entry.units : entry.tokensEstimated;
       const unit = pool ? (pool.quotaUnit === 'requests' ? 'req' : 'tok') : '';
       rows.push([
@@ -204,7 +204,7 @@
     const controls = api.createEl('div', 'grid grid-cols-1 sm:grid-cols-3 gap-3');
 
     const poolWrap = api.createEl('div');
-    const poolLbl = api.createEl('label', 'block text-xs font-medium text-slate-300 mb-1', 'Pool');
+    const poolLbl = api.createEl('label', 'block text-xs font-medium text-slate-300 mb-1', 'Account');
     poolLbl.setAttribute('for', 'log-pool-select');
     const poolSel = api.createEl(
       'select',
@@ -212,7 +212,7 @@
     );
     poolSel.id = 'log-pool-select';
     if (state.pools.length === 0) {
-      const opt = api.createEl('option', '', 'Add a pool first');
+      const opt = api.createEl('option', '', 'Add an account first');
       opt.value = '';
       poolSel.appendChild(opt);
     } else {
@@ -302,8 +302,8 @@
 
     if (state.pools.length === 0) {
       const linkRow = api.createEl('div', 'text-xs text-amber-300 flex items-center gap-2');
-      linkRow.appendChild(api.createEl('span', '', 'Add a quota pool before logging usage.'));
-      const goBtn = api.createEl('button', 'min-h-[44px] px-2 underline font-semibold hover:text-amber-200 inline-flex items-center', 'Go to Pools');
+      linkRow.appendChild(api.createEl('span', '', 'Add an account before logging usage.'));
+      const goBtn = api.createEl('button', 'min-h-[44px] px-2 underline font-semibold hover:text-amber-200 inline-flex items-center', 'Go to Accounts');
       goBtn.type = 'button';
       goBtn.addEventListener('click', () => api.switchTab('pools'));
       linkRow.appendChild(goBtn);
@@ -381,7 +381,7 @@
       visibleCount = PAGE_SIZE;
       api.notifyDataChanged();
       api.showToast(
-        `Logged ${typeof api.formatNumber === 'function' ? api.formatNumber(loggedAmount) : loggedAmount} ${unitLabel} to ${pool ? pool.label : 'pool'}`,
+        `Logged ${typeof api.formatNumber === 'function' ? api.formatNumber(loggedAmount) : loggedAmount} ${unitLabel} to ${pool ? pool.label : 'account'}`,
         'success'
       );
     });
@@ -413,8 +413,8 @@
       'select',
       'min-h-[40px] rounded-lg bg-surface border border-borderSubtle px-2.5 text-xs text-slate-200'
     );
-    fPool.setAttribute('aria-label', 'Filter logs by pool');
-    const allPoolOpt = api.createEl('option', '', 'All pools');
+    fPool.setAttribute('aria-label', 'Filter logs by account');
+    const allPoolOpt = api.createEl('option', '', 'All accounts');
     allPoolOpt.value = 'all';
     fPool.appendChild(allPoolOpt);
     state.pools.forEach((p) => {
@@ -540,7 +540,7 @@
       const top = api.createEl('div', 'flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm');
       const metaLeft = api.createEl('div', 'flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0');
       metaLeft.appendChild(
-        api.createEl('span', 'font-medium text-slate-100 truncate', pool ? pool.label : 'Deleted pool')
+        api.createEl('span', 'font-medium text-slate-100 truncate', pool ? pool.label : 'Deleted account')
       );
       const sep1 = api.createEl('span', 'text-slate-600', '·');
       sep1.setAttribute('aria-hidden', 'true');

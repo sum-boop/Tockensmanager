@@ -388,14 +388,14 @@
         'div',
         'py-14 px-6 rounded-xl border border-dashed border-borderSubtle bg-surface/50 text-center'
       );
-      empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No pools to track yet'));
+      empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No accounts to track yet'));
       empty.appendChild(
-        api.createEl('p', 'mt-1.5 text-sm text-slate-400', 'Add quota pools so Window Radar can show expiring time windows.')
+        api.createEl('p', 'mt-1.5 text-sm text-slate-400', 'Add accounts so Window Radar can show expiring time windows.')
       );
       const goBtn = api.createEl(
         'button',
         'mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
-        'Add First Pool'
+        'Add First Account'
       );
       goBtn.type = 'button';
       goBtn.addEventListener('click', () => api.switchTab('pools'));

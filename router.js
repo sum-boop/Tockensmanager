@@ -87,7 +87,7 @@
         reason = 'cooldown & quota exhausted';
       } else if (slotCooling) {
         readyAt = slot.resetAt;
-        reason = slot.status === 'exhausted' ? 'slot exhausted' : 'slot in cooldown';
+        reason = slot.status === 'exhausted' ? 'AI tool exhausted' : 'AI tool in cooldown';
       } else if (quotaExhausted && pool.resetAt && pool.resetAt > nowMs) {
         readyAt = pool.resetAt;
         reason = 'quota exhausted';
@@ -256,14 +256,14 @@
         'div',
         'py-12 px-6 rounded-xl border border-dashed border-borderSubtle bg-surface/50 text-center'
       );
-      empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No pools yet'));
+      empty.appendChild(api.createEl('p', 'text-base font-semibold text-slate-200', 'No accounts yet'));
       empty.appendChild(
-        api.createEl('p', 'mt-1.5 text-sm text-slate-400', 'Add at least one quota pool so the Router can rank your best option.')
+        api.createEl('p', 'mt-1.5 text-sm text-slate-400', 'Add at least one account so the Router can rank your best option.')
       );
       const goBtn = api.createEl(
         'button',
         'mt-5 min-h-[44px] px-5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors',
-        'Go to Pools'
+        'Go to Accounts'
       );
       goBtn.type = 'button';
       goBtn.addEventListener('click', () => api.switchTab('pools'));
@@ -279,10 +279,10 @@
       const earliest = findEarliestAvailability(matchingAll, nowMs);
       const msg =
         matchingAll.length === 0
-          ? `No pools are tagged for "${api.TASK_TYPE_LABELS[routerTaskType]}". Edit a pool to include this task type.`
+          ? `No accounts are tagged for "${api.TASK_TYPE_LABELS[routerTaskType]}". Edit an account to include this task type.`
           : earliest
-            ? `All matching pools are currently unavailable. Next up: ${earliest.pool.label} (${earliest.reason}) — ${api.formatClockTime(earliest.readyAt)} (${api.formatCountdown(earliest.readyAt - nowMs)}).`
-            : 'All matching pools are currently in cooldown or out of quota.';
+            ? `All matching accounts are currently unavailable. Next up: ${earliest.pool.label} (${earliest.reason}) — ${api.formatClockTime(earliest.readyAt)} (${api.formatCountdown(earliest.readyAt - nowMs)}).`
+            : 'All matching accounts are currently in cooldown or out of quota.';
 
       const empty = api.createEl(
         'div',
@@ -296,7 +296,7 @@
     const resultsHeading = api.createEl(
       'h3',
       'text-sm font-semibold text-slate-200 mb-3 tabular-nums',
-      `Recommended Pools (${ranked.length})`
+      `Recommended Accounts (${ranked.length})`
     );
     view.appendChild(resultsHeading);
 
@@ -391,7 +391,7 @@
             ? 'bg-accent hover:bg-accentHover text-slate-950'
             : 'border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300'
         }`,
-        'Use This Pool'
+        'Use This Account'
       );
       useBtn.type = 'button';
       useBtn.addEventListener('click', () => {
@@ -565,7 +565,7 @@
         api.createEl(
           'p',
           'text-xs text-slate-400 mt-0.5',
-          `${api.TASK_TYPE_LABELS[chain.taskType] || chain.taskType} · ${pools.length} ${pools.length === 1 ? 'pool' : 'pools'}`
+          `${api.TASK_TYPE_LABELS[chain.taskType] || chain.taskType} · ${pools.length} ${pools.length === 1 ? 'account' : 'accounts'}`
         )
       );
       top.appendChild(titleBlock);
@@ -588,7 +588,7 @@
       delBtn.addEventListener('click', () => {
         api.openConfirm({
           title: `Delete chain "${chain.name}"?`,
-          message: 'Your pools and slots will not be affected.',
+          message: 'Your accounts and AI tools will not be affected.',
           confirmLabel: 'Delete Chain',
           onConfirm: () => {
             const st = api.getState();
@@ -608,7 +608,7 @@
       // Ordered pool steps with quick up/down reorder
       if (pools.length === 0) {
         card.appendChild(
-          api.createEl('p', 'text-xs text-slate-400', 'No pools in this chain yet. Tap Edit to add pools.')
+          api.createEl('p', 'text-xs text-slate-400', 'No accounts in this chain yet. Tap Edit to add accounts.')
         );
       } else {
         const steps = api.createEl('div', 'space-y-2');
@@ -716,8 +716,8 @@
       // Status banner if no pool is ready
       if (pools.length > 0 && !firstReady) {
         const noticeText = earliest
-          ? `All pools in this chain are cooling or exhausted. Next up: ${earliest.pool.label} — ${api.formatClockTime(earliest.readyAt)} (${api.formatCountdown(earliest.readyAt - nowMs)}).`
-          : 'All pools in this chain are currently unavailable.';
+          ? `All accounts in this chain are cooling or exhausted. Next up: ${earliest.pool.label} — ${api.formatClockTime(earliest.readyAt)} (${api.formatCountdown(earliest.readyAt - nowMs)}).`
+          : 'All accounts in this chain are currently unavailable.';
         card.appendChild(
           api.createEl(
             'p',
@@ -755,8 +755,8 @@
         if (!target) {
           const nextAvail = findEarliestAvailability(pools, Date.now());
           const msg = nextAvail
-            ? `No pool ready — ${nextAvail.pool.label} is next ${api.formatClockTime(nextAvail.readyAt).toLowerCase()}`
-            : 'No pool in this chain is ready right now';
+            ? `No account ready — ${nextAvail.pool.label} is next ${api.formatClockTime(nextAvail.readyAt).toLowerCase()}`
+            : 'No account in this chain is ready right now';
           api.showToast(msg, 'warning');
           return;
         }
@@ -841,13 +841,13 @@
 
     // Selected ordered pools
     const orderWrap = api.createEl('div', 'space-y-2');
-    orderWrap.appendChild(api.createEl('p', 'text-xs font-medium text-slate-300', 'Pool Order (top = tried first)'));
+    orderWrap.appendChild(api.createEl('p', 'text-xs font-medium text-slate-300', 'Account Order (top = tried first)'));
     if (draftChainOrder.length === 0) {
       orderWrap.appendChild(
         api.createEl(
           'p',
           'py-3 px-3 rounded-lg border border-dashed border-borderSubtle text-xs text-slate-400 text-center',
-          'No pools added yet — pick one below.'
+          'No accounts added yet — pick one below.'
         )
       );
     } else {
@@ -925,7 +925,7 @@
       const addPoolBtn = api.createEl(
         'button',
         'min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 whitespace-nowrap shrink-0',
-        '+ Add Pool'
+        '+ Add Account'
       );
       addPoolBtn.type = 'button';
       addPoolBtn.addEventListener('click', () => {
@@ -941,7 +941,7 @@
       container.appendChild(addWrap);
     } else if (state.pools.length === 0) {
       container.appendChild(
-        api.createEl('p', 'text-xs text-amber-300', 'Add pools in the Pools tab before adding steps to a chain.')
+        api.createEl('p', 'text-xs text-amber-300', 'Add accounts in the Accounts tab before adding steps to a chain.')
       );
     }
   }

@@ -126,7 +126,7 @@
     const api = API();
     if (!poolId) return 'Unassigned';
     const pool = api.findPool(poolId);
-    if (!pool) return 'Deleted pool';
+    if (!pool) return 'Deleted account';
     const slot = api.findSlot(pool.slotId);
     return `${slot ? `${slot.emoji} ` : ''}${pool.label}`;
   }
@@ -584,7 +584,7 @@
         'div',
         'mb-4 px-4 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2'
       );
-      tip.appendChild(api.createEl('span', '', 'No default role chains set yet. Configure Prompt Writer, Executor, and Reviewer pools for smart switching.'));
+      tip.appendChild(api.createEl('span', '', 'No default role chains set yet. Configure Prompt Writer, Executor, and Reviewer accounts for smart switching.'));
       const cfgBtn = api.createEl('button', 'min-h-[44px] px-2 underline font-semibold hover:text-amber-100 whitespace-nowrap inline-flex items-center', 'Configure Roles');
       cfgBtn.type = 'button';
       cfgBtn.addEventListener('click', () => roles.openDefaultRolesModal());
@@ -837,7 +837,7 @@
         'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-red-500/35 bg-red-500/10 text-red-200 text-xs'
       );
       if (api.createIcon) warnEl.appendChild(api.createIcon('i-alert', 'ds-icon-sm'));
-      warnEl.appendChild(document.createTextNode('Referenced pool was deleted — open task to reassign.'));
+      warnEl.appendChild(document.createTextNode('Referenced account was deleted — open task to reassign.'));
       card.appendChild(warnEl);
     }
 
@@ -1051,7 +1051,7 @@
         'mb-4 px-4 py-3 rounded-xl border border-red-500/40 bg-red-500/10 text-red-200 text-xs flex flex-wrap items-center justify-between gap-2'
       );
       missBanner.appendChild(
-        api.createEl('span', '', 'Needs role reassignment: one or more pools referenced by this task were deleted.')
+        api.createEl('span', '', 'Needs role reassignment: one or more accounts referenced by this task were deleted.')
       );
       const fixBtn = api.createEl('button', 'underline font-semibold hover:text-red-100', 'Edit Task Chains');
       fixBtn.type = 'button';
@@ -1071,7 +1071,7 @@
         rTitleWrap.appendChild(
           window.HelpModule.createTooltipButton(
             'role_chain',
-            'Ordered backup pools tried in sequence when an AI hits its limit in Prompt Writer, Executor, or Reviewer.'
+            'Ordered backup accounts tried in sequence when an AI hits its limit in Prompt Writer, Executor, or Reviewer.'
           )
         );
       }
@@ -1328,7 +1328,7 @@
         : null;
       const other = next || state.pools.find((p) => p.id !== task.currentPoolId) || state.pools[0];
       if (!other) {
-        api.showToast('Add a quota pool first to hand off tasks', 'warning');
+        api.showToast('Add an account first to hand off tasks', 'warning');
         return;
       }
       openHandoffModal(task, other.id, task.currentRole || 'executor');
@@ -1498,8 +1498,8 @@
       primaryCls = 'border border-red-500/40 bg-red-500/15 text-red-200';
       primaryAction = () => handoffBtn.click();
     } else {
-      statusNote = state.pools.length === 0 ? 'Add a pool to link this task' : 'Ready to switch AI';
-      primaryLabel = state.pools.length === 0 ? 'Go to Pools' : 'Switch AI';
+      statusNote = state.pools.length === 0 ? 'Add an account to link this task' : 'Ready to switch AI';
+      primaryLabel = state.pools.length === 0 ? 'Go to Accounts' : 'Switch AI';
       primaryAction = () => {
         if (state.pools.length === 0) api.switchTab('pools');
         else handoffBtn.click();
