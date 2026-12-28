@@ -7,7 +7,19 @@
   'use strict';
 
   const API = () => window.AIDashboard;
-  const APP_VERSION = 'v3.7.0';
+  const APP_VERSION = (() => {
+    try {
+      const script = document.querySelector('script[src*="help.js"]');
+      if (script && script.src) {
+        const match = script.src.match(/[?&]v=([^&#]+)/);
+        if (match && match[1]) {
+          const v = decodeURIComponent(match[1]);
+          return v.startsWith('v') ? v : `v${v}`;
+        }
+      }
+    } catch (_) {}
+    return 'v3.19.4';
+  })();
   const LAST_UPDATED = 'December 2026';
 
   const SHORTCUTS = [

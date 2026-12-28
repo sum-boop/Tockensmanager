@@ -1073,7 +1073,7 @@
 
   .ds-chart-axis-text {
     fill: var(--color-text-muted);
-    font-size: 10px;
+    font-size: 12px;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
