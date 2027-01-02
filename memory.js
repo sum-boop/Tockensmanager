@@ -1630,6 +1630,8 @@
     const av = window.AuthVault;
     const configured = av ? av.isConfigured() : false;
     const ready = av ? av.isReady() : false;
+    const errText = av?.getError?.() || '';
+    const errDomain = av?.getErrorDomain?.() || '';
     return `
       <div class="mem-auth-lock" id="mem-auth-lock">
         <div class="mem-auth-lock-icon" aria-hidden="true">🔒</div>
@@ -1658,6 +1660,17 @@
             ${!ready ? 'Loading login…' : configured ? 'Sign in with Google to Unlock' : 'Login Unavailable'}
           </button>
         </div>
+        ${errDomain ? `
+          <div class="w-full p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-left space-y-2 text-xs">
+            <div class="font-semibold text-rose-300">Firebase rejected this exact domain:</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <code class="gh-setup-code flex-1" id="mem-err-domain-code">${esc(errDomain)}</code>
+              <button id="mem-copy-domain-btn" type="button" class="ds-btn ds-btn-secondary ds-btn-sm">Copy domain</button>
+            </div>
+            <div style="color:var(--color-text-muted)">
+              Add this exact domain (without <code>https://</code>) in <strong>Firebase Console → Authentication → Settings → Authorized domains</strong>, then refresh and sign in again.
+            </div>
+          </div>` : errText ? `<p class="text-xs text-rose-400 break-words" role="alert">${esc(errText)}</p>` : ''}
         ${ready && !configured ? '<p class="text-xs text-rose-400">Account sign-in is not configured on this host yet.</p>' : ''}
       </div>
     `;
@@ -1676,6 +1689,13 @@
           if (window.AuthVault && typeof window.AuthVault.signInWithGoogle === 'function') {
             window.AuthVault.signInWithGoogle();
           }
+        });
+      }
+      const copyDomBtn = container.querySelector('#mem-copy-domain-btn');
+      if (copyDomBtn) {
+        copyDomBtn.addEventListener('click', () => {
+          const dom = window.AuthVault?.getErrorDomain?.() || window.location.hostname;
+          copyText(dom, 'Domain copied');
         });
       }
       return;

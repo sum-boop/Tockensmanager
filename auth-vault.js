@@ -45,6 +45,8 @@ const state = {
   syncing: false,
   lastSyncedAt: 0,
   error: '',
+  errorCode: '',
+  errorDomain: '',
 };
 
 const listeners = new Set();
@@ -58,6 +60,9 @@ function notify() {
         configured: state.configured,
         user: state.user,
         lastSyncedAt: state.lastSyncedAt,
+        error: state.error,
+        errorCode: state.errorCode,
+        errorDomain: state.errorDomain,
       });
     } catch {
       // ignore listener error
@@ -281,6 +286,8 @@ async function signInWithGoogle() {
     return null;
   }
   state.error = '';
+  state.errorCode = '';
+  state.errorDomain = '';
   try {
     const cred = await signInWithPopup(auth, googleProvider);
     if (cred?.user) {
@@ -292,11 +299,15 @@ async function signInWithGoogle() {
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
       return null;
     }
+    state.errorCode = code;
+    state.errorDomain = code === 'auth/unauthorized-domain' ? window.location.hostname : '';
     state.error = code === 'auth/popup-blocked'
       ? 'Popup blocked — allow popups for this site and tap Sign in again.'
-      : (error?.message || 'Sign-in failed');
+      : code === 'auth/unauthorized-domain'
+        ? `This domain is not yet allowed in Firebase Auth: ${window.location.hostname}`
+        : `${code ? `${code}: ` : ''}${error?.message || 'Sign-in failed'}`;
     toast(state.error, 'error');
-    renderAccountWidgets();
+    notify();
     return null;
   }
 }
@@ -360,12 +371,25 @@ function renderAccountWidgets() {
       sidebarEl.querySelector('#auth-sync-btn')?.addEventListener('click', () => syncDashboardToCloud());
       sidebarEl.querySelector('#auth-signout-btn')?.addEventListener('click', signOutUser);
     } else {
+      const domainNotice = state.errorDomain
+        ? `<div class="mt-1.5 space-y-1 ds-sidebar-label">
+             <div class="text-[11px] text-rose-400 break-all">Unauthorized: <strong>${esc(state.errorDomain)}</strong></div>
+             <button id="auth-copy-domain-sidebar" type="button" class="ds-btn ds-btn-secondary ds-btn-sm w-full justify-center text-[11px]">Copy domain</button>
+           </div>`
+        : state.error
+          ? `<div class="mt-1.5 text-[11px] text-rose-400 break-words ds-sidebar-label">${esc(state.error)}</div>`
+          : '';
       sidebarEl.innerHTML = `
         <button id="auth-signin-sidebar" type="button" class="ds-btn ds-btn-primary w-full justify-center text-xs" ${!state.configured ? 'disabled' : ''}>
           <span class="ds-sidebar-label">${state.ready ? 'Sign in with Google' : 'Loading…'}</span>
         </button>
+        ${domainNotice}
       `;
       sidebarEl.querySelector('#auth-signin-sidebar')?.addEventListener('click', signInWithGoogle);
+      sidebarEl.querySelector('#auth-copy-domain-sidebar')?.addEventListener('click', () => {
+        const api = window.AIDashboard;
+        if (api && typeof api.copyText === 'function') api.copyText(state.errorDomain, 'Domain copied');
+      });
     }
   }
 }
@@ -418,6 +442,8 @@ window.AuthVault = {
   isSignedIn: () => Boolean(state.user),
   getUser: () => state.user,
   getError: () => state.error,
+  getErrorCode: () => state.errorCode,
+  getErrorDomain: () => state.errorDomain,
   signInWithGoogle,
   signOutUser,
   getIdToken,
