@@ -131,7 +131,12 @@
 
   function needsVaultAuth(url) {
     const u = String(url || '');
-    return u.startsWith('/api/vault/') || u.endsWith('/pull-to-vault') || u.endsWith('/push-from-vault');
+    return (
+      u.startsWith('/api/vault/') ||
+      u.endsWith('/pull-to-vault') ||
+      u.endsWith('/push-from-vault') ||
+      /\/api\/github\/repo\/[^/]+\/[^/]+\/(?:file|issues)$/.test(u)
+    );
   }
 
   async function apiJson(url, options = {}) {

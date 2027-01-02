@@ -60,19 +60,48 @@ export function getRedirectUri(callbackPath = '/auth/callback') {
   return `${getAppUrl()}${callbackPath}`;
 }
 
+export function getTrustedAppOrigins() {
+  const origins = new Set();
+  const raw = process.env['APP_URL'];
+  if (!raw || raw === 'MY_APP_URL') return origins;
+  try {
+    const parsed = new URL(raw);
+    origins.add(parsed.origin);
+    // AI Studio serves the same app across ais-dev-, ais-pre-, and ais-mob- with identical service suffix
+    const siblingMatch = parsed.hostname.match(/^ais-(?:dev|pre|mob)-(.+\.run\.app)$/i);
+    if (siblingMatch) {
+      const suffix = siblingMatch[1].toLowerCase();
+      origins.add(`${parsed.protocol}//ais-dev-${suffix}`);
+      origins.add(`${parsed.protocol}//ais-pre-${suffix}`);
+      origins.add(`${parsed.protocol}//ais-mob-${suffix}`);
+    }
+  } catch {
+    // ignore malformed APP_URL
+  }
+  return origins;
+}
+
 export function isAllowedRequestOrigin(originHeader, req = null) {
   if (!originHeader || typeof originHeader !== 'string') return false;
-  if (process.env['APP_URL'] && process.env['APP_URL'] !== 'MY_APP_URL') {
-    return originHeader === getExpectedOrigin();
+  if (req && req.headers && String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'same-origin') {
+    return true;
   }
-  if (!req) return false;
   try {
-    const originHost = new URL(originHeader).host.toLowerCase();
-    const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
-      .split(',')[0]
-      .trim()
-      .toLowerCase();
-    return Boolean(expectedHost && originHost === expectedHost);
+    const parsedOrigin = new URL(originHeader);
+    if (parsedOrigin.protocol !== 'http:' && parsedOrigin.protocol !== 'https:') return false;
+    const trusted = getTrustedAppOrigins();
+    if (trusted.has(parsedOrigin.origin)) return true;
+    if (!req || !req.headers) return false;
+    const originHost = parsedOrigin.host.toLowerCase();
+    const candidates = new Set();
+    const hostHdr = String(req.headers.host || '').trim().toLowerCase();
+    if (hostHdr) candidates.add(hostHdr);
+    const xfh = String(req.headers['x-forwarded-host'] || '');
+    for (const part of xfh.split(',')) {
+      const cleaned = part.trim().toLowerCase();
+      if (cleaned) candidates.add(cleaned);
+    }
+    return candidates.has(originHost);
   } catch {
     return false;
   }

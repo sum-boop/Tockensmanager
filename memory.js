@@ -44,6 +44,7 @@
     offline: false,
     requiresAuth: false,
     lastError: '',
+    inlineError: '',
     fetchSeq: 0,
     lastUid: '',
     authSubscribed: false,
@@ -174,6 +175,7 @@
     state.activity = [];
     state.lastCreatedToken = null;
     state.toolOutputText = '';
+    state.inlineError = '';
   }
 
   function ensureAuthSubscribed() {
@@ -235,7 +237,8 @@
         return apiFetch(url, options, true);
       }
       const detail = isJson && data && data.detail ? ` (${data.detail})` : '';
-      const err = new Error(((isJson && data && data.error) || `Request failed (${res.status})`) + detail);
+      const rawMsg = (isJson && data && data.error) || `Request failed (${res.status})`;
+      const err = new Error(rawMsg + detail);
       err.status = res.status;
       if (res.status === 401 && isJson && data && data.requiresAuth) {
         err.requiresAuth = true;
@@ -423,28 +426,43 @@
       state.offline = false;
       state.requiresAuth = false;
       state.lastError = '';
+      state.inlineError = '';
       state.notes = notesRes.notes || [];
 
       if (requestedSubTab === 'graph') {
-        const graphData = await apiFetch('/api/vault/graph');
-        if (seq !== state.fetchSeq) return;
-        state.graph = graphData;
+        try {
+          const graphData = await apiFetch('/api/vault/graph');
+          if (seq !== state.fetchSeq) return;
+          state.graph = graphData;
+        } catch (subErr) {
+          if (subErr?.requiresAuth) throw subErr;
+          state.inlineError = subErr?.message || 'Could not load knowledge graph';
+        }
       } else if (requestedSubTab === 'board') {
-        const boardData = await apiFetch('/api/vault/board');
-        if (seq !== state.fetchSeq) return;
-        state.board = boardData;
+        try {
+          const boardData = await apiFetch('/api/vault/board');
+          if (seq !== state.fetchSeq) return;
+          state.board = boardData;
+        } catch (subErr) {
+          if (subErr?.requiresAuth) throw subErr;
+          state.inlineError = subErr?.message || 'Could not load Kanban board';
+        }
       } else if (requestedSubTab === 'mcp') {
-        const [ag, ap, ac, tl] = await Promise.all([
+        const [agR, apR, acR, tlR] = await Promise.allSettled([
           apiFetch('/api/vault/agents'),
           apiFetch('/api/vault/approvals'),
           apiFetch('/api/vault/activity?limit=60'),
           state.tools.length ? Promise.resolve({ tools: state.tools }) : apiFetch('/api/vault/tools'),
         ]);
         if (seq !== state.fetchSeq) return;
-        state.agents = ag.agents || [];
-        state.approvals = ap.approvals || [];
-        state.activity = ac.activity || [];
-        state.tools = tl.tools || [];
+        const authFail = [agR, apR, acR, tlR].find((r) => r.status === 'rejected' && r.reason?.requiresAuth);
+        if (authFail) throw authFail.reason;
+        if (agR.status === 'fulfilled') state.agents = agR.value.agents || [];
+        if (apR.status === 'fulfilled') state.approvals = apR.value.approvals || [];
+        if (acR.status === 'fulfilled') state.activity = acR.value.activity || [];
+        if (tlR.status === 'fulfilled') state.tools = tlR.value.tools || [];
+        const firstFail = [agR, apR, acR, tlR].find((r) => r.status === 'rejected');
+        if (firstFail) state.inlineError = firstFail.reason?.message || 'Some MCP Hub data failed to load';
       }
 
       if (state.selectedNote && !state.editorDirty) {
@@ -466,7 +484,13 @@
       if (err && err.requiresAuth) {
         state.requiresAuth = true;
         state.offline = false;
+        state.inlineError = '';
         state.lastError = err.message || '';
+      } else if (state.overview) {
+        // Keep existing tabs & buttons usable instead of locking out the whole Memory view
+        state.offline = false;
+        state.inlineError = (err && err.message) || 'Vault request failed';
+        console.warn('[Memory Vault] Partial request failure:', state.inlineError);
       } else {
         state.offline = true;
         state.lastError = (err && err.message) || 'Vault request failed';
@@ -1786,6 +1810,16 @@
       return;
     }
 
+    const inlineErrBanner = state.inlineError
+      ? `<div class="mb-3 p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+           <span class="text-rose-300 break-words">${esc(state.inlineError)}</span>
+           <div class="flex items-center gap-2 shrink-0">
+             <button id="mem-inline-retry" type="button" class="ds-btn ds-btn-secondary ds-btn-sm">Retry</button>
+             <button id="mem-inline-dismiss" type="button" class="ds-btn ds-btn-ghost ds-btn-sm">Dismiss</button>
+           </div>
+         </div>`
+      : '';
+
     let body = '';
     if (state.subTab === 'notes') body = renderNotesView();
     else if (state.subTab === 'graph') body = renderGraphView();
@@ -1793,7 +1827,15 @@
     else if (state.subTab === 'mcp') body = renderMcpHubView();
     else body = renderConsoleView();
 
-    container.innerHTML = renderHeader() + body;
+    container.innerHTML = renderHeader() + inlineErrBanner + body;
+    container.querySelector('#mem-inline-retry')?.addEventListener('click', () => {
+      state.inlineError = '';
+      refreshAll();
+    });
+    container.querySelector('#mem-inline-dismiss')?.addEventListener('click', () => {
+      state.inlineError = '';
+      render();
+    });
     bindViewEvents(container);
   }
 

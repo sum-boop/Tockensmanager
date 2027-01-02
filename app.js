@@ -4550,6 +4550,7 @@
     switchTab,
     getActiveTab: () => activeTab,
     clearAllData,
+    applyPreferences,
     applyAccessibilitySettings,
   };
 
