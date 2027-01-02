@@ -135,10 +135,10 @@ function verifyWithCert(parts, _header, payload, signature, certPem, projectId) 
   if (typeof payload?.exp !== 'number' || payload.exp <= nowSec) {
     throw new Error('Firebase token expired');
   }
-  if (typeof payload?.iat !== 'number' || payload.iat > nowSec + 60) {
+  if (typeof payload?.iat !== 'number' || payload.iat > nowSec + 300) {
     throw new Error('Invalid token issued-at timestamp');
   }
-  if (typeof payload?.auth_time !== 'number' || payload.auth_time > nowSec + 60) {
+  if (typeof payload?.auth_time !== 'number' || payload.auth_time > nowSec + 300) {
     throw new Error('Invalid token auth_time');
   }
   if (payload?.email_verified !== true) {

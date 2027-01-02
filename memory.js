@@ -43,6 +43,8 @@
     loading: false,
     offline: false,
     requiresAuth: false,
+    lastError: '',
+    fetchSeq: 0,
     lastUid: '',
     authSubscribed: false,
     advancedMode: loadBoolPref(MODE_STORAGE_KEY, false),
@@ -203,7 +205,7 @@
     });
   }
 
-  async function apiFetch(url, options = {}) {
+  async function apiFetch(url, options = {}, _retried = false) {
     const method = (options.method || 'GET').toUpperCase();
     let headers = { ...(options.headers || {}) };
     if (method !== 'GET' && method !== 'HEAD') {
@@ -211,14 +213,27 @@
       if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
     }
     if (window.AuthVault && typeof window.AuthVault.getAuthHeaders === 'function') {
-      headers = await window.AuthVault.getAuthHeaders(headers);
+      if (_retried && typeof window.AuthVault.getIdToken === 'function') {
+        const fresh = await window.AuthVault.getIdToken(true);
+        if (fresh) headers.Authorization = `Bearer ${fresh}`;
+      } else {
+        headers = await window.AuthVault.getAuthHeaders(headers);
+      }
     }
-    const res = await fetch(url, { ...options, headers, credentials: 'same-origin', cache: 'no-store' });
+    const fetchOpts = { ...options, headers, credentials: 'same-origin', cache: 'no-store' };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' && !fetchOpts.signal) {
+      fetchOpts.signal = AbortSignal.timeout(12000);
+    }
+    const res = await fetch(url, fetchOpts);
     const ct = (res.headers.get('Content-Type') || '').toLowerCase();
     const isJson = ct.includes('application/json');
     const data = isJson ? await res.json() : await res.text();
     if (!res.ok) {
-      const err = new Error((isJson && data && data.error) || `Request failed (${res.status})`);
+      if (res.status === 401 && isJson && data && data.requiresAuth && !_retried && window.AuthVault?.isSignedIn?.()) {
+        return apiFetch(url, options, true);
+      }
+      const detail = isJson && data && data.detail ? ` (${data.detail})` : '';
+      const err = new Error(((isJson && data && data.error) || `Request failed (${res.status})`) + detail);
       err.status = res.status;
       if (res.status === 401 && isJson && data && data.requiresAuth) {
         err.requiresAuth = true;
@@ -354,6 +369,7 @@
       state.requiresAuth = true;
       state.offline = false;
       state.loading = false;
+      state.lastError = '';
       resetVaultState();
       render();
       return;
@@ -363,19 +379,13 @@
       render();
       return;
     }
+    const seq = ++state.fetchSeq;
+    const requestedSubTab = state.subTab;
     if (!silent) {
       state.loading = true;
       render();
     }
     try {
-      const overview = await apiFetch('/api/vault/overview');
-      state.overview = overview;
-      state.folders = overview.folders || [];
-      state.tags = overview.tags || [];
-      state.protocolVersion = overview.protocolVersion || '2025-03-26';
-      state.offline = false;
-      state.requiresAuth = false;
-
       const qs = new URLSearchParams();
       if (state.filterFolder) qs.set('folder', state.filterFolder);
       if (state.filterTag) qs.set('tag', state.filterTag);
@@ -383,20 +393,37 @@
       if (state.filterOutside) qs.set('outside', '1');
       if (state.searchQuery.trim()) qs.set('q', state.searchQuery.trim());
 
-      const notesRes = await apiFetch(`/api/vault/notes?${qs.toString()}`);
+      const [overview, notesRes] = await Promise.all([
+        apiFetch('/api/vault/overview'),
+        apiFetch(`/api/vault/notes?${qs.toString()}`),
+      ]);
+      if (seq !== state.fetchSeq) return;
+
+      state.overview = overview;
+      state.folders = overview.folders || [];
+      state.tags = overview.tags || [];
+      state.protocolVersion = overview.protocolVersion || '2025-03-26';
+      state.offline = false;
+      state.requiresAuth = false;
+      state.lastError = '';
       state.notes = notesRes.notes || [];
 
-      if (state.subTab === 'graph') {
-        state.graph = await apiFetch('/api/vault/graph');
-      } else if (state.subTab === 'board') {
-        state.board = await apiFetch('/api/vault/board');
-      } else if (state.subTab === 'mcp') {
+      if (requestedSubTab === 'graph') {
+        const graphData = await apiFetch('/api/vault/graph');
+        if (seq !== state.fetchSeq) return;
+        state.graph = graphData;
+      } else if (requestedSubTab === 'board') {
+        const boardData = await apiFetch('/api/vault/board');
+        if (seq !== state.fetchSeq) return;
+        state.board = boardData;
+      } else if (requestedSubTab === 'mcp') {
         const [ag, ap, ac, tl] = await Promise.all([
           apiFetch('/api/vault/agents'),
           apiFetch('/api/vault/approvals'),
           apiFetch('/api/vault/activity?limit=60'),
           state.tools.length ? Promise.resolve({ tools: state.tools }) : apiFetch('/api/vault/tools'),
         ]);
+        if (seq !== state.fetchSeq) return;
         state.agents = ag.agents || [];
         state.approvals = ap.approvals || [];
         state.activity = ac.activity || [];
@@ -407,29 +434,34 @@
         const stillExists = state.notes.find((n) => n.id === state.selectedNote.id);
         if (stillExists && !silent) {
           const detail = await apiFetch(`/api/vault/note?id=${encodeURIComponent(stillExists.id)}`);
+          if (seq !== state.fetchSeq) return;
           state.selectedNote = detail.note;
           state.selectedHistory = detail.history || [];
         }
       } else if (!state.selectedNote && state.notes.length > 0 && state.subTab === 'notes') {
         const detail = await apiFetch(`/api/vault/note?id=${encodeURIComponent(state.notes[0].id)}`);
+        if (seq !== state.fetchSeq) return;
         state.selectedNote = detail.note;
         state.selectedHistory = detail.history || [];
       }
     } catch (err) {
+      if (seq !== state.fetchSeq) return;
       if (err && err.requiresAuth) {
         state.requiresAuth = true;
         state.offline = false;
+        state.lastError = err.message || '';
       } else {
         state.offline = true;
-        if (!silent) {
-          console.warn('[Memory Vault] Backend unavailable:', err.message);
-        }
+        state.lastError = (err && err.message) || 'Vault request failed';
+        console.warn('[Memory Vault] Request failed:', state.lastError);
       }
     } finally {
-      state.loading = false;
-      render();
-      if (state.subTab === 'graph' && state.graph && !state.offline) {
-        window.requestAnimationFrame(() => initGraphCanvas());
+      if (seq === state.fetchSeq) {
+        state.loading = false;
+        render();
+        if (state.subTab === 'graph' && state.graph && !state.offline) {
+          window.requestAnimationFrame(() => initGraphCanvas());
+        }
       }
     }
   }
@@ -1711,15 +1743,27 @@
     }
 
     if (state.offline) {
+      const detail = state.lastError
+        ? `<p class="text-xs text-rose-400 break-words" role="alert">${esc(state.lastError)}</p>`
+        : `<p class="text-sm text-slate-400">The live MCP server and Markdown vault API are not reachable from this host (<code>${esc(window.location.protocol)}</code>).</p>`;
       container.innerHTML = `
-        <div class="mem-card p-6 space-y-2">
-          <h2 class="text-lg font-semibold text-slate-100">Memory &amp; MCP Vault</h2>
-          <p class="text-sm text-slate-400">The live MCP server and Markdown vault API are not reachable from this static host (<code>${esc(window.location.protocol)}</code>). Start the Node server (<code>npm run dev</code>) to enable all 42 MCP tools, graph visualization, Kanban board, and agent token governance.</p>
-          <button id="mem-retry-conn" type="button" class="ds-btn ds-btn-primary ds-btn-sm mt-2">Retry Connection</button>
+        <div class="mem-card p-6 space-y-2.5">
+          <h2 class="text-lg font-semibold" style="color:var(--color-text)">Memory &amp; MCP Vault</h2>
+          ${detail}
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="mem-retry-conn" type="button" class="ds-btn ds-btn-primary ds-btn-sm">Retry Connection</button>
+            ${window.AuthVault?.isSignedIn?.() ? '<button id="mem-offline-signout" type="button" class="ds-btn ds-btn-secondary ds-btn-sm">Sign out</button>' : ''}
+          </div>
         </div>
       `;
-      const retryBtn = document.getElementById('mem-retry-conn');
-      if (retryBtn) retryBtn.addEventListener('click', () => refreshAll());
+      document.getElementById('mem-retry-conn')?.addEventListener('click', () => {
+        state.offline = false;
+        state.lastError = '';
+        refreshAll();
+      });
+      document.getElementById('mem-offline-signout')?.addEventListener('click', () => {
+        window.AuthVault?.signOutUser?.();
+      });
       return;
     }
 
@@ -1739,12 +1783,15 @@
   /* ------------------------------------------------------------------------ */
 
   function bindViewEvents(root) {
-    // Simple / Pro mode toggle
+    // Simple / Pro mode toggle (instant UI switch, no network blocking!)
     root.querySelectorAll('[data-mem-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.advancedMode = btn.dataset.memMode === 'pro';
         saveBoolPref(MODE_STORAGE_KEY, state.advancedMode);
-        refreshAll({ silent: true });
+        render();
+        if (state.subTab === 'graph' && state.graph && !state.offline) {
+          window.requestAnimationFrame(() => initGraphCanvas());
+        }
       });
     });
 
@@ -1769,15 +1816,20 @@
       btn.addEventListener('click', () => {
         stopGraphSim();
         state.subTab = btn.dataset.memGoto;
+        render();
         refreshAll({ silent: true });
       });
     });
 
-    // Sub-tab switch
+    // Sub-tab switch (instant UI switch + background sync)
     root.querySelectorAll('[data-mem-subtab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         stopGraphSim();
         state.subTab = btn.dataset.memSubtab;
+        render();
+        if (state.subTab === 'graph' && state.graph && !state.offline) {
+          window.requestAnimationFrame(() => initGraphCanvas());
+        }
         refreshAll({ silent: true });
       });
     });
@@ -1802,7 +1854,12 @@
     const refreshBtn = root.querySelector('#mem-refresh-btn');
     if (refreshBtn) refreshBtn.addEventListener('click', () => refreshAll());
 
-    const newNoteAction = async () => {
+    const newNoteAction = async (ev) => {
+      const btn = ev?.currentTarget;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Creating…';
+      }
       const title = `Note ${new Date().toISOString().slice(11, 16).replace(':', '')}`;
       try {
         const res = await apiFetch('/api/vault/notes', {
@@ -1819,9 +1876,14 @@
         state.subTab = 'notes';
         state.editorDirty = false;
         toast('New note created', 'success');
+        render();
         await refreshAll({ silent: true });
       } catch (err) {
         toast(err.message, 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '+ New Note';
+        }
       }
     };
 
