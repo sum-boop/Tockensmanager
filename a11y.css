@@ -489,7 +489,7 @@ html:not([data-theme='light']) body:not(.hc-mode) #home-how-it-works h2 {
   color: #f1f3f4 !important;
 }
 
-html:not([data-theme='light']) body:not(.hc-mode) #home-how-it-works button {
+html:not([data-theme='light']) body:not(.hc-mode) #home-how-it-works button:not(.ux-goal-card) {
   border-radius: var(--radius-pill, 9999px) !important;
 }
 

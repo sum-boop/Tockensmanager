@@ -1,0 +1,148 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core zero-trust primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isSafeOptionalUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && (val.size() == 0 || val.matches('^https://.*'));
+    }
+
+    // Validation blueprint: UserProfile (used on BOTH create and update)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.email is string
+        && data.email.size() <= 160
+        && isSafeOptionalUrl(data.photoURL, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: DashboardSnapshot (used on BOTH create and update)
+    function isValidDashboardSnapshot(data, userId) {
+      return data.keys().hasAll(['ownerId', 'slotsCount', 'tasksCount', 'slots', 'tasks', 'preferences', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'slotsCount', 'tasksCount', 'slots', 'tasks', 'preferences', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.slotsCount is int
+        && data.slotsCount >= 0
+        && data.slotsCount <= 40
+        && data.tasksCount is int
+        && data.tasksCount >= 0
+        && data.tasksCount <= 80
+        && data.slots is list
+        && data.slots.size() <= 40
+        && (data.slots.size() == 0 || data.slots[0] is map)
+        && data.slots.size() == data.slotsCount
+        && data.tasks is list
+        && data.tasks.size() <= 80
+        && (data.tasks.size() == 0 || data.tasks[0] is map)
+        && data.tasks.size() == data.tasksCount
+        && data.preferences is map
+        && data.preferences.keys().hasAll(['theme', 'lang'])
+        && data.preferences.keys().hasOnly(['theme', 'lang'])
+        && data.preferences.theme in ['dark', 'light']
+        && data.preferences.lang is string
+        && data.preferences.lang.size() >= 1
+        && data.preferences.lang.size() <= 16
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasValidParentProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // Private per-user profile (contains PII: strictly owner-only, NO list enumeration)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Private per-user dashboard snapshot subcollection (Master Gate checks parent profile)
+      match /snapshots/{snapshotId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(snapshotId)
+          && hasValidParentProfile(userId);
+
+        allow list: if false;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(snapshotId)
+          && isValidDashboardSnapshot(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentProfile(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(snapshotId)
+          && isValidDashboardSnapshot(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['slotsCount', 'tasksCount', 'slots', 'tasks', 'preferences', 'updatedAt'])
+          && hasValidParentProfile(userId);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(snapshotId)
+          && hasValidParentProfile(userId);
+      }
+    }
+  }
+}

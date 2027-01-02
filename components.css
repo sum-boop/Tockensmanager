@@ -47,7 +47,7 @@
     border: 1px solid transparent;
     font-size: var(--text-14);
     font-weight: var(--weight-medium);
-    line-height: 1;
+    line-height: 1.25;
     white-space: nowrap;
     flex-shrink: 0;
     cursor: pointer;
@@ -118,7 +118,8 @@
   .ds-chart-card .ds-btn.ds-btn-secondary,
   .help-faq-item .ds-btn.ds-btn-secondary,
   .modal-panel .ds-btn.ds-btn-secondary {
-    background-color: #26272b;
+    background-color: var(--color-secondary-bg);
+    color: var(--color-secondary-text);
   }
 
   .slot-card .ds-btn.ds-btn-secondary:hover:not(:disabled),
@@ -127,7 +128,7 @@
   .ds-chart-card .ds-btn.ds-btn-secondary:hover:not(:disabled),
   .help-faq-item .ds-btn.ds-btn-secondary:hover:not(:disabled),
   .modal-panel .ds-btn.ds-btn-secondary:hover:not(:disabled) {
-    background-color: #303238;
+    background-color: var(--color-surface-hover);
   }
 
   .ds-btn.ds-btn-ghost {
@@ -473,11 +474,11 @@
   /* ====================================================================== */
   .ds-quick-bar {
     border-radius: var(--radius-pill);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background-color: rgba(27, 28, 31, 0.88);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-surface-elevated);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
-    box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.72);
+    box-shadow: var(--shadow-2);
     padding: 6px;
     display: flex;
     align-items: center;
@@ -486,7 +487,8 @@
   }
 
   .ds-quick-bar .ds-btn.ds-btn-secondary {
-    background-color: #26272b;
+    background-color: var(--color-secondary-bg);
+    color: var(--color-secondary-text);
   }
 
   .ds-quick-bar .ds-btn {
@@ -542,10 +544,21 @@
   }
 
   .nav-tab-label {
-    font-size: var(--text-12);
+    font-size: 0.7rem;
     font-weight: var(--weight-medium);
-    line-height: 1;
+    line-height: 1.25;
+    padding-bottom: 1px;
     white-space: nowrap;
+    letter-spacing: -0.01em;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (min-width: 420px) {
+    .nav-tab-label {
+      font-size: var(--text-12);
+    }
   }
 
   /* Desktop Sidebar Controls (>= 1024px) */
@@ -1003,8 +1016,8 @@
     align-items: center;
     padding: 4px;
     border-radius: var(--radius-pill);
-    border: 0;
-    background-color: #26272b;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-secondary-bg);
     gap: 2px;
   }
 
@@ -1027,9 +1040,10 @@
   }
 
   .ds-seg-btn.is-active {
-    background: #000000;
-    color: #ffffff;
-    font-weight: var(--weight-medium);
+    background: var(--color-bg);
+    color: var(--color-text);
+    box-shadow: var(--shadow-1);
+    font-weight: var(--weight-semibold);
   }
 
   .ds-chart-summary {
@@ -1076,4 +1090,98 @@
     font-size: 12px;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* ====================================================================== */
+  /* Settings Layout & Theme-Safe Switches                                  */
+  /* ====================================================================== */
+  [role='switch'] {
+    border: 1px solid transparent;
+  }
+
+  [role='switch'][aria-checked='false'] {
+    background-color: var(--color-border-strong);
+  }
+
+  [role='switch'][aria-checked='true'] {
+    background-color: var(--color-accent);
+  }
+
+  [role='switch'] > span {
+    background-color: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.30);
+  }
+
+  .settings-quick-card {
+    border-radius: 22px;
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-surface);
+    padding: 1.15rem;
+    box-shadow: var(--shadow-1);
+  }
+
+  .settings-group {
+    border-radius: 18px;
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-surface);
+    overflow: hidden;
+  }
+
+  .settings-group-danger {
+    border-color: var(--color-danger-border);
+  }
+
+  .settings-subcard {
+    border-radius: 14px;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-input-bg);
+    padding: 0.75rem 0.9rem;
+  }
+
+  .settings-search-wrap {
+    position: relative;
+  }
+
+  .settings-search-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 2.5rem 0 0.95rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-input-bg);
+    color: var(--color-text);
+    font-size: var(--text-14);
+  }
+
+  .settings-search-input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .settings-search-clear {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: var(--radius-pill);
+    color: var(--color-text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .settings-search-clear:hover {
+    color: var(--color-text);
+    background-color: var(--color-surface-hover);
+  }
+
+  .settings-kbd {
+    padding: 0.15rem 0.45rem;
+    border-radius: 6px;
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-surface);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-info-text);
   }

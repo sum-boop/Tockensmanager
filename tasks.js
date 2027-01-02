@@ -584,8 +584,8 @@
         'div',
         'mb-4 px-4 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2'
       );
-      tip.appendChild(api.createEl('span', '', 'No default role chains set yet. Configure Prompt Writer, Executor, and Reviewer accounts for smart switching.'));
-      const cfgBtn = api.createEl('button', 'min-h-[44px] px-2 underline font-semibold hover:text-amber-100 whitespace-nowrap inline-flex items-center', 'Configure Roles');
+      tip.appendChild(api.createEl('span', '', 'Tip (optional): Pick your favorite backup AIs so switching takes one tap when a limit hits.'));
+      const cfgBtn = api.createEl('button', 'min-h-[44px] px-2 underline font-semibold hover:text-amber-100 whitespace-nowrap inline-flex items-center', 'Pick Backup AIs');
       cfgBtn.type = 'button';
       cfgBtn.addEventListener('click', () => roles.openDefaultRolesModal());
       tip.appendChild(cfgBtn);

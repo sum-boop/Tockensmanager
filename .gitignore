@@ -10,6 +10,7 @@ server.js
 package.json
 package-lock.json
 bun.lock
+.memora-vault/
 
 # Do NOT ignore static deployment & PWA files:
 # icons/, manifest.json, sw.js, _headers, _redirects, _routes.json, wrangler.toml

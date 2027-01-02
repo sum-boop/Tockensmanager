@@ -16,7 +16,7 @@
     <meta name="theme-color" content="#000000" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self';"
+      content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://avatars.githubusercontent.com; font-src 'self'; connect-src 'self' https://api.telegram.org https://*.googleapis.com https://*.firebaseio.com https://www.gstatic.com wss://*.firebaseio.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; base-uri 'self'; object-src 'none'; form-action 'self';"
     />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -31,11 +31,13 @@
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./tokens.css?v=3.19.11" />
+    <link rel="stylesheet" href="./tokens.css?v=3.19.14" />
     <link rel="stylesheet" href="./base.css?v=3.19.11" />
-    <link rel="stylesheet" href="./components.css?v=3.19.11" />
-    <link rel="stylesheet" href="./layout.css?v=3.19.11" />
-    <link rel="stylesheet" href="./a11y.css?v=3.19.11" />
+    <link rel="stylesheet" href="./components.css?v=3.19.18" />
+    <link rel="stylesheet" href="./layout.css?v=3.19.14" />
+    <link rel="stylesheet" href="./a11y.css?v=3.19.14" />
+    <link rel="stylesheet" href="./memory.css?v=3.19.14" />
+    <link rel="stylesheet" href="./github.css?v=3.19.18" />
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="./tailwind-config.js?v=3.19.11"></script>
@@ -142,6 +144,20 @@
           <circle cx="12" cy="12" r="9" />
           <path d="M12 16v-4M12 8h.01" />
         </symbol>
+        <symbol id="i-memory" viewBox="0 0 24 24">
+          <circle cx="12" cy="5" r="2.2" />
+          <circle cx="5.5" cy="17.5" r="2.2" />
+          <circle cx="18.5" cy="17.5" r="2.2" />
+          <path d="M10.9 7L6.7 15.6M13.1 7l4.2 8.6M7.7 17.5h8.6" />
+        </symbol>
+        <symbol id="i-github" viewBox="0 0 24 24">
+          <path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" />
+        </symbol>
+        <symbol id="i-download" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </symbol>
       </defs>
     </svg>
 
@@ -184,7 +200,27 @@
           <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-log" /></svg>
           <span data-i18n="navLog" class="ds-sidebar-label">Log</span>
         </button>
+        <button type="button" data-tab="memory" class="ds-sidebar-btn sidebar-nav-btn" title="Memory & MCP">
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-memory" /></svg>
+          <span data-i18n="navMemory" class="ds-sidebar-label">Memory</span>
+        </button>
+        <button type="button" data-tab="github" class="ds-sidebar-btn sidebar-nav-btn" title="GitHub Hub">
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-github" /></svg>
+          <span data-i18n="navGitHub" class="ds-sidebar-label">GitHub</span>
+        </button>
       </nav>
+      <div class="mt-auto p-3 border-t space-y-2" style="border-color: var(--color-border)">
+        <div id="sidebar-account-slot"></div>
+        <button
+          id="btn-sidebar-install"
+          type="button"
+          class="is-hidden ds-btn ds-btn-secondary w-full justify-center text-xs"
+          title="Install app on Desktop or Mobile"
+        >
+          <svg class="ds-icon ds-icon-sm" aria-hidden="true"><use href="#i-download" /></svg>
+          <span class="ds-sidebar-label">Install App</span>
+        </button>
+      </div>
     </aside>
 
     <!-- Sticky Top Header (compact, single-row, 56px, solid surface) -->
@@ -207,6 +243,16 @@
           <button id="btn-add-slot" type="button" class="ds-btn ds-btn-primary">
             <svg class="ds-icon ds-icon-sm" aria-hidden="true"><use href="#i-plus" /></svg>
             <span data-i18n="addSlot">Add AI Tool</span>
+          </button>
+
+          <button
+            id="btn-open-github"
+            type="button"
+            aria-label="Open GitHub Hub"
+            title="GitHub Hub (G)"
+            class="ds-btn ds-btn-secondary ds-btn-icon"
+          >
+            <svg class="ds-icon" aria-hidden="true"><use href="#i-github" /></svg>
           </button>
 
           <button
@@ -274,38 +320,87 @@
           <span id="ptr-text">Pull to refresh</span>
         </div>
 
+        <!-- Install App Banner (auto-hidden when already running as installed PWA) -->
+        <div id="pwa-install-banner" class="is-hidden pwa-install-banner" role="region" aria-label="Install app">
+          <div class="pwa-install-banner-text">
+            <span class="pwa-install-banner-title">Install AI Master Dashboard</span>
+            <span id="pwa-install-banner-sub" class="pwa-install-banner-sub">Works like a native app on Phone &amp; Desktop — fast offline launch.</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-banner-install" type="button" class="ds-btn ds-btn-primary ds-btn-sm">Install App</button>
+            <button id="btn-banner-install-dismiss" type="button" class="ds-btn ds-btn-ghost ds-btn-icon" aria-label="Dismiss install banner" title="Dismiss">
+              <svg class="ds-icon ds-icon-sm" aria-hidden="true"><use href="#i-x" /></svg>
+            </button>
+          </div>
+        </div>
+
         <!-- Smart Suggestions Rotating Widget -->
         <div id="smart-suggestions-widget" class="is-hidden mb-4" aria-label="Smart suggestions"></div>
 
-        <!-- Dismissible "How it works" card (inline, remembered in settings.seenTooltips) -->
+        <!-- Dismissible "New here?" Quick-Start Hub (inline, remembered in settings.seenTooltips) -->
         <section
           id="home-how-it-works"
-          class="is-hidden mb-4 rounded-xl bg-surface border border-borderSubtle p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-          aria-label="How it works"
+          class="is-hidden mb-5 ux-quickstart"
+          aria-label="Quick start guide"
         >
-          <div class="min-w-0">
-            <h2 data-i18n="howItWorksTitle" class="text-sm font-semibold text-emerald-400">How it works</h2>
-            <p data-i18n="howItWorksBody" class="text-xs text-slate-300 mt-0.5 leading-relaxed">
-              Track AI cooldowns on Home, keep prompts safe in Tasks, and check limits in Accounts.
-            </p>
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div class="min-w-0">
+              <h2 data-i18n="howItWorksTitle" class="text-base font-semibold text-slate-100">New here? Pick what you want to do</h2>
+              <p data-i18n="howItWorksBody" class="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+                You don't need to learn everything at once. Tap any card below to start.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="btn-home-start-tour"
+                type="button"
+                data-i18n="startTourBtn"
+                class="ds-btn ds-btn-primary ds-btn-md whitespace-nowrap"
+              >
+                Start Tour
+              </button>
+              <button
+                id="btn-home-open-help"
+                type="button"
+                data-i18n="openHelpBtn"
+                class="ds-btn ds-btn-secondary ds-btn-md whitespace-nowrap"
+              >
+                Open Help
+              </button>
+              <button
+                id="btn-home-dismiss-hiw"
+                type="button"
+                data-i18n-aria="dismissLabel"
+                aria-label="Dismiss quick start card"
+                title="Hide guide"
+                class="min-h-[44px] min-w-[44px] rounded-full border border-borderSubtle bg-canvas hover:bg-surfaceHover text-slate-400 hover:text-slate-100 text-lg leading-none inline-flex items-center justify-center shrink-0 transition-colors"
+              >
+                ×
+              </button>
+            </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button
-              id="btn-home-open-help"
-              type="button"
-              data-i18n="openHelpBtn"
-              class="min-h-[44px] px-3.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap transition-colors"
-            >
-              Open Help
+
+          <div class="ux-quickstart-grid">
+            <button id="btn-home-goal-tools" type="button" class="ux-goal-card">
+              <div>
+                <p data-i18n="goalToolsTitle" class="ux-goal-title">1. Track AI Timers</p>
+                <p data-i18n="goalToolsDesc" class="ux-goal-desc">See which AI is ready right now, or start a timer when one runs out.</p>
+              </div>
+              <span data-i18n="goalToolsCta" class="ux-goal-cta">See tools below →</span>
             </button>
-            <button
-              id="btn-home-dismiss-hiw"
-              type="button"
-              data-i18n-aria="dismissLabel"
-              aria-label="Dismiss How it works card"
-              class="min-h-[44px] min-w-[44px] rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-slate-400 hover:text-slate-100 text-lg leading-none inline-flex items-center justify-center shrink-0 transition-colors"
-            >
-              ×
+            <button id="btn-home-goal-tasks" type="button" class="ux-goal-card">
+              <div>
+                <p data-i18n="goalTasksTitle" class="ux-goal-title">2. Save a Prompt or Task</p>
+                <p data-i18n="goalTasksDesc" class="ux-goal-desc">Keep your goal and text safe when switching from one AI to another.</p>
+              </div>
+              <span data-i18n="goalTasksCta" class="ux-goal-cta">Open Tasks →</span>
+            </button>
+            <button id="btn-home-goal-memory" type="button" class="ux-goal-card">
+              <div>
+                <p data-i18n="goalMemoryTitle" class="ux-goal-title">3. Write Notes &amp; Ideas</p>
+                <p data-i18n="goalMemoryDesc" class="ux-goal-desc">Use your notebook and simple To-Do board (AI app connect is optional).</p>
+              </div>
+              <span data-i18n="goalMemoryCta" class="ux-goal-cta">Open Memory →</span>
             </button>
           </div>
         </section>
@@ -422,468 +517,191 @@
       <!-- TAB 6: Window Radar (rendered by radar.js) -->
       <div id="view-radar" class="tab-view is-hidden" role="tabpanel" aria-label="Window Radar"></div>
 
-      <!-- TAB 7: Settings (full mobile-friendly tab view) -->
+      <!-- TAB 6B: Memory & MCP Vault (rendered by memory.js) -->
+      <div id="view-memory" class="tab-view is-hidden" role="tabpanel" aria-label="Memory Vault"></div>
+
+      <!-- TAB 6C: GitHub Hub & AI Bridge (rendered by github.js) -->
+      <div id="view-github" class="tab-view is-hidden" role="tabpanel" aria-label="GitHub Hub"></div>
+
+      <!-- TAB 7: Settings (clean, searchable, beginner-friendly view) -->
       <div id="view-settings" class="tab-view is-hidden" role="tabpanel" aria-label="Settings">
-        <div class="mb-5">
-          <h2 data-i18n="settingsTitle" class="text-xl font-semibold text-slate-100">Settings</h2>
-          <p data-i18n="settingsSubtitle" class="text-sm text-slate-400 mt-1">
-            Alerts, Telegram, language, display, and local backups.
-          </p>
+        <div class="mb-4 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div>
+            <h2 data-i18n="settingsTitle" class="text-xl font-semibold text-slate-100">Settings</h2>
+            <p data-i18n="settingsSubtitle" class="text-sm text-slate-400 mt-1">
+              Quickly change look, language, alerts, backups, and guides.
+            </p>
+          </div>
+          <div class="settings-search-wrap w-full sm:w-80 shrink-0">
+            <input
+              id="settings-search-input"
+              type="search"
+              data-i18n-placeholder="settingsSearchPlaceholder"
+              placeholder="Search settings (e.g. theme, sound, backup, telegram)…"
+              aria-label="Search settings"
+              class="settings-search-input"
+            />
+            <button
+              id="settings-search-clear"
+              type="button"
+              aria-label="Clear search"
+              class="settings-search-clear is-hidden"
+            >
+              ×
+            </button>
+          </div>
         </div>
 
-        <div class="space-y-3">
-          <!-- Group 1: Alerts & Telegram -->
-          <details class="help-faq-item rounded-xl bg-surface border border-borderSubtle overflow-hidden">
-            <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
+        <div id="settings-search-empty" class="is-hidden settings-quick-card mb-4 text-center space-y-2">
+          <p class="text-sm font-medium text-slate-200">No settings match your search.</p>
+          <button id="settings-search-reset" type="button" class="ds-btn ds-btn-secondary ds-btn-md">Clear Search</button>
+        </div>
+
+        <!-- Quick Essentials (always open at top — the settings people actually use) -->
+        <section
+          class="settings-quick-card mb-4 space-y-4"
+          data-settings-section="quick"
+          data-settings-keywords="theme dark light system language english hinglish font text size start screen home tasks sound chime compact cards look appearance"
+          aria-label="Quick essentials"
+        >
+          <div>
+            <h3 data-i18n="settingsQuickTitle" class="text-base font-semibold text-slate-100">Quick Essentials</h3>
+            <p data-i18n="settingsQuickDesc" class="text-xs text-slate-400 mt-0.5">The settings most people change first.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Theme -->
+            <div class="space-y-1.5">
+              <p data-i18n="themeLabel" class="text-xs font-medium text-slate-300">Theme</p>
+              <div class="inline-flex items-center p-1 rounded-xl bg-canvas border border-borderSubtle" role="radiogroup" aria-label="Theme">
+                <button type="button" data-theme-pref="system" role="radio" aria-checked="false" data-i18n="themeSystem" class="theme-mode-btn min-h-[40px] px-3.5 rounded-lg text-xs font-medium text-slate-300 transition-colors">System</button>
+                <button type="button" data-theme-pref="light" role="radio" aria-checked="false" data-i18n="themeLight" class="theme-mode-btn min-h-[40px] px-3.5 rounded-lg text-xs font-medium text-slate-300 transition-colors">Light</button>
+                <button type="button" data-theme-pref="dark" role="radio" aria-checked="true" data-i18n="themeDark" class="theme-mode-btn min-h-[40px] px-3.5 rounded-lg text-xs font-medium bg-surface text-slate-100 transition-colors">Dark</button>
+              </div>
+            </div>
+
+            <!-- Font Size -->
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-slate-300">Text Size</p>
+              <div class="inline-flex items-center p-1 rounded-xl bg-canvas border border-borderSubtle" role="radiogroup" aria-label="Font size">
+                <button type="button" data-font-size="small" role="radio" aria-checked="false" class="font-size-btn min-h-[40px] px-3.5 rounded-lg text-xs font-medium text-slate-300 transition-colors">Small</button>
+                <button type="button" data-font-size="normal" role="radio" aria-checked="true" class="font-size-btn min-h-[40px] px-3.5 rounded-lg text-xs font-medium bg-surface text-slate-100 transition-colors">Normal</button>
+                <button type="button" data-font-size="large" role="radio" aria-checked="false" class="font-size-btn min-h-[40px] px-3.5 rounded-lg text-xs font-medium text-slate-300 transition-colors">Large</button>
+              </div>
+            </div>
+
+            <!-- Language -->
+            <div>
+              <label for="pref-language" data-i18n="language" class="block text-xs font-medium text-slate-300 mb-1.5">Language</label>
+              <select id="pref-language" class="w-full min-h-[44px] rounded-xl bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                <option value="en">English</option>
+                <option value="hinglish">Hinglish</option>
+              </select>
+            </div>
+
+            <!-- Start Screen -->
+            <div>
+              <label for="pref-start-screen" data-i18n="startScreen" class="block text-xs font-medium text-slate-300 mb-1.5">Open first when app loads</label>
+              <select id="pref-start-screen" class="w-full min-h-[44px] rounded-xl bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                <option value="dashboard">Home (AI Tools &amp; Timers)</option>
+                <option value="tasks">Tasks (Saved Prompts)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            <div class="settings-subcard flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <h3 data-i18n="settingsAlertsTitle" class="text-sm font-semibold text-slate-100">Alerts &amp; Telegram</h3>
-                <p data-i18n="settingsAlertsDesc" class="text-xs text-slate-400 mt-0.5 truncate">Reset alerts, Telegram bot, and expiring warnings</p>
+                <p data-i18n="notifSound" class="text-xs font-semibold text-slate-100">Timer sound</p>
+                <p class="text-xs text-slate-400">Play a gentle chime when an AI is ready</p>
+              </div>
+              <button
+                id="toggle-notif-sound"
+                type="button"
+                role="switch"
+                aria-checked="false"
+                aria-label="Toggle notification sound"
+                class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors shrink-0"
+              >
+                <span id="toggle-notif-sound-knob" class="block h-6 w-6 rounded-full transition-transform translate-x-1"></span>
+              </button>
+            </div>
+
+            <div class="settings-subcard flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p data-i18n="compactMode" class="text-xs font-semibold text-slate-100">Compact cards</p>
+                <p data-i18n="compactModeDesc" class="text-xs text-slate-400">Fit more cards on screen, hide extra emojis</p>
+              </div>
+              <button
+                id="toggle-compact-mode"
+                type="button"
+                role="switch"
+                aria-checked="false"
+                aria-label="Toggle compact mode"
+                class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors shrink-0"
+              >
+                <span id="toggle-compact-mode-knob" class="block h-6 w-6 rounded-full transition-transform translate-x-1"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <div class="space-y-3">
+          <!-- Group 1: Backup & Install App -->
+          <details
+            class="help-faq-item settings-group"
+            data-settings-section="backup"
+            data-settings-keywords="backup export import restore download json csv install app pwa home screen sync phone computer"
+          >
+            <summary class="min-h-[60px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
+              <div class="min-w-0">
+                <h3 data-i18n="settingsBackupTitle" class="text-sm font-semibold text-slate-100">Backup &amp; Install App</h3>
+                <p data-i18n="settingsBackupDesc" class="text-xs text-slate-400 mt-0.5 truncate">Download a backup, restore saved data, or install to your home screen</p>
               </div>
               <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
             </summary>
             <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-5">
-              <!-- Browser notifications -->
+              <!-- Data backup -->
               <section class="space-y-3">
-                <div class="flex items-center justify-between gap-3">
-                  <div>
-                    <h4 class="text-sm font-semibold text-slate-100">Reset Notifications</h4>
-                    <p id="notif-status-text" class="text-xs text-slate-400 mt-0.5"></p>
-                  </div>
-                  <button
-                    id="toggle-notifications"
-                    type="button"
-                    role="switch"
-                    aria-checked="true"
-                    aria-label="Toggle reset notifications"
-                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-accent shrink-0"
-                  >
-                    <span
-                      id="toggle-notifications-knob"
-                      class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-6"
-                    ></span>
-                  </button>
+                <div>
+                  <h4 class="text-sm font-semibold text-slate-100">Save or Restore Your Data</h4>
+                  <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                    Everything stays safely inside this browser. Download a backup file before clearing browser history or switching devices.
+                  </p>
                 </div>
+                <p id="backup-stats" class="text-xs text-slate-400 tabular-nums"></p>
                 <div class="flex flex-wrap gap-2">
                   <button
-                    id="btn-request-notif"
+                    id="btn-export-data"
                     type="button"
-                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
+                    class="ds-btn ds-btn-primary ds-btn-md"
                   >
-                    Enable Browser Alerts
+                    Download Backup
                   </button>
-                  <button
-                    id="btn-test-notif"
-                    type="button"
-                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-                  >
-                    Send Test Alert
-                  </button>
-                </div>
-              </section>
-
-              <!-- Telegram reminder (optional, client-side only) -->
-              <section class="pt-4 border-t border-borderSubtle space-y-3">
-                <div>
-                  <h4 class="text-sm font-semibold text-slate-100">Telegram Reminder (Optional)</h4>
-                  <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                    Stored locally in this browser only. Sends a message when a timer hits 00:00:00.
-                  </p>
-                </div>
-                <div>
-                  <label for="input-telegram-token" class="block text-xs font-medium text-slate-300 mb-1">
-                    Bot Token
+                  <label class="ds-btn ds-btn-secondary ds-btn-md cursor-pointer">
+                    <span>Restore from Backup</span>
+                    <input id="input-import-data" type="file" accept="application/json" class="hidden" />
                   </label>
-                  <div class="flex gap-2">
-                    <input
-                      id="input-telegram-token"
-                      type="password"
-                      autocomplete="off"
-                      spellcheck="false"
-                      placeholder="123456789:ABCdef..."
-                      class="flex-1 min-w-0 min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
-                    />
-                    <button
-                      id="btn-toggle-telegram-token"
-                      type="button"
-                      aria-pressed="false"
-                      aria-label="Show or hide bot token"
-                      class="ds-btn ds-btn-secondary"
-                    >
-                      Show
-                    </button>
-                  </div>
-                  <p class="mt-1 text-xs text-slate-400">Auto-hides after 10 seconds if revealed.</p>
-                </div>
-                <div>
-                  <label for="input-telegram-chat-id" class="block text-xs font-medium text-slate-300 mb-1">
-                    Chat ID
-                  </label>
-                  <input
-                    id="input-telegram-chat-id"
-                    type="text"
-                    inputmode="text"
-                    autocomplete="off"
-                    spellcheck="false"
-                    placeholder="e.g. 987654321 or -100..."
-                    class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
-                  />
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-2">
                   <button
-                    id="btn-test-telegram"
+                    id="btn-export-csv"
                     type="button"
-                    aria-describedby="err-telegram-test"
-                    class="ds-btn ds-btn-secondary"
+                    class="ds-btn ds-btn-secondary ds-btn-md"
                   >
-                    Send Test Message
-                  </button>
-                  <span id="telegram-status-text" class="text-xs text-slate-400 truncate"></span>
-                </div>
-                <p id="err-telegram-test" class="ds-field-error is-hidden" role="status" aria-live="polite"></p>
-              </section>
-
-              <!-- Window Radar Alerts -->
-              <section class="pt-4 border-t border-borderSubtle space-y-3">
-                <div class="flex items-center justify-between gap-3">
-                  <div>
-                    <h4 class="text-sm font-semibold text-slate-100">Expiring Window Alerts</h4>
-                    <p class="text-xs text-slate-400 mt-0.5">
-                      Show a banner when an account with queued tasks is about to reset.
-                    </p>
-                  </div>
-                  <button
-                    id="toggle-window-alerts"
-                    type="button"
-                    role="switch"
-                    aria-checked="true"
-                    aria-label="Toggle window radar alerts"
-                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-accent shrink-0"
-                  >
-                    <span
-                      id="toggle-window-alerts-knob"
-                      class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-6"
-                    ></span>
-                  </button>
-                </div>
-                <div class="flex items-center gap-3">
-                  <label for="input-window-warn-mins" class="text-xs font-medium text-slate-300 whitespace-nowrap">
-                    Warn before close (min)
-                  </label>
-                  <input
-                    id="input-window-warn-mins"
-                    type="number"
-                    min="5"
-                    max="720"
-                    step="5"
-                    class="w-24 min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm font-mono text-slate-100 tabular-nums"
-                  />
-                </div>
-              </section>
-            </div>
-          </details>
-
-          <!-- Group 2: Workflow & Preferences -->
-          <details class="help-faq-item rounded-xl bg-surface border border-borderSubtle overflow-hidden">
-            <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
-              <div class="min-w-0">
-                <h3 data-i18n="settingsWorkflowTitle" class="text-sm font-semibold text-slate-100">Workflow &amp; Preferences</h3>
-                <p data-i18n="settingsWorkflowDesc" class="text-xs text-slate-400 mt-0.5 truncate">Defaults, language, sounds, roles, and handoff templates</p>
-              </div>
-              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
-            </summary>
-            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-5">
-              <!-- Personalization Preferences -->
-              <section class="space-y-4">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h4 data-i18n="preferencesTitle" class="text-sm font-semibold text-slate-100">Preferences</h4>
-                    <p data-i18n="preferencesDesc" class="text-xs text-slate-400 mt-0.5">
-                      Defaults for new tasks, sounds, language, start screen, and compact density.
-                    </p>
-                  </div>
-                  <button
-                    id="btn-replay-onboarding"
-                    type="button"
-                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
-                  >
-                    Replay Welcome Wizard
-                  </button>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div>
-                    <label for="pref-default-task-type" data-i18n="defaultTaskType" class="block text-xs font-medium text-slate-300 mb-1">Default task type</label>
-                    <select id="pref-default-task-type" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
-                      <option value="coding">Coding</option>
-                      <option value="writing">Writing</option>
-                      <option value="reasoning">Reasoning</option>
-                      <option value="review">Review</option>
-                      <option value="prompt">Prompting</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label for="pref-default-role" data-i18n="defaultRole" class="block text-xs font-medium text-slate-300 mb-1">Default starting role</label>
-                    <select id="pref-default-role" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
-                      <option value="executor">Executor</option>
-                      <option value="prompt_writer">Prompt Writer</option>
-                      <option value="reviewer">Reviewer</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label for="pref-language" data-i18n="language" class="block text-xs font-medium text-slate-300 mb-1">Language</label>
-                    <select id="pref-language" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
-                      <option value="en">English</option>
-                      <option value="hinglish">Hinglish</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label for="pref-start-screen" data-i18n="startScreen" class="block text-xs font-medium text-slate-300 mb-1">Start screen</label>
-                    <select id="pref-start-screen" class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
-                      <option value="dashboard">Dashboard</option>
-                      <option value="tasks">Tasks</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-borderSubtle">
-                  <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
-                    <div class="min-w-0">
-                      <p data-i18n="notifSound" class="text-xs font-semibold text-slate-100">Notification sound</p>
-                      <p class="text-xs text-slate-400">Gentle chime on timer reset &amp; completion</p>
-                    </div>
-                    <button
-                      id="toggle-notif-sound"
-                      type="button"
-                      role="switch"
-                      aria-checked="false"
-                      aria-label="Toggle notification sound"
-                      class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
-                    >
-                      <span id="toggle-notif-sound-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
-                    </button>
-                  </div>
-
-                  <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
-                    <div class="min-w-0">
-                      <p data-i18n="compactMode" class="text-xs font-semibold text-slate-100">Compact mode</p>
-                      <p data-i18n="compactModeDesc" class="text-xs text-slate-400">Denser cards, hide decorative emojis</p>
-                    </div>
-                    <button
-                      id="toggle-compact-mode"
-                      type="button"
-                      role="switch"
-                      aria-checked="false"
-                      aria-label="Toggle compact mode"
-                      class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
-                    >
-                      <span id="toggle-compact-mode-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
-                    </button>
-                  </div>
-                </div>
-              </section>
-
-              <!-- Default Roles -->
-              <section class="pt-4 border-t border-borderSubtle flex items-center justify-between gap-2">
-                <span class="text-xs text-slate-400">Default AI chains per role</span>
-                <button
-                  id="btn-open-default-roles"
-                  type="button"
-                  class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-emerald-300 transition-colors"
-                >
-                  Configure Roles
-                </button>
-              </section>
-
-              <!-- Per-Pool Handoff Templates (optional) -->
-              <section class="pt-4 border-t border-borderSubtle space-y-3">
-                <div>
-                  <h4 class="text-sm font-semibold text-slate-100">Handoff Templates (Optional)</h4>
-                  <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                    Customize handoff format per account (e.g., concise for Grok, detailed for Claude).
-                    Placeholders: <code class="font-mono text-slate-300">{{GOAL}}</code>,
-                    <code class="font-mono text-slate-300">{{SUMMARY}}</code>,
-                    <code class="font-mono text-slate-300">{{QUESTIONS}}</code>,
-                    <code class="font-mono text-slate-300">{{FILES}}</code>,
-                    <code class="font-mono text-slate-300">{{LAST_RESPONSE}}</code>,
-                    <code class="font-mono text-slate-300">{{NEXT_STEP}}</code>.
-                  </p>
-                </div>
-                <div>
-                  <label for="select-handoff-pool" class="block text-xs font-medium text-slate-300 mb-1">Account</label>
-                  <select
-                    id="select-handoff-pool"
-                    class="w-full min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-sm text-slate-100"
-                  ></select>
-                </div>
-                <textarea
-                  id="input-handoff-template"
-                  rows="4"
-                  placeholder="Leave empty to use the default structured handoff prompt..."
-                  class="w-full rounded-lg bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 resize-y"
-                ></textarea>
-                <div class="flex items-center justify-end gap-2">
-                  <button
-                    id="btn-clear-handoff-template"
-                    type="button"
-                    class="min-h-[44px] px-3 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-300"
-                  >
-                    Use Default
-                  </button>
-                  <button
-                    id="btn-save-handoff-template"
-                    type="button"
-                    class="min-h-[44px] px-3.5 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-xs font-semibold"
-                  >
-                    Save Template
+                    Download Usage CSV
                   </button>
                 </div>
               </section>
-            </div>
-          </details>
 
-          <!-- Group 3: Display & Accessibility -->
-          <details class="help-faq-item rounded-xl bg-surface border border-borderSubtle overflow-hidden">
-            <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
-              <div class="min-w-0">
-                <h3 data-i18n="settingsDisplayTitle" class="text-sm font-semibold text-slate-100">Display &amp; Accessibility</h3>
-                <p data-i18n="settingsDisplayDesc" class="text-xs text-slate-400 mt-0.5 truncate">Font size, contrast, motion, tour, and shortcuts</p>
-              </div>
-              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
-            </summary>
-            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Theme control (System / Light / Dark, stored in ai_dashboard_theme) -->
-                <div class="space-y-2">
-                  <p data-i18n="themeLabel" class="text-xs font-medium text-slate-300">Theme</p>
-                  <div class="inline-flex items-center p-1 rounded-xl bg-canvas border border-borderSubtle" role="radiogroup" aria-label="Theme">
-                    <button type="button" data-theme-pref="system" role="radio" aria-checked="false" data-i18n="themeSystem" class="theme-mode-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">System</button>
-                    <button type="button" data-theme-pref="light" role="radio" aria-checked="false" data-i18n="themeLight" class="theme-mode-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">Light</button>
-                    <button type="button" data-theme-pref="dark" role="radio" aria-checked="true" data-i18n="themeDark" class="theme-mode-btn min-h-[44px] px-4 rounded-lg text-xs font-medium bg-surface text-slate-100 transition-colors">Dark</button>
-                  </div>
-                </div>
-
-                <!-- Font size control -->
-                <div class="space-y-2">
-                  <p class="text-xs font-medium text-slate-300">Font Size</p>
-                  <div class="inline-flex items-center p-1 rounded-xl bg-canvas border border-borderSubtle" role="radiogroup" aria-label="Font size">
-                    <button type="button" data-font-size="small" role="radio" aria-checked="false" class="font-size-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">Small</button>
-                    <button type="button" data-font-size="normal" role="radio" aria-checked="true" class="font-size-btn min-h-[44px] px-4 rounded-lg text-xs font-medium bg-surface text-slate-100 transition-colors">Normal</button>
-                    <button type="button" data-font-size="large" role="radio" aria-checked="false" class="font-size-btn min-h-[44px] px-4 rounded-lg text-xs font-medium text-slate-300 transition-colors">Large</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Quick actions -->
-              <div class="flex flex-wrap items-center gap-2">
-                <button
-                  id="btn-replay-tour"
-                  type="button"
-                  class="ds-btn ds-btn-secondary ds-btn-md"
-                >
-                  Show tour again
-                </button>
-                <button
-                  id="btn-settings-open-help"
-                  type="button"
-                  class="ds-btn ds-btn-secondary ds-btn-md"
-                >
-                  Open Help Guide
-                </button>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-borderSubtle">
-                <!-- High contrast toggle -->
-                <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
-                  <div class="min-w-0">
-                    <p class="text-xs font-semibold text-slate-100">High contrast</p>
-                    <p class="text-xs text-slate-400">Pure black/white, 2px borders</p>
-                  </div>
-                  <button
-                    id="toggle-high-contrast"
-                    type="button"
-                    role="switch"
-                    aria-checked="false"
-                    aria-label="Toggle high contrast mode"
-                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
-                  >
-                    <span id="toggle-high-contrast-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
-                  </button>
-                </div>
-
-                <!-- Reduce motion toggle -->
-                <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
-                  <div class="min-w-0">
-                    <p class="text-xs font-semibold text-slate-100">Reduce animations</p>
-                    <p class="text-xs text-slate-400">Disable transitions &amp; pulses</p>
-                  </div>
-                  <button
-                    id="toggle-reduce-motion"
-                    type="button"
-                    role="switch"
-                    aria-checked="false"
-                    aria-label="Toggle reduce animations"
-                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
-                  >
-                    <span id="toggle-reduce-motion-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
-                  </button>
-                </div>
-
-                <!-- Colorblind-safe mode toggle -->
-                <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas border border-borderSubtle px-3.5 py-2.5">
-                  <div class="min-w-0">
-                    <p class="text-xs font-semibold text-slate-100">Colorblind mode</p>
-                    <p class="text-xs text-slate-400">Icons, dashed/hatched borders</p>
-                  </div>
-                  <button
-                    id="toggle-colorblind"
-                    type="button"
-                    role="switch"
-                    aria-checked="false"
-                    aria-label="Toggle colorblind-safe mode"
-                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors bg-slate-700 shrink-0"
-                  >
-                    <span id="toggle-colorblind-knob" class="block h-6 w-6 rounded-full bg-slate-950 transition-transform translate-x-1"></span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Collapsible Keyboard Shortcuts Hint Panel -->
-              <details class="help-faq-item rounded-xl border border-borderSubtle bg-canvas overflow-hidden">
-                <summary class="min-h-[44px] px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-slate-200 select-none">
-                  <span>Keyboard Shortcuts</span>
-                  <span class="help-faq-chevron text-slate-400 transition-transform" aria-hidden="true">▾</span>
-                </summary>
-                <div class="px-4 pb-3 pt-2 border-t border-borderSubtle grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
-                  <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">N</kbd> New task</div>
-                  <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">1–7</kbd> Switch tabs</div>
-                  <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">/</kbd> Focus prompt / search</div>
-                  <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">?</kbd> Open Help drawer</div>
-                  <div><kbd class="px-1.5 py-0.5 rounded border border-borderSubtle bg-surface font-mono text-emerald-300">Esc</kbd> Close modal / drawer</div>
-                </div>
-              </details>
-            </div>
-          </details>
-
-          <!-- Group 4: Backup & Install -->
-          <details class="help-faq-item rounded-xl bg-surface border border-borderSubtle overflow-hidden">
-            <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
-              <div class="min-w-0">
-                <h3 data-i18n="settingsBackupTitle" class="text-sm font-semibold text-slate-100">Backup &amp; Install</h3>
-                <p data-i18n="settingsBackupDesc" class="text-xs text-slate-400 mt-0.5 truncate">Install app, export JSON/CSV, or import backup</p>
-              </div>
-              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
-            </summary>
-            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-5">
               <!-- PWA Install section -->
-              <section id="install-section" class="space-y-2.5">
-                <h4 class="text-sm font-semibold text-slate-100">Install App</h4>
+              <section id="install-section" class="pt-4 border-t border-borderSubtle space-y-2.5">
+                <h4 class="text-sm font-semibold text-slate-100">Add to Home Screen</h4>
                 <p id="install-hint" class="text-xs text-slate-400 leading-relaxed">
-                  Add AI Master Dashboard to your home screen for quick, offline access.
+                  Install AI Master Dashboard like an app for fast offline access.
                 </p>
                 <button
                   id="btn-install-pwa"
                   type="button"
-                  class="is-hidden min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-sm font-semibold transition-colors inline-flex items-center gap-2"
+                  class="is-hidden ds-btn ds-btn-primary ds-btn-md"
                 >
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
@@ -891,28 +709,25 @@
                   <span>Install App</span>
                 </button>
                 <p id="ios-install-guide" class="is-hidden text-xs text-slate-300 leading-relaxed">
-                  On iPhone or iPad: tap the <strong>Share</strong> icon in Safari, then choose
+                  On iPhone or iPad: tap <strong>Share</strong> in Safari, then choose
                   <strong>Add to Home Screen</strong>.
                 </p>
               </section>
 
-              <!-- Cloud Sync (Cloudflare Pages + D1 only; hidden when /api/sync is missing) -->
+              <!-- Cloud Sync (hidden when /api/sync is not configured) -->
               <section id="settings-sync-section" class="is-hidden pt-4 border-t border-borderSubtle space-y-3">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <h4 class="text-sm font-semibold text-slate-100">Phone &amp; Computer Sync</h4>
-                    <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                      End-to-end encrypted in your browser. Telegram token and chat ID are never synced.
-                    </p>
-                  </div>
+                <div>
+                  <h4 class="text-sm font-semibold text-slate-100">Phone &amp; Computer Sync</h4>
+                  <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                    Encrypted in your browser. Telegram details are never synced.
+                  </p>
                 </div>
                 <p id="sync-status-text" class="text-xs text-slate-400 tabular-nums">Not connected</p>
-
                 <div id="sync-setup-box" class="space-y-3">
                   <button
                     id="btn-sync-create"
                     type="button"
-                    class="min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accentHover text-slate-950 text-xs font-semibold transition-colors"
+                    class="ds-btn ds-btn-primary ds-btn-md"
                   >
                     Create sync code
                   </button>
@@ -924,130 +739,383 @@
                       spellcheck="false"
                       placeholder="Paste sync code from another device"
                       aria-label="Sync code"
-                      class="flex-1 min-h-[44px] rounded-lg bg-canvas border border-borderSubtle px-3 text-xs font-mono text-slate-100 placeholder:text-slate-500"
+                      class="flex-1 min-h-[44px] rounded-xl bg-canvas border border-borderSubtle px-3 text-xs font-mono text-slate-100 placeholder:text-slate-500"
                     />
                     <button
                       id="btn-sync-connect"
                       type="button"
-                      class="min-h-[44px] px-4 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors shrink-0"
+                      class="ds-btn ds-btn-secondary ds-btn-md shrink-0"
                     >
                       Connect
                     </button>
                   </div>
                 </div>
-
                 <div id="sync-connected-box" class="is-hidden space-y-2.5">
-                  <div class="rounded-lg bg-canvas border border-borderSubtle px-3 py-2 flex items-center justify-between gap-2">
+                  <div class="settings-subcard flex items-center justify-between gap-2">
                     <code id="sync-code-display" class="text-xs font-mono text-slate-200 truncate">••••-••••-••••-••••</code>
                     <div class="flex items-center gap-1.5 shrink-0">
-                      <button
-                        id="btn-sync-toggle-code"
-                        type="button"
-                        class="min-h-[36px] px-2.5 rounded-md border border-borderSubtle bg-surface hover:bg-surfaceHover text-xs text-slate-200"
-                      >
-                        Show
-                      </button>
-                      <button
-                        id="btn-sync-copy-code"
-                        type="button"
-                        class="min-h-[36px] px-2.5 rounded-md border border-borderSubtle bg-surface hover:bg-surfaceHover text-xs text-slate-200"
-                      >
-                        Copy
-                      </button>
+                      <button id="btn-sync-toggle-code" type="button" class="ds-btn ds-btn-secondary ds-btn-xs">Show</button>
+                      <button id="btn-sync-copy-code" type="button" class="ds-btn ds-btn-secondary ds-btn-xs">Copy</button>
                     </div>
                   </div>
                   <div class="flex flex-wrap gap-2">
-                    <button
-                      id="btn-sync-now"
-                      type="button"
-                      class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-                    >
-                      Sync now
-                    </button>
-                    <button
-                      id="btn-sync-resolve-conflict"
-                      type="button"
-                      class="is-hidden min-h-[44px] px-3.5 rounded-lg border border-amber-500/45 bg-amber-500/15 text-xs font-semibold text-amber-200 transition-colors"
-                    >
-                      Resolve conflict
-                    </button>
-                    <button
-                      id="btn-sync-disconnect"
-                      type="button"
-                      class="min-h-[44px] px-3.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-xs font-medium text-red-300 transition-colors"
-                    >
-                      Disconnect
-                    </button>
+                    <button id="btn-sync-now" type="button" class="ds-btn ds-btn-secondary ds-btn-md">Sync now</button>
+                    <button id="btn-sync-resolve-conflict" type="button" class="is-hidden ds-btn ds-btn-secondary ds-btn-md">Resolve conflict</button>
+                    <button id="btn-sync-disconnect" type="button" class="ds-btn ds-btn-destructive ds-btn-md">Disconnect</button>
                   </div>
-                </div>
-              </section>
-
-              <!-- Data backup (v3 JSON + Usage Log CSV) -->
-              <section class="pt-4 border-t border-borderSubtle space-y-3">
-                <div>
-                  <h4 class="text-sm font-semibold text-slate-100">Local Backup &amp; Export</h4>
-                  <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                    Saved locally under <code class="font-mono text-slate-300">ai_dashboard_v3</code>.
-                    Any previous <code class="font-mono text-slate-300">v1</code>/<code class="font-mono text-slate-300">v2</code> data is kept intact as a backup.
-                  </p>
-                </div>
-                <p id="backup-stats" class="text-xs text-slate-400 tabular-nums"></p>
-                <div class="flex flex-wrap gap-2">
-                  <button
-                    id="btn-export-data"
-                    type="button"
-                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-                  >
-                    Export JSON (v3)
-                  </button>
-                  <button
-                    id="btn-export-csv"
-                    type="button"
-                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors"
-                  >
-                    Export Logs CSV
-                  </button>
-                  <label
-                    class="min-h-[44px] px-3.5 rounded-lg border border-borderSubtle bg-canvas hover:bg-surfaceHover text-xs font-medium text-slate-200 transition-colors inline-flex items-center cursor-pointer"
-                  >
-                    <span>Import JSON</span>
-                    <input id="input-import-data" type="file" accept="application/json" class="hidden" />
-                  </label>
                 </div>
               </section>
             </div>
           </details>
 
-          <!-- Group 5: Danger zone -->
-          <details class="help-faq-item rounded-xl bg-surface border border-red-500/30 overflow-hidden">
-            <summary class="min-h-[56px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-red-500/5 transition-colors">
+          <!-- Group 2: Alerts & Telegram -->
+          <details
+            class="help-faq-item settings-group"
+            data-settings-section="alerts"
+            data-settings-keywords="alerts notifications timer browser telegram bot token chat id expiring warning banner reminder"
+          >
+            <summary class="min-h-[60px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
               <div class="min-w-0">
-                <h3 data-i18n="settingsDangerTitle" class="text-sm font-semibold text-red-300">Danger zone</h3>
-                <p data-i18n="settingsDangerDesc" class="text-xs text-slate-400 mt-0.5 truncate">Reset defaults or erase all local dashboard data on this device.</p>
+                <h3 data-i18n="settingsAlertsTitle" class="text-sm font-semibold text-slate-100">Alerts &amp; Telegram</h3>
+                <p data-i18n="settingsAlertsDesc" class="text-xs text-slate-400 mt-0.5 truncate">Timer alerts, browser notifications, and optional Telegram messages</p>
+              </div>
+              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
+            </summary>
+            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-5">
+              <!-- Browser notifications -->
+              <section class="space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <h4 class="text-sm font-semibold text-slate-100">Ready Timer Alerts</h4>
+                    <p id="notif-status-text" class="text-xs text-slate-400 mt-0.5"></p>
+                  </div>
+                  <button
+                    id="toggle-notifications"
+                    type="button"
+                    role="switch"
+                    aria-checked="true"
+                    aria-label="Toggle reset notifications"
+                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors shrink-0"
+                  >
+                    <span id="toggle-notifications-knob" class="block h-6 w-6 rounded-full transition-transform translate-x-6"></span>
+                  </button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button id="btn-request-notif" type="button" class="ds-btn ds-btn-secondary ds-btn-md">Enable Browser Alerts</button>
+                  <button id="btn-test-notif" type="button" class="ds-btn ds-btn-secondary ds-btn-md">Send Test Alert</button>
+                </div>
+              </section>
+
+              <!-- Expiring Window Alerts -->
+              <section class="pt-4 border-t border-borderSubtle space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <h4 class="text-sm font-semibold text-slate-100">Expiring Limit Warning</h4>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                      Show a reminder before a free AI window resets so you don't waste it.
+                    </p>
+                  </div>
+                  <button
+                    id="toggle-window-alerts"
+                    type="button"
+                    role="switch"
+                    aria-checked="true"
+                    aria-label="Toggle window radar alerts"
+                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors shrink-0"
+                  >
+                    <span id="toggle-window-alerts-knob" class="block h-6 w-6 rounded-full transition-transform translate-x-6"></span>
+                  </button>
+                </div>
+                <div class="flex items-center gap-3">
+                  <label for="input-window-warn-mins" class="text-xs font-medium text-slate-300 whitespace-nowrap">
+                    Warn me (minutes before reset)
+                  </label>
+                  <input
+                    id="input-window-warn-mins"
+                    type="number"
+                    min="5"
+                    max="720"
+                    step="5"
+                    class="w-24 min-h-[44px] rounded-xl bg-canvas border border-borderSubtle px-3 text-sm font-mono text-slate-100 tabular-nums"
+                  />
+                </div>
+              </section>
+
+              <!-- Telegram reminder (optional, client-side only) -->
+              <section class="pt-4 border-t border-borderSubtle space-y-3">
+                <div>
+                  <h4 class="text-sm font-semibold text-slate-100">Telegram Alerts (Optional)</h4>
+                  <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                    Get a message on your phone when a timer hits 00:00:00. Saved only on this device.
+                  </p>
+                </div>
+
+                <details class="help-faq-item settings-subcard">
+                  <summary class="text-xs font-medium text-slate-200 flex items-center justify-between gap-2 select-none">
+                    <span>How do I get Bot Token &amp; Chat ID?</span>
+                    <span class="help-faq-chevron text-slate-400 transition-transform" aria-hidden="true">▾</span>
+                  </summary>
+                  <ol class="mt-2 pt-2 border-t border-borderSubtle space-y-1 text-xs text-slate-400 list-decimal list-inside leading-relaxed">
+                    <li>Open Telegram, message <strong>@BotFather</strong>, send <code>/newbot</code>, and copy the token.</li>
+                    <li>Message <strong>@userinfobot</strong> on Telegram to copy your numeric Chat ID.</li>
+                    <li>Paste both below and tap <strong>Send Test Message</strong>.</li>
+                  </ol>
+                </details>
+
+                <div>
+                  <label for="input-telegram-token" class="block text-xs font-medium text-slate-300 mb-1">Bot Token</label>
+                  <div class="flex gap-2">
+                    <input
+                      id="input-telegram-token"
+                      type="password"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="123456789:ABCdef..."
+                      class="flex-1 min-w-0 min-h-[44px] rounded-xl bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
+                    />
+                    <button
+                      id="btn-toggle-telegram-token"
+                      type="button"
+                      aria-pressed="false"
+                      aria-label="Show or hide bot token"
+                      class="ds-btn ds-btn-secondary ds-btn-md"
+                    >
+                      Show
+                    </button>
+                  </div>
+                  <p class="mt-1 text-xs text-slate-400">Hides again automatically after 10 seconds.</p>
+                </div>
+                <div>
+                  <label for="input-telegram-chat-id" class="block text-xs font-medium text-slate-300 mb-1">Chat ID</label>
+                  <input
+                    id="input-telegram-chat-id"
+                    type="text"
+                    inputmode="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="e.g. 987654321"
+                    class="w-full min-h-[44px] rounded-xl bg-canvas border border-borderSubtle px-3 text-sm text-slate-100 font-mono placeholder:text-slate-500"
+                  />
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    id="btn-test-telegram"
+                    type="button"
+                    aria-describedby="err-telegram-test"
+                    class="ds-btn ds-btn-secondary ds-btn-md"
+                  >
+                    Send Test Message
+                  </button>
+                  <span id="telegram-status-text" class="text-xs text-slate-400 truncate"></span>
+                </div>
+                <p id="err-telegram-test" class="ds-field-error is-hidden" role="status" aria-live="polite"></p>
+              </section>
+            </div>
+          </details>
+
+          <!-- Group 3: Accessibility & Shortcuts -->
+          <details
+            class="help-faq-item settings-group"
+            data-settings-section="accessibility"
+            data-settings-keywords="accessibility contrast high contrast animations motion colorblind keyboard shortcuts keys"
+          >
+            <summary class="min-h-[60px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
+              <div class="min-w-0">
+                <h3 data-i18n="settingsDisplayTitle" class="text-sm font-semibold text-slate-100">Accessibility &amp; Shortcuts</h3>
+                <p data-i18n="settingsDisplayDesc" class="text-xs text-slate-400 mt-0.5 truncate">High contrast, animations, colorblind mode, and keyboard keys</p>
+              </div>
+              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
+            </summary>
+            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="settings-subcard flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-100">High contrast</p>
+                    <p class="text-xs text-slate-400">Stronger borders &amp; contrast</p>
+                  </div>
+                  <button
+                    id="toggle-high-contrast"
+                    type="button"
+                    role="switch"
+                    aria-checked="false"
+                    aria-label="Toggle high contrast mode"
+                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors shrink-0"
+                  >
+                    <span id="toggle-high-contrast-knob" class="block h-6 w-6 rounded-full transition-transform translate-x-1"></span>
+                  </button>
+                </div>
+
+                <div class="settings-subcard flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-100">Reduce animations</p>
+                    <p class="text-xs text-slate-400">Stop moving effects</p>
+                  </div>
+                  <button
+                    id="toggle-reduce-motion"
+                    type="button"
+                    role="switch"
+                    aria-checked="false"
+                    aria-label="Toggle reduce animations"
+                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors shrink-0"
+                  >
+                    <span id="toggle-reduce-motion-knob" class="block h-6 w-6 rounded-full transition-transform translate-x-1"></span>
+                  </button>
+                </div>
+
+                <div class="settings-subcard flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-100">Colorblind mode</p>
+                    <p class="text-xs text-slate-400">Add patterns &amp; extra labels</p>
+                  </div>
+                  <button
+                    id="toggle-colorblind"
+                    type="button"
+                    role="switch"
+                    aria-checked="false"
+                    aria-label="Toggle colorblind-safe mode"
+                    class="relative min-w-[52px] min-h-[32px] h-8 w-[52px] rounded-full transition-colors shrink-0"
+                  >
+                    <span id="toggle-colorblind-knob" class="block h-6 w-6 rounded-full transition-transform translate-x-1"></span>
+                  </button>
+                </div>
+              </div>
+
+              <details class="help-faq-item settings-subcard">
+                <summary class="text-xs font-semibold text-slate-200 flex items-center justify-between gap-2 select-none">
+                  <span>Keyboard Shortcuts (Desktop)</span>
+                  <span class="help-faq-chevron text-slate-400 transition-transform" aria-hidden="true">▾</span>
+                </summary>
+                <div class="mt-2 pt-2 border-t border-borderSubtle grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
+                  <div><kbd class="settings-kbd">N</kbd> New task</div>
+                  <div><kbd class="settings-kbd">1–7</kbd> Switch tabs</div>
+                  <div><kbd class="settings-kbd">/</kbd> Focus search</div>
+                  <div><kbd class="settings-kbd">?</kbd> Open Help</div>
+                  <div><kbd class="settings-kbd">Esc</kbd> Close popup</div>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <!-- Group 4: Defaults & Advanced -->
+          <details
+            class="help-faq-item settings-group"
+            data-settings-section="advanced"
+            data-settings-keywords="default task type role coding writing backup ai chains handoff template placeholder advanced custom message"
+          >
+            <summary class="min-h-[60px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
+              <div class="min-w-0">
+                <h3 data-i18n="settingsWorkflowTitle" class="text-sm font-semibold text-slate-100">Defaults &amp; Advanced</h3>
+                <p data-i18n="settingsWorkflowDesc" class="text-xs text-slate-400 mt-0.5 truncate">Default task type, backup AIs, and optional custom switch message</p>
+              </div>
+              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
+            </summary>
+            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="pref-default-task-type" data-i18n="defaultTaskType" class="block text-xs font-medium text-slate-300 mb-1">Default task type</label>
+                  <select id="pref-default-task-type" class="w-full min-h-[44px] rounded-xl bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                    <option value="coding">Coding</option>
+                    <option value="writing">Writing</option>
+                    <option value="reasoning">Reasoning</option>
+                    <option value="review">Review</option>
+                    <option value="prompt">Prompting</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="pref-default-role" data-i18n="defaultRole" class="block text-xs font-medium text-slate-300 mb-1">Default starting role</label>
+                  <select id="pref-default-role" class="w-full min-h-[44px] rounded-xl bg-canvas border border-borderSubtle px-3 text-sm text-slate-100">
+                    <option value="executor">Executor</option>
+                    <option value="prompt_writer">Prompt Writer</option>
+                    <option value="reviewer">Reviewer</option>
+                  </select>
+                </div>
+              </div>
+
+              <section class="pt-4 border-t border-borderSubtle flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-semibold text-slate-100">Backup AI Order</h4>
+                  <p class="text-xs text-slate-400">Pick which AI to switch to first when another runs out.</p>
+                </div>
+                <button id="btn-open-default-roles" type="button" class="ds-btn ds-btn-secondary ds-btn-md">Pick Backup AIs</button>
+              </section>
+
+              <!-- Advanced Handoff Templates collapsed by default -->
+              <details class="help-faq-item settings-subcard">
+                <summary class="text-xs font-semibold text-slate-200 flex items-center justify-between gap-2 select-none">
+                  <span>Advanced: Custom switch message template (optional)</span>
+                  <span class="help-faq-chevron text-slate-400 transition-transform" aria-hidden="true">▾</span>
+                </summary>
+                <div class="mt-3 pt-3 border-t border-borderSubtle space-y-3">
+                  <p class="text-xs text-slate-400 leading-relaxed">
+                    Change the prompt created when you switch AIs for a specific account. Optional placeholders:
+                    <code class="font-mono text-slate-300">{{GOAL}}</code>,
+                    <code class="font-mono text-slate-300">{{SUMMARY}}</code>,
+                    <code class="font-mono text-slate-300">{{QUESTIONS}}</code>,
+                    <code class="font-mono text-slate-300">{{FILES}}</code>,
+                    <code class="font-mono text-slate-300">{{LAST_RESPONSE}}</code>,
+                    <code class="font-mono text-slate-300">{{NEXT_STEP}}</code>.
+                  </p>
+                  <div>
+                    <label for="select-handoff-pool" class="block text-xs font-medium text-slate-300 mb-1">Account</label>
+                    <select id="select-handoff-pool" class="w-full min-h-[44px] rounded-xl bg-canvas border border-borderSubtle px-3 text-sm text-slate-100"></select>
+                  </div>
+                  <textarea
+                    id="input-handoff-template"
+                    rows="4"
+                    placeholder="Leave empty to use the built-in template..."
+                    class="w-full rounded-xl bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 resize-y"
+                  ></textarea>
+                  <div class="flex items-center justify-end gap-2">
+                    <button id="btn-clear-handoff-template" type="button" class="ds-btn ds-btn-secondary ds-btn-md">Use Default</button>
+                    <button id="btn-save-handoff-template" type="button" class="ds-btn ds-btn-primary ds-btn-md">Save Template</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <!-- Group 5: Help & Guides -->
+          <details
+            class="help-faq-item settings-group"
+            data-settings-section="guides"
+            data-settings-keywords="help guide tour welcome wizard quick start tutorial learn"
+          >
+            <summary class="min-h-[60px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-surfaceHover transition-colors">
+              <div class="min-w-0">
+                <h3 data-i18n="settingsHelpTitle" class="text-sm font-semibold text-slate-100">Help &amp; Guides</h3>
+                <p data-i18n="settingsHelpDesc" class="text-xs text-slate-400 mt-0.5 truncate">Replay the tour, bring back the quick guide, or read FAQs</p>
+              </div>
+              <span class="help-faq-chevron text-slate-400 transition-transform shrink-0" aria-hidden="true">▾</span>
+            </summary>
+            <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-borderSubtle flex flex-wrap gap-2">
+              <button id="btn-replay-tour" type="button" class="ds-btn ds-btn-primary ds-btn-md">Start 1-min Tour</button>
+              <button id="btn-settings-show-quickstart" type="button" class="ds-btn ds-btn-secondary ds-btn-md">Show Quick Start on Home</button>
+              <button id="btn-replay-onboarding" type="button" class="ds-btn ds-btn-secondary ds-btn-md">Replay Welcome Wizard</button>
+              <button id="btn-settings-open-help" type="button" class="ds-btn ds-btn-secondary ds-btn-md">Open Help &amp; FAQ</button>
+            </div>
+          </details>
+
+          <!-- Group 6: Reset & Delete Data -->
+          <details
+            class="help-faq-item settings-group settings-group-danger"
+            data-settings-section="danger"
+            data-settings-keywords="danger reset defaults clear erase delete all data wipe"
+          >
+            <summary class="min-h-[60px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 select-none hover:bg-red-500/5 transition-colors">
+              <div class="min-w-0">
+                <h3 data-i18n="settingsDangerTitle" class="text-sm font-semibold text-red-300">Reset &amp; Delete Data</h3>
+                <p data-i18n="settingsDangerDesc" class="text-xs text-slate-400 mt-0.5 truncate">Restore starter tools or permanently erase local data on this device.</p>
               </div>
               <span class="help-faq-chevron text-red-300/80 transition-transform shrink-0" aria-hidden="true">▾</span>
             </summary>
             <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-red-500/20 space-y-3">
               <p class="text-xs text-slate-400 leading-relaxed">
-                <strong>Restore Defaults</strong> resets the current dashboard to starter tools while leaving old backup keys untouched.
-                <strong>Clear all data</strong> permanently removes all saved versions and backups from this device.
+                <strong>Restore Defaults</strong> brings back the starter tools.
+                <strong>Clear all data</strong> permanently erases everything saved in this browser — download a backup first if you might need it.
               </p>
               <div class="flex flex-wrap gap-2">
-                <button
-                  id="btn-reset-defaults"
-                  type="button"
-                  class="min-h-[44px] px-3.5 rounded-lg border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-medium text-amber-300 transition-colors"
-                >
-                  Restore Defaults
-                </button>
-                <button
-                  id="btn-clear-all-data"
-                  type="button"
-                  data-i18n="clearAllData"
-                  class="min-h-[44px] px-3.5 rounded-lg border border-red-500/35 bg-red-500/10 hover:bg-red-500/20 text-xs font-medium text-red-300 transition-colors"
-                >
-                  Clear all data
-                </button>
+                <button id="btn-reset-defaults" type="button" class="ds-btn ds-btn-secondary ds-btn-md">Restore Defaults</button>
+                <button id="btn-clear-all-data" type="button" data-i18n="clearAllData" class="ds-btn ds-btn-destructive ds-btn-md">Clear all data</button>
               </div>
             </div>
           </details>
@@ -1146,6 +1214,15 @@
         >
           <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-log" /></svg>
           <span data-i18n="navLog" class="nav-tab-label">Log</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="memory"
+          class="nav-tab"
+        >
+          <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-memory" /></svg>
+          <span data-i18n="navMemory" class="nav-tab-label">Memory</span>
         </button>
       </div>
     </nav>
@@ -2199,6 +2276,40 @@
       </div>
     </div>
 
+    <!-- Modal: Cross-Platform Install Guide (iOS / Android / Desktop) -->
+    <div
+      id="modal-install-guide"
+      class="is-hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="install-guide-title"
+    >
+      <div class="modal-panel w-full sm:max-w-md max-h-[85vh] flex flex-col ds-modal-rounded overflow-hidden p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="install-guide-title" class="text-base font-semibold" style="color:var(--color-text)">Install on Phone or Desktop</h2>
+          <button type="button" data-close-modal="modal-install-guide" class="ds-btn ds-btn-ghost ds-btn-icon" aria-label="Close install guide">
+            <svg class="ds-icon ds-icon-md" aria-hidden="true"><use href="#i-x" /></svg>
+          </button>
+        </div>
+        <div class="space-y-3 text-xs sm:text-sm leading-relaxed" style="color:var(--color-text-muted)">
+          <div class="p-3 rounded-xl" style="background:var(--color-canvas);border:1px solid var(--color-border)">
+            <div class="font-semibold mb-1" style="color:var(--color-text)">iPhone / iPad (Safari)</div>
+            1. Tap the <strong>Share</strong> icon in Safari.<br />
+            2. Scroll and tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.
+          </div>
+          <div class="p-3 rounded-xl" style="background:var(--color-canvas);border:1px solid var(--color-border)">
+            <div class="font-semibold mb-1" style="color:var(--color-text)">Android (Chrome / Edge)</div>
+            Tap the <strong>⋮</strong> menu → <strong>Install app</strong> (or <strong>Add to Home screen</strong>).
+          </div>
+          <div class="p-3 rounded-xl" style="background:var(--color-canvas);border:1px solid var(--color-border)">
+            <div class="font-semibold mb-1" style="color:var(--color-text)">Windows / Mac / Linux (Chrome / Edge)</div>
+            Click the <strong>Install icon</strong> in the right side of the address bar, or open menu → <strong>Save and share → Install AI Master Dashboard</strong>.
+          </div>
+        </div>
+        <button type="button" data-close-modal="modal-install-guide" class="ds-btn ds-btn-primary w-full justify-center">Got it</button>
+      </div>
+    </div>
+
     <!-- Confetti Burst Canvas -->
     <canvas id="confetti-canvas" class="is-hidden" aria-hidden="true"></canvas>
 
@@ -2210,17 +2321,20 @@
     ></div>
 
     <!-- Modular vanilla JS (classic defer scripts so file:// works without CORS errors) -->
-    <script src="./i18n.js?v=3.19.11" defer></script>
-    <script src="./app.js?v=3.19.11" defer></script>
+    <script src="./i18n.js?v=3.19.17" defer></script>
+    <script src="./app.js?v=3.19.17" defer></script>
     <script src="./pools.js?v=3.19.11" defer></script>
     <script src="./chart.js?v=3.19.11" defer></script>
     <script src="./log.js?v=3.19.11" defer></script>
-    <script src="./router.js?v=3.19.11" defer></script>
+    <script src="./router.js?v=3.19.14" defer></script>
     <script src="./roles.js?v=3.19.11" defer></script>
     <script src="./radar.js?v=3.19.11" defer></script>
-    <script src="./tasks.js?v=3.19.11" defer></script>
-    <script src="./help.js?v=3.19.11" defer></script>
+    <script src="./tasks.js?v=3.19.14" defer></script>
+    <script src="./help.js?v=3.19.14" defer></script>
     <script src="./ux.js?v=3.19.11" defer></script>
     <script src="./sync.js?v=3.19.11" defer></script>
+    <script src="./memory.js?v=3.19.19" defer></script>
+    <script src="./github.js?v=3.19.19" defer></script>
+    <script type="module" src="./auth-vault.js?v=3.19.19"></script>
   </body>
 </html>

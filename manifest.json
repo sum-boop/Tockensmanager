@@ -2,11 +2,11 @@
   "id": "./",
   "name": "AI Master Dashboard",
   "short_name": "AI Slots",
-  "description": "Personal mobile-first dashboard to manage AI tool cooldowns, prompt queues, and launch shortcuts.",
+  "description": "Installable AI Super App to manage AI tool cooldowns, prompt queues, Memory Vault, MCP tools, and GitHub repositories across mobile and desktop.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "categories": ["productivity", "utilities", "developer"],
   "theme_color": "#000000",
   "background_color": "#000000",
   "icons": [
@@ -27,6 +27,26 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Memory & MCP",
+      "short_name": "Memory",
+      "url": "./#memory",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "GitHub Hub",
+      "short_name": "GitHub",
+      "url": "./#github",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Tasks",
+      "short_name": "Tasks",
+      "url": "./#tasks",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

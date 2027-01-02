@@ -198,7 +198,7 @@
     // Optional prompt textarea + token override
     const promptWrap = api.createEl('div');
     const pRow = api.createEl('div', 'flex flex-wrap items-baseline justify-between gap-2 mb-1.5');
-    const pLbl = api.createEl('label', 'text-xs font-medium text-slate-300', 'Optional Prompt (copies & logs on Use)');
+    const pLbl = api.createEl('label', 'text-xs font-medium text-slate-300', 'Paste your message (optional — copies automatically when you pick an AI)');
     pLbl.setAttribute('for', 'router-prompt-input');
     const estEl = api.createEl('span', 'text-xs font-mono tabular-nums text-emerald-400');
     estEl.id = 'router-est-label';

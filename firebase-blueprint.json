@@ -1,0 +1,101 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private per-user profile metadata storing authenticated Google account details.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this profile (immutable).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in account widgets.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email (PII — strictly owner-only).",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional HTTPS avatar URL.",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial profile creation (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest profile update."
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "photoURL", "createdAt", "updatedAt"]
+    },
+    "DashboardSnapshot": {
+      "title": "DashboardSnapshot",
+      "description": "Private cloud backup of a user's AI tool slots, tasks, and preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this snapshot (immutable).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slotsCount": {
+          "type": "integer",
+          "description": "Number of AI tool slots saved in this backup (0..40)."
+        },
+        "tasksCount": {
+          "type": "integer",
+          "description": "Number of tasks saved in this backup (0..80)."
+        },
+        "slots": {
+          "type": "array",
+          "description": "Bounded array of AI tool slot objects (max 40)."
+        },
+        "tasks": {
+          "type": "array",
+          "description": "Bounded array of task objects (max 80)."
+        },
+        "preferences": {
+          "type": "object",
+          "description": "UI theme and language preferences."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial backup creation (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest backup save."
+        }
+      },
+      "required": ["ownerId", "slotsCount", "tasksCount", "slots", "tasks", "preferences", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document strictly isolated to its owner."
+    },
+    "/users/{userId}/snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/DashboardSnapshot" },
+      "description": "Private per-user dashboard backup snapshot subcollection."
+    }
+  }
+}

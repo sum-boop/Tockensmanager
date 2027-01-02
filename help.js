@@ -24,7 +24,7 @@
 
   const SHORTCUTS = [
     ['N', 'Create a new task'],
-    ['1 – 7', 'Switch tabs (Home, Tasks, Accounts, Best AI, Log, Expiring, Settings)'],
+    ['1 – 7', 'Switch tabs (Home, Tasks, Accounts, Best AI, Log, Memory, Settings)'],
     ['/', 'Focus search / prompt input on the current screen'],
     ['?', 'Open Help (auto-opens section for this screen)'],
     ['Esc', 'Close the top modal, Help drawer, or Tour'],
@@ -61,6 +61,7 @@
             ['Expiring', 'Shows accounts sorted by how soon their free window resets so you do not waste quota.'],
             ['Chains', 'Backup order for accounts. Tap Run Chain to jump straight to the first ready account.'],
             ['Log', 'Estimate prompt size (~1 token per 4 chars), record usage, filter history, or export CSV.'],
+            ['Memory', 'Your personal notebook for notes, prompts, and a simple To-Do board. Use Simple mode for everyday writing, or toggle Pro Tools for AI app connections (MCP).'],
             ['Settings', 'Alerts, Telegram, language, display, backups, and Danger zone (Restore Defaults / Clear all data).'],
           ],
         },
@@ -124,6 +125,18 @@
               q: 'Is my API key safe?',
               a: 'Never paste a full key here. The optional Key Hint field keeps only the last 4 characters.',
             },
+            {
+              q: 'What is "Connect AI" (MCP) inside Memory?',
+              a: 'It is an optional feature that lets other AI apps (like Claude Code or Cursor) safely read or search your saved notes. You do not need to set it up to use this dashboard.',
+            },
+            {
+              q: 'What is Simple vs Pro Tools in Memory?',
+              a: 'Simple mode (the default) shows only easy buttons and plain English so anyone can write notes or use the Board. Pro Tools unlocks advanced options like file paths, version diffs, folder rules, activity logs, and all 42 MCP tools.',
+            },
+            {
+              q: 'What does "Safe — Ask me first" do?',
+              a: 'When you connect an AI app in Safe mode, it can read your notes, but any change or delete waits for you to tap Allow first.',
+            },
           ],
         },
         shortcuts: {
@@ -168,6 +181,13 @@
           text: 'Pick the best ready account, check what resets soon, and jump through backup chains.',
         },
         {
+          selector: '.nav-tab[data-tab="memory"]',
+          fallbackSelector: '#bottom-nav',
+          tab: 'dashboard',
+          title: 'Memory & Notes',
+          text: 'Write notes, organize cards on a simple board, or optionally connect AI apps safely in 3 easy steps.',
+        },
+        {
           selector: '#btn-open-help',
           fallbackSelector: 'header',
           tab: 'dashboard',
@@ -206,6 +226,7 @@
             ['Expiring', 'Jinka free window jaldi khatam hoga wo upar dikhenge taaki quota waste na ho.'],
             ['Chains', 'Backup accounts ka order. Run Chain dabao aur seedha pehle ready account par jao.'],
             ['Log', 'Prompt size ka andaza lagao (~1 token / 4 chars), usage record karo, history filter karo ya CSV export karo.'],
+            ['Memory', 'Notes, prompts aur simple To-Do board ke liye aapki personal notebook. Rozana use ke liye Simple mode rakho, ya Pro Tools on karke AI apps (MCP) connect karo.'],
             ['Settings', 'Alerts, Telegram, bhasha, display, backup aur Danger zone (Restore Defaults / Clear all data).'],
           ],
         },
@@ -269,13 +290,25 @@
               q: 'Kya mera API key safe hai?',
               a: 'Kabhi full key mat daalna. Key Hint me sirf aakhri 4 characters save hote hain.',
             },
+            {
+              q: 'Memory me "Connect AI" (MCP) kya hai?',
+              a: 'Ye optional feature hai jisse doosre AI apps (jaise Claude Code ya Cursor) aapke notes safely padh sakte hain. Normal use ke liye iska setup zaroori nahi hai.',
+            },
+            {
+              q: 'Memory me Simple aur Pro Tools me kya farq hai?',
+              a: 'Simple mode (default) me sirf aasaan buttons aur seedhi bhasha milti hai. Pro Tools on karne se file paths, version diff, folder rules, logs aur saare 42 MCP tools khul jaate hain.',
+            },
+            {
+              q: '"Safe — Ask me first" mode kya karta hai?',
+              a: 'Safe mode me connected AI app aapke notes padh sakta hai, par kuch bhi edit ya delete karne se pehle aapki Allow permission lega.',
+            },
           ],
         },
         shortcuts: {
           title: 'Keyboard shortcuts',
           items: [
             ['N', 'Naya task banao'],
-            ['1 – 7', 'Tabs badlo (Home, Tasks, Accounts, Best AI, Log, Expiring, Settings)'],
+            ['1 – 7', 'Tabs badlo (Home, Tasks, Accounts, Best AI, Log, Memory, Settings)'],
             ['/', 'Current screen ka search / prompt focus karo'],
             ['?', 'Help kholo (is screen ka section khula milega)'],
             ['Esc', 'Top modal, Help ya Tour band karo'],
@@ -319,6 +352,13 @@
           text: 'Best ready account chuno, jaldi expire hone wale accounts dekho, aur backup chains chalao.',
         },
         {
+          selector: '.nav-tab[data-tab="memory"]',
+          fallbackSelector: '#bottom-nav',
+          tab: 'dashboard',
+          title: 'Memory aur Notes',
+          text: 'Apne notes likho, simple board par cards rakho, ya 3 aasaan steps me AI apps safely connect karo.',
+        },
+        {
           selector: '#btn-open-help',
           fallbackSelector: 'header',
           tab: 'dashboard',
@@ -357,6 +397,7 @@
   function sectionForTab(tab) {
     if (tab === 'settings') return 'backup';
     if (tab === 'log') return 'hidden';
+    if (tab === 'memory') return 'faq';
     if (tab === 'tasks' || tab === 'pools' || tab === 'router' || tab === 'radar' || tab === 'chains') {
       return 'what';
     }
@@ -514,6 +555,28 @@
       startTour(true);
     });
     actions.appendChild(tourBtn);
+
+    const qsBtn = api.createEl(
+      'button',
+      'ds-btn ds-btn-secondary ds-btn-md',
+      getLang() === 'hinglish' ? 'Quick Start Dikhao' : 'Show Quick Start'
+    );
+    qsBtn.type = 'button';
+    qsBtn.addEventListener('click', () => {
+      const st = api.getState();
+      if (st.settings && Array.isArray(st.settings.seenTooltips)) {
+        st.settings.seenTooltips = st.settings.seenTooltips.filter(
+          (id) => id !== 'home_how_it_works_dismissed'
+        );
+        api.saveState();
+      }
+      closeHelp();
+      api.switchTab('dashboard');
+      if (typeof api.applyPreferences === 'function') api.applyPreferences();
+      const card = api.$('home-how-it-works');
+      if (card) card.classList.remove('is-hidden');
+    });
+    actions.appendChild(qsBtn);
 
     if (window.location.hostname.endsWith('.github.io')) {
       const repoName = window.location.pathname.split('/').filter(Boolean)[0] || '';

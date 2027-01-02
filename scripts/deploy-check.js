@@ -99,7 +99,7 @@ try {
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const runtimeAssets = fs
   .readdirSync(root)
-  .filter((f) => /\.(js|css)$/i.test(f) && !['server.js', 'sw.js'].includes(f));
+  .filter((f) => /\.(js|css)$/i.test(f) && !['server.js', 'vault-store.js', 'mcp-server.js', 'github-oauth.js', 'firebase-token.js', 'eslint.config.js', 'sw.js'].includes(f));
 const uncached = runtimeAssets.filter((f) => !sw.includes(`'./${f}'`));
 if (uncached.length === 0) {
   pass(`sw.js APP_SHELL includes all ${runtimeAssets.length} runtime JS/CSS files`);

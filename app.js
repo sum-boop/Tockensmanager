@@ -28,7 +28,7 @@
     long_context: 'Long Context',
     fast_chat: 'Fast Chat',
   };
-  const VALID_TABS = ['dashboard', 'tasks', 'pools', 'log', 'router', 'chains', 'radar', 'settings'];
+  const VALID_TABS = ['dashboard', 'tasks', 'pools', 'log', 'router', 'chains', 'radar', 'memory', 'github', 'settings'];
   const MODAL_IDS = [
     'modal-detail',
     'modal-hit-limit',
@@ -42,6 +42,7 @@
     'modal-add-response',
     'modal-checkpoint',
     'modal-confirm',
+    'modal-install-guide',
     'modal-onboarding',
     'help-drawer',
   ];
@@ -2247,6 +2248,7 @@
 
   const MODAL_TOP_ORDER = [
     'modal-confirm',
+    'modal-install-guide',
     'modal-sync-conflict',
     'modal-onboarding',
     'help-drawer',
@@ -2689,35 +2691,77 @@
     return /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
   }
 
+  function isBannerDismissed() {
+    try {
+      return window.localStorage.getItem('ai_dashboard_install_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  async function triggerPwaInstall() {
+    if (deferredInstallPrompt) {
+      try {
+        await deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('App installed!', 'success');
+        }
+      } catch {
+        // User cancelled or browser rejected
+      }
+      deferredInstallPrompt = null;
+      updateInstallUI();
+      return;
+    }
+    openModal('modal-install-guide');
+  }
+
   function updateInstallUI() {
     const section = $('install-section');
     const installBtn = $('btn-install-pwa');
     const iosGuide = $('ios-install-guide');
     const hint = $('install-hint');
+    const sidebarInstall = $('btn-sidebar-install');
+    const banner = $('pwa-install-banner');
+    const bannerSub = $('pwa-install-banner-sub');
 
     if (isStandaloneMode()) {
-      hint.textContent = 'Running as an installed app on this device.';
-      hideEl(installBtn);
-      hideEl(iosGuide);
-      showEl(section);
+      if (hint) hint.textContent = 'Running as an installed app on this device.';
+      if (installBtn) hideEl(installBtn);
+      if (iosGuide) hideEl(iosGuide);
+      if (sidebarInstall) hideEl(sidebarInstall);
+      if (banner) hideEl(banner);
+      if (section) showEl(section);
       return;
     }
 
+    if (sidebarInstall) showEl(sidebarInstall);
+    if (banner) {
+      if (isBannerDismissed()) hideEl(banner);
+      else showEl(banner);
+    }
+
     if (deferredInstallPrompt) {
-      hint.textContent = 'Install AI Master Dashboard for quick home-screen access and offline use.';
-      showEl(installBtn);
-      hideEl(iosGuide);
+      if (hint) hint.textContent = 'Install AI Master Dashboard for quick home-screen access and offline use.';
+      if (bannerSub) bannerSub.textContent = 'One-tap install for Phone & Desktop — launches full-screen and works offline.';
+      if (installBtn) showEl(installBtn);
+      if (iosGuide) hideEl(iosGuide);
     } else if (isIOSDevice()) {
-      hint.textContent = 'Install this dashboard directly to your iOS home screen:';
-      hideEl(installBtn);
-      showEl(iosGuide);
+      if (hint) hint.textContent = 'Install this dashboard directly to your iOS home screen:';
+      if (bannerSub) bannerSub.textContent = 'Tap Install App for quick iPhone / iPad home screen steps.';
+      if (installBtn) hideEl(installBtn);
+      if (iosGuide) showEl(iosGuide);
     } else {
-      hint.textContent =
-        location.protocol === 'file:'
-          ? 'Open from GitHub Pages (HTTPS) to install this app to your home screen.'
-          : 'Use your browser menu ("Install app" or "Add to Home Screen") to install.';
-      hideEl(installBtn);
-      hideEl(iosGuide);
+      if (hint) {
+        hint.textContent =
+          location.protocol === 'file:'
+            ? 'Open from HTTPS to install this app to your home screen or desktop.'
+            : 'Use your browser menu ("Install app" or "Add to Home Screen") to install.';
+      }
+      if (bannerSub) bannerSub.textContent = 'Tap Install App for quick Phone & Desktop install steps.';
+      if (installBtn) hideEl(installBtn);
+      if (iosGuide) hideEl(iosGuide);
     }
   }
 
@@ -2981,6 +3025,14 @@
     } else if (activeTab === 'radar') {
       if (window.RadarModule && typeof window.RadarModule.render === 'function') {
         window.RadarModule.render();
+      }
+    } else if (activeTab === 'memory') {
+      if (window.MemoryModule && typeof window.MemoryModule.render === 'function') {
+        window.MemoryModule.render();
+      }
+    } else if (activeTab === 'github') {
+      if (window.GitHubModule && typeof window.GitHubModule.render === 'function') {
+        window.GitHubModule.render();
       }
     } else if (activeTab === 'settings') {
       updateNotificationSettingsUI();
@@ -3532,8 +3584,14 @@
         return;
       }
 
+      if (e.key === 'g' || e.key === 'G') {
+        e.preventDefault();
+        switchTab('github');
+        return;
+      }
+
       if (e.key >= '1' && e.key <= '7') {
-        const map = ['dashboard', 'tasks', 'pools', 'router', 'log', 'radar', 'settings'];
+        const map = ['dashboard', 'tasks', 'pools', 'router', 'log', 'memory', 'settings'];
         const dest = map[Number(e.key) - 1];
         if (dest) {
           e.preventDefault();
@@ -3939,20 +3997,29 @@
       }
     });
 
-    $('btn-install-pwa').addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      try {
-        await deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          showToast('App installed!', 'success');
+    $('btn-install-pwa').addEventListener('click', triggerPwaInstall);
+
+    const sidebarInstallBtn = $('btn-sidebar-install');
+    if (sidebarInstallBtn) sidebarInstallBtn.addEventListener('click', triggerPwaInstall);
+
+    const bannerInstallBtn = $('btn-banner-install');
+    if (bannerInstallBtn) bannerInstallBtn.addEventListener('click', triggerPwaInstall);
+
+    const bannerDismissBtn = $('btn-banner-install-dismiss');
+    if (bannerDismissBtn) {
+      bannerDismissBtn.addEventListener('click', () => {
+        try {
+          window.localStorage.setItem('ai_dashboard_install_dismissed', '1');
+        } catch {
+          // ignore storage errors
         }
-      } catch {
-        // User cancelled or browser rejected
-      }
-      deferredInstallPrompt = null;
-      updateInstallUI();
-    });
+        const banner = $('pwa-install-banner');
+        if (banner) hideEl(banner);
+      });
+    }
+
+    const openGitHubBtn = $('btn-open-github');
+    if (openGitHubBtn) openGitHubBtn.addEventListener('click', () => switchTab('github'));
 
     $('btn-export-data').addEventListener('click', exportStateJson);
 
@@ -4029,6 +4096,31 @@
       clearAllBtn.addEventListener('click', () => clearAllData());
     }
 
+    const hiwTourBtn = $('btn-home-start-tour');
+    if (hiwTourBtn) {
+      hiwTourBtn.addEventListener('click', () => {
+        if (window.HelpModule && typeof window.HelpModule.startTour === 'function') {
+          window.HelpModule.startTour(true);
+        }
+      });
+    }
+    const hiwGoalToolsBtn = $('btn-home-goal-tools');
+    if (hiwGoalToolsBtn) {
+      hiwGoalToolsBtn.addEventListener('click', () => {
+        const grid = $('slots-grid');
+        if (grid && typeof grid.scrollIntoView === 'function') {
+          grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
+    const hiwGoalTasksBtn = $('btn-home-goal-tasks');
+    if (hiwGoalTasksBtn) {
+      hiwGoalTasksBtn.addEventListener('click', () => switchTab('tasks'));
+    }
+    const hiwGoalMemoryBtn = $('btn-home-goal-memory');
+    if (hiwGoalMemoryBtn) {
+      hiwGoalMemoryBtn.addEventListener('click', () => switchTab('memory'));
+    }
     const hiwHelpBtn = $('btn-home-open-help');
     if (hiwHelpBtn) {
       hiwHelpBtn.addEventListener('click', () => {
@@ -4196,6 +4288,53 @@
         }
       });
     }
+    const settingsQuickStartBtn = $('btn-settings-show-quickstart');
+    if (settingsQuickStartBtn) {
+      settingsQuickStartBtn.addEventListener('click', () => {
+        if (!state.settings) state.settings = {};
+        if (Array.isArray(state.settings.seenTooltips)) {
+          state.settings.seenTooltips = state.settings.seenTooltips.filter(
+            (id) => id !== 'home_how_it_works_dismissed'
+          );
+        }
+        saveState();
+        switchTab('dashboard');
+        updateHomeHowItWorksCard();
+        showToast('Quick Start guide restored on Home');
+      });
+    }
+
+    // Live Settings search & auto-expand
+    const settingsSearch = $('settings-search-input');
+    const settingsClear = $('settings-search-clear');
+    const settingsReset = $('settings-search-reset');
+    const settingsEmpty = $('settings-search-empty');
+    const runSettingsSearch = () => {
+      if (!settingsSearch) return;
+      const q = settingsSearch.value.trim().toLowerCase();
+      if (settingsClear) settingsClear.classList.toggle('is-hidden', !q);
+      const sections = document.querySelectorAll('#view-settings [data-settings-section]');
+      let shown = 0;
+      sections.forEach((sec) => {
+        const hay = `${sec.dataset.settingsKeywords || ''} ${sec.textContent || ''}`.toLowerCase();
+        const match = !q || hay.includes(q);
+        sec.classList.toggle('is-hidden', !match);
+        if (match) {
+          shown += 1;
+          if (q && sec.tagName === 'DETAILS') sec.open = true;
+        }
+      });
+      if (settingsEmpty) settingsEmpty.classList.toggle('is-hidden', !q || shown > 0);
+    };
+    const clearSettingsSearch = () => {
+      if (!settingsSearch) return;
+      settingsSearch.value = '';
+      runSettingsSearch();
+      settingsSearch.focus();
+    };
+    if (settingsSearch) settingsSearch.addEventListener('input', runSettingsSearch);
+    if (settingsClear) settingsClear.addEventListener('click', clearSettingsSearch);
+    if (settingsReset) settingsReset.addEventListener('click', clearSettingsSearch);
 
     // Personalization Preferences (v3.2)
     const replayWizardBtn = $('btn-replay-onboarding');
@@ -4435,6 +4574,13 @@
     if (window.SyncModule && typeof window.SyncModule.init === 'function') {
       window.SyncModule.init();
     }
+    if (window.MemoryModule && typeof window.MemoryModule.init === 'function') {
+      window.MemoryModule.init();
+    }
+    if (window.GitHubModule && typeof window.GitHubModule.init === 'function') {
+      window.GitHubModule.init();
+    }
+    updateInstallUI();
     initExtensionBridge();
 
     if (migratedFrom === 'v2') {

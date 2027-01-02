@@ -201,6 +201,10 @@
     --color-tonal-border: rgba(44, 82, 212, 0.18);
     --color-tonal-text: #122873;
 
+    --color-secondary-bg: #eef1f5;
+    --color-secondary-border: rgba(31, 31, 31, 0.10);
+    --color-secondary-text: #1f1f1f;
+
     --surface-sheen: none;
     --card-glow-border: rgba(31, 31, 31, 0.08);
     --card-glow-shadow: 0 1px 3px rgba(31, 31, 31, 0.06);
