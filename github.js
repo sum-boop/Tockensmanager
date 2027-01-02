@@ -1012,6 +1012,15 @@
     if (state.initialized) return;
     state.initialized = true;
     ensureAuthSubscribed();
+    window.addEventListener('authvault:ready', () => {
+      ensureAuthSubscribed();
+      if (window.AuthVault && window.AuthVault.isSignedIn()) {
+        const api = API();
+        if (api && api.getActiveTab() === 'github') {
+          loadVaultNotesList().then(() => render());
+        }
+      }
+    });
 
     window.addEventListener('message', async (event) => {
       if (event.origin !== window.location.origin) return;

@@ -47,6 +47,8 @@
     fetchSeq: 0,
     lastUid: '',
     authSubscribed: false,
+    authWaitTimedOut: false,
+    authWaitTimer: null,
     advancedMode: loadBoolPref(MODE_STORAGE_KEY, false),
     welcomeHidden: loadBoolPref(WELCOME_KEY, false),
     subTab: 'notes', // 'notes' | 'graph' | 'board' | 'mcp' | 'console'
@@ -365,6 +367,21 @@
   async function refreshAll({ silent = false } = {}) {
     ensureAuthSubscribed();
     const av = window.AuthVault;
+    if (!av && window.location.protocol !== 'file:' && !state.authWaitTimedOut) {
+      state.loading = true;
+      if (!state.authWaitTimer) {
+        state.authWaitTimer = window.setTimeout(() => {
+          state.authWaitTimer = null;
+          if (!window.AuthVault) {
+            state.authWaitTimedOut = true;
+            const api = API();
+            if (api && api.getActiveTab() === 'memory') refreshAll();
+          }
+        }, 4000);
+      }
+      render();
+      return;
+    }
     if (av && av.isReady() && av.isConfigured() && !av.isSignedIn()) {
       state.requiresAuth = true;
       state.offline = false;
@@ -1720,6 +1737,8 @@
         signInBtn.addEventListener('click', () => {
           if (window.AuthVault && typeof window.AuthVault.signInWithGoogle === 'function') {
             window.AuthVault.signInWithGoogle();
+          } else {
+            toast('Account login is still loading, please wait a second.', 'warning');
           }
         });
       }
@@ -1733,7 +1752,7 @@
       return;
     }
 
-    if (av && !av.isReady() && !state.overview) {
+    if (((av && !av.isReady()) || (!av && !state.authWaitTimedOut && window.location.protocol !== 'file:')) && !state.overview) {
       container.innerHTML = `
         <div class="mem-card p-6 text-center">
           <p class="text-sm" style="color:var(--color-text-muted)">Checking your private vault session…</p>
@@ -2587,6 +2606,17 @@
     if (state.initialized) return;
     state.initialized = true;
     ensureAuthSubscribed();
+    window.addEventListener('authvault:ready', () => {
+      if (state.authWaitTimer) {
+        window.clearTimeout(state.authWaitTimer);
+        state.authWaitTimer = null;
+      }
+      ensureAuthSubscribed();
+      const api = API();
+      if (api && api.getActiveTab() === 'memory') {
+        refreshAll();
+      }
+    });
     // Wait for AuthVault sign-in before hitting private /api/vault/* endpoints
     if (window.AuthVault && window.AuthVault.isSignedIn()) {
       refreshAll({ silent: true });

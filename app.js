@@ -4096,6 +4096,29 @@
       clearAllBtn.addEventListener('click', () => clearAllData());
     }
 
+    const resetCacheBtn = $('btn-reset-cache');
+    if (resetCacheBtn) {
+      resetCacheBtn.addEventListener('click', async () => {
+        resetCacheBtn.disabled = true;
+        showToast('Refreshing app cache…', 'info');
+        try {
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.unregister()));
+          }
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+        } catch {
+          // continue reload even if storage APIs are restricted
+        }
+        const url = new URL(window.location.href);
+        url.searchParams.set('v', String(Date.now()));
+        window.location.replace(url.toString());
+      });
+    }
+
     const hiwTourBtn = $('btn-home-start-tour');
     if (hiwTourBtn) {
       hiwTourBtn.addEventListener('click', () => {
@@ -4452,6 +4475,14 @@
       location.hostname === 'localhost' ||
       location.hostname === '127.0.0.1';
     if (!isSecure) return;
+
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
 
     window.addEventListener('load', () => {
       navigator.serviceWorker

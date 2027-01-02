@@ -456,4 +456,5 @@ window.AuthVault = {
   },
 };
 
+window.dispatchEvent(new CustomEvent('authvault:ready'));
 init();
